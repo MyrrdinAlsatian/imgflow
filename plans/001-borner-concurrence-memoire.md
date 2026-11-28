@@ -77,7 +77,7 @@ existants et fonctionnent hors ligne.
 - `docs/configuration.md`
 - `docs/benchmarks.md`
 - `docs/adr/README.md`
-- `docs/adr/0011-concurrence-memoire.md` (nouveau)
+- une nouvelle ADR de concurrence dans `docs/adr/`, numérotée à sa création (0011 est déjà attribué au recadrage)
 - `plans/README.md`
 
 **Hors périmètre** :
@@ -141,7 +141,7 @@ Mettre à jour `docs/configuration.md` pour décrire :
   pas une détection automatique de la RAM disponible.
 
 Mettre à jour `docs/benchmarks.md` avec les résultats reproductibles de l’étape 1.
-Créer `docs/adr/0011-concurrence-memoire.md` et l’ajouter à l’index. L’ADR doit
+Créer l’ADR de concurrence avec le prochain numéro libre et l’ajouter à l’index. L’ADR doit
 consigner le budget de 6 Gio, la règle BEN2, la méthode ayant déterminé la limite
 sans BEN2 et les conséquences si l’opérateur dispose de moins de mémoire.
 

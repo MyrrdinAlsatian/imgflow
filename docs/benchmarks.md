@@ -1,5 +1,31 @@
 # Protocole de mesure
 
+## Référence avant la V0.2
+
+Mesures du 29 novembre 2026 sur le commit `e3cf47c`, Windows x64, Ryzen 7 3700X, 31,9 Gio de RAM, Node 24.14.0, pnpm 10.34.9, Sharp 0.35.5 et libvips 8.18.7.
+
+### Rendu de deux variantes sans IA
+
+Le renderer v1 lit `tests/fixtures/oriented.jpg` (80 × 40, orientation EXIF 6, SHA-256 `e4c581b6514ce0d14c356a9a7c75fa0d2a5c212e4c0c7fc01530351cf991088a`), exécute `normalize` et écrit un WebP qualité 85 et un PNG compression 6. Les deux fichiers orientés font 40 × 80, respectivement 182 et 230 octets. Un processus, un rendu de préchauffage, puis trois séries de vingt rendus séquentiels dans le même répertoire temporaire. Le chronomètre entoure l’appel à `createPipelineRenderer(steps)(input, staging)` avec le renderer construit une fois. Les percentiles utilisent les rangs 10 et 19 après tri des vingt durées. Le débit divise vingt jobs par la somme des durées. Le pic RSS est cumulatif pour le processus (`process.resourceUsage().maxRSS`).
+
+| Série | p50      | p95      | Jobs/min | Pic RSS (Kio) |
+| ----- | -------- | -------- | -------- | ------------- |
+| 1     | 14,80 ms | 15,73 ms | 4 036    | 74 732        |
+| 2     | 14,24 ms | 15,28 ms | 4 182    | 75 164        |
+| 3     | 14,83 ms | 16,04 ms | 4 006    | 76 592        |
+
+Cette mesure isole le rendu sur une petite fixture en cache disque chaud. Le délai de stabilité, la file, la validation HTTP, SQLite et la publication s’ajoutent au temps mesuré dans un service en fonctionnement. Pour choisir la concurrence en production, mesurer ces coûts sur le corpus Linux décrit dans le [plan mémoire](../plans/001-borner-concurrence-memoire.md). Les mesures BEN2 plus bas proviennent de la validation dédiée antérieure.
+
+### Couverture et état des vérifications
+
+La suite ordinaire `corepack pnpm test` passe **59 tests dans 11 fichiers**. Les tests couvrent le démarrage, la conversion, le YAML et les quatre encodeurs, le cadrage, le branding, les dossiers surveillés, la santé du service, les reprises, l’administration et HTTP. Deux cas de référence pour le graphe sont déjà présents : échec du deuxième encodeur avec nettoyage complet du staging, puis reprise d’un lot publié sans duplication. Les tests HTTP vérifient notamment le téléchargement après admission et le suivi après redémarrage.
+
+Un second passage des 59 tests avec le collecteur V8 de Node 24 relève **95,27 % des lignes, 78,90 % des branches et 94,04 % des fonctions** des modules TypeScript exécutables de `src/` chargés par la suite. La couverture de branches atteint 75 % dans `sharp-pipeline.ts`, 77,78 % dans `job-http.ts` et 66,32 % dans `watch-files.ts`. Les cas d’échec de l’encodage et de la reprise sur disque méritent donc une attention particulière pendant la migration.
+
+Pour reproduire cette mesure sans dépendance supplémentaire, lancer Vitest depuis un test parent `node --test --experimental-test-coverage --test-coverage-include="**/src/**/*.ts"`. Dans ce test, exécuter `node node_modules/vitest/vitest.mjs run --configLoader native --config <configuration-temporaire.mjs>` depuis la racine du projet. La configuration de mesure fixe `test.experimental.viteModuleRunner` et `test.experimental.nodeLoader` à `false`, active `test.globals` et déclare un fichier `test.setupFiles` qui importe `takeCoverage` de `node:v8` et appelle `afterAll(() => takeCoverage())`. Cette dernière étape enregistre les compteurs de chaque worker avant sa fermeture. Reprendre le même filtre et la même méthode pour comparer deux versions.
+
+Sur Windows, la CLI valide les sept fichiers de `docker/examples/`. Format, typage, build et démarrage du JavaScript compilé passent. Le contrôle complet `corepack pnpm check` s’arrête sur 343 diagnostics de lint dans le code existant, entre autres sur `require-readable-spacing` et `no-unknown-parameters`. Les étapes suivantes ont été lancées séparément. Les mesures Linux en conteneur sous 6 Gio et la qualité du détourage sur un corpus annoté restent ouvertes.
+
 ## Reproduire le test BEN2
 
 ```sh
