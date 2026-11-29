@@ -16,6 +16,7 @@ import {
   pixelBlockSizeRange,
 } from "../domain/image.ts";
 import { variantOutputName } from "../domain/image-pipeline.ts";
+import { defaultPaletteColors, maxPaletteColors } from "../domain/color-palette.ts";
 import { defaultMaxRetries, defaultScanIntervalSeconds } from "../domain/job.ts";
 import type { WatchDirectories } from "./watch-files.ts";
 
@@ -212,6 +213,11 @@ const step = v.variant("type", [
     variants: v.pipe(v.array(variant), v.minLength(1)),
     manifest: v.optional(v.boolean()),
     preview: v.optional(v.literal("thumbhash")),
+    palette: v.optional(
+      v.strictObject({
+        colors: v.optional(v.pipe(positive, v.maxValue(maxPaletteColors)), defaultPaletteColors),
+      }),
+    ),
   }),
 ]);
 
@@ -340,11 +346,8 @@ export async function loadWatchConfig(file: string) {
     const directoriesSeen = [
       {
         field: "settings.stateDirectory",
-        path: await physicalPath(stateDirectory).catch((error: unknown) => {
-          throw new Error(
-            `settings.stateDirectory: ${error instanceof Error ? error.message : String(error)}`,
-            { cause: error },
-          );
+        path: await physicalPath(stateDirectory).catch((error: Error) => {
+          throw new Error(`settings.stateDirectory: ${error.message}`, { cause: error });
         }),
       },
     ];
@@ -378,6 +381,10 @@ export async function loadWatchConfig(file: string) {
         if (current.type === "export") {
           if (current.preview && !current.manifest) {
             throw new Error(`${field}.preview: preview requires manifest: true.`);
+          }
+
+          if (current.palette && !current.manifest) {
+            throw new Error(`${field}.palette: palette requires manifest: true.`);
           }
 
           const names = new Set<string>();
@@ -419,8 +426,9 @@ export async function loadWatchConfig(file: string) {
       for (const [key, location] of Object.entries(directoryFields)) {
         const field = `${prefix}.${key}`;
 
-        const canonical = await physicalPath(resolve(base, location)).catch((error: unknown) => {
-          throw new Error(`${field}: ${error instanceof Error ? error.message : String(error)}`, {
+        const canonical = await physicalPath(resolve(base, location)).catch((error: Error) => {
+
+          throw new Error(`${field}: ${error.message}`, {
             cause: error,
           });
         });

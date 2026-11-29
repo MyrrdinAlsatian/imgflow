@@ -316,7 +316,7 @@ pipelines:
   }
 });
 
-test("requires an enabled manifest for previews and rejects unsupported preview formats", async () => {
+test("validates manifest analysis options", async () => {
   const yaml = `
 version: 1
 pipelines:
@@ -336,6 +336,18 @@ pipelines:
   );
   await writeFile(config, yaml + "        manifest: true\n        preview: unknown\n");
   await expect(loadWatchConfig(config)).rejects.toThrow("pipelines.gallery.steps[0].preview");
+  await writeFile(config, yaml + "        palette: {}\n");
+  await expect(loadWatchConfig(config)).rejects.toThrow(
+    "pipelines.gallery.steps[0].palette: palette requires manifest: true",
+  );
+  await writeFile(config, yaml + "        manifest: true\n        palette: { colors: 17 }\n");
+  await expect(loadWatchConfig(config)).rejects.toThrow(
+    "pipelines.gallery.steps[0].palette.colors",
+  );
+  await writeFile(config, yaml + "        manifest: true\n        palette: {}\n");
+  expect(await loadWatchConfig(config)).toMatchObject({
+    pipelines: [{ steps: [{ type: "export", palette: { colors: 5 } }] }],
+  });
 });
 
 test("rejects an invalid field from the normal CLI before creating watcher directories", async () => {

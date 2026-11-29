@@ -287,6 +287,26 @@ la valeur Base64 en octets, puis les passe à un décodeur ThumbHash pour
 afficher l’aperçu pendant le chargement de l’image.
 [Format ThumbHash](https://evanw.github.io/thumbhash/)
 
+### Palette des couleurs dominantes
+
+Ajoute `palette` à un export avec `manifest: true`. L’option `colors` fixe le
+nombre maximal de couleurs entre 1 et 16. Avec `palette: {}`, la limite est de 5.
+
+```yaml
+- type: export
+  manifest: true
+  palette: { colors: 4 }
+  variants:
+    - { format: webp, name: hero, widths: [320, 640] }
+```
+
+Chaque entrée `image` reçoit un tableau `palette` de couleurs sRGB au format
+`#RRGGBB`, classées de la plus à la moins présente. L’analyse part du fichier
+encodé. Elle groupe les couleurs proches, ignore les pixels entièrement
+transparents et pondère les autres par leur opacité. Une image entièrement
+transparente donne un tableau vide. L’option peut être combinée à
+`preview: thumbhash` dans le même export.
+
 ### Budget WebP et variantes responsive
 
 ```yaml

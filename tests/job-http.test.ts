@@ -51,6 +51,7 @@ type ServiceOptions = {
   responsiveBudget?: number;
   manifest?: boolean;
   preview?: boolean;
+  paletteColors?: number;
 };
 
 async function start(options: ServiceOptions = {}) {
@@ -72,6 +73,11 @@ async function start(options: ServiceOptions = {}) {
 
   const preview = options.preview ? "\n        preview: thumbhash" : "";
 
+  const palette =
+    options.paletteColors === undefined
+      ? ""
+      : `\n        palette: { colors: ${options.paletteColors} }`;
+
   await writeFile(
     config,
     `
@@ -90,7 +96,7 @@ pipelines:
     failed: failed
     steps:
 ${watermark}      - type: export
-        manifest: ${options.manifest ?? false}${preview}
+        manifest: ${options.manifest ?? false}${preview}${palette}
         variants:
           - format: webp
           - format: jpeg
@@ -132,7 +138,7 @@ async function detailedPhoto(): Promise<Uint8Array<ArrayBuffer>> {
   );
 }
 
-test("embeds decodable ThumbHashes based on the published WebP and flattened JPEG", async () => {
+test("analyzes the colors and transparency of the published WebP and flattened JPEG", async () => {
   const pixels = Buffer.alloc(80 * 40 * 4);
 
   for (let row = 0; row < 40; row++) {
@@ -145,7 +151,7 @@ test("embeds decodable ThumbHashes based on the published WebP and flattened JPE
     .png()
     .toBuffer();
 
-  await start({ manifest: true, preview: true });
+  await start({ manifest: true, preview: true, paletteColors: 2 });
   const accepted = await upload(new Uint8Array(image), "image/png");
   expect(accepted.status).toBe(202);
   await accepted.text();
@@ -162,6 +168,7 @@ test("embeds decodable ThumbHashes based on the published WebP and flattened JPE
       v.object({
         name: v.string(),
         preview: v.object({ algorithm: v.literal("thumbhash"), value: v.string() }),
+        palette: v.pipe(v.array(v.pipe(v.string(), v.regex(/^#[0-9A-F]{6}$/))), v.maxLength(2)),
       }),
     ),
   });
@@ -169,7 +176,7 @@ test("embeds decodable ThumbHashes based on the published WebP and flattened JPE
   const { files } = v.parse(schema, manifest);
   expect(files.map(({ name }) => name)).toEqual(["image.webp", "preview.jpg"]);
 
-  for (const { name, preview } of files) {
+  for (const { name, preview, palette } of files) {
     const hash = Buffer.from(preview.value, "base64");
     expect(hash.toString("base64")).toBe(preview.value);
     const { w, h, rgba } = thumbHashToRGBA(hash);
@@ -177,6 +184,13 @@ test("embeds decodable ThumbHashes based on the published WebP and flattened JPE
     expect(rgba.length).toBe(w * h * 4);
     const { a } = thumbHashToAverageRGBA(hash);
     expect(a).toBeCloseTo(name === "image.webp" ? 0.5 : 1, 1);
+
+    if (name === "preview.jpg") {
+      expect(palette).toContain("#FFFFFF");
+    } else {
+      expect(palette).not.toContain("#FFFFFF");
+      expect(palette[0]).toMatch(/^#E[0-9A-F][0-2][0-9A-F][1-3][0-9A-F]$/);
+    }
   }
 });
 

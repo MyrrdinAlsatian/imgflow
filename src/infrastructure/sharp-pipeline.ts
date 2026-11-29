@@ -16,7 +16,7 @@ import type {
 import type { ImageVariant, PipelineStep } from "../domain/image-pipeline.ts";
 import type { JobRenderer, RenderedVariant } from "../application/process-watch-job.ts";
 import { autoCrop } from "./sharp-auto-crop.ts";
-import { createThumbHash } from "./sharp-export-preview.ts";
+import { analyzeExportImage } from "./sharp-export-analysis.ts";
 import { applyForeground, materialize, openSharpImage, readRgba } from "./sharp-image.ts";
 
 type Transform = Exclude<PipelineStep, { type: "export" | "copyright" }>;
@@ -234,6 +234,7 @@ async function writeExportManifest(
   staging: string,
   rendered: readonly RenderedVariant[],
   preview: ExportPreviewAlgorithm | undefined,
+  colors: number | undefined,
 ): Promise<RenderedVariant> {
   const files: ExportManifestFile[] = [];
 
@@ -249,11 +250,9 @@ async function writeExportManifest(
     const image = { kind: "image" as const, name, bytes, ...dimensions };
 
     try {
-      files.push(
-        preview === "thumbhash" ? { ...image, preview: await createThumbHash(path) } : image,
-      );
+      files.push({ ...image, ...(await analyzeExportImage(path, preview, colors)) });
     } catch (error) {
-      throw new Error(`Could not generate a preview for "${name}".`, { cause: error });
+      throw new Error(`Could not analyze export "${name}".`, { cause: error });
     }
   }
 
@@ -387,7 +386,9 @@ export function createPipelineRenderer(
         }
 
         if (step.manifest)
-          rendered.push(await writeExportManifest(staging, rendered, step.preview));
+          rendered.push(
+            await writeExportManifest(staging, rendered, step.preview, step.palette?.colors),
+          );
 
         return rendered;
       } catch (error) {

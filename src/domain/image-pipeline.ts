@@ -63,6 +63,7 @@ export type PipelineStep =
       variants: readonly ImageVariant[];
       manifest?: boolean | undefined;
       preview?: ExportPreviewAlgorithm | undefined;
+      palette?: Readonly<{ colors: number }> | undefined;
     }>;
 
 /** Reserved filename for the optional, versioned export manifest. */
@@ -74,10 +75,16 @@ export type ExportPreviewAlgorithm = "thumbhash";
 /** Base64 representation of the placeholder bytes, tagged with its algorithm. */
 export type ExportPreview = Readonly<{ algorithm: ExportPreviewAlgorithm; value: string }>;
 
+/** Optional pixel analysis attached to an encoded image in the manifest. */
+export type ExportImageAnalysis = Readonly<{
+  preview?: ExportPreview;
+  palette?: readonly string[];
+}>;
+
 /** A file in the version 1 manifest, measured after encoding. */
 export type ExportManifestFile = Readonly<{ name: string; bytes: number }> &
   (
-    | (Readonly<{ kind: "image"; preview?: ExportPreview }> & ImageDimensions)
+    | (Readonly<{ kind: "image" }> & ImageDimensions & ExportImageAnalysis)
     | Readonly<{ kind: "srcset" }>
   );
 
