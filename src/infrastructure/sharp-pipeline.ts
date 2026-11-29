@@ -8,10 +8,15 @@ import {
   variantFileName,
   variantOutputName,
 } from "../domain/image-pipeline.ts";
-import type { ExportManifest, ExportManifestFile } from "../domain/image-pipeline.ts";
+import type {
+  ExportManifest,
+  ExportManifestFile,
+  ExportPreviewAlgorithm,
+} from "../domain/image-pipeline.ts";
 import type { ImageVariant, PipelineStep } from "../domain/image-pipeline.ts";
 import type { JobRenderer, RenderedVariant } from "../application/process-watch-job.ts";
 import { autoCrop } from "./sharp-auto-crop.ts";
+import { createThumbHash } from "./sharp-export-preview.ts";
 import { applyForeground, materialize, openSharpImage, readRgba } from "./sharp-image.ts";
 
 type Transform = Exclude<PipelineStep, { type: "export" | "copyright" }>;
@@ -49,15 +54,15 @@ async function transformVariant(
       }),
     );
   }
-  
+
   if (variant.effects?.blurSigma !== undefined) {
     transformed = await materialize(transformed.blur(variant.effects.blurSigma));
   }
-  
+
   if (variant.effects?.pixelBlockSize !== undefined) {
     transformed = await pixelate(transformed, variant.effects.pixelBlockSize);
   }
-  
+
   return transformed;
 }
 
@@ -75,7 +80,7 @@ async function trimForeground(image: Sharp, padding: number): Promise<Sharp> {
   let right = -1;
   let top = height;
   let bottom = -1;
-  
+
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       if (data.readUInt8((y * width + x) * 4 + 3) < 16) continue;
@@ -85,20 +90,20 @@ async function trimForeground(image: Sharp, padding: number): Promise<Sharp> {
       bottom = y;
     }
   }
-  
+
   const decoded = sharp(data, { raw });
-  
+
   if (right < 0) return decoded;
-  
+
   const padX = Math.ceil((right - left + 1) * padding);
   const padY = Math.ceil((bottom - top + 1) * padding);
   left = Math.max(0, left - padX);
   top = Math.max(0, top - padY);
   right = Math.min(width - 1, right + padX);
   bottom = Math.min(height - 1, bottom + padY);
-  
+
   if (left === 0 && top === 0 && right === width - 1 && bottom === height - 1) return decoded;
-  
+
   return materialize(
     decoded.extract({ left, top, width: right - left + 1, height: bottom - top + 1 }),
   );
@@ -228,15 +233,28 @@ async function renderResponsive(
 async function writeExportManifest(
   staging: string,
   rendered: readonly RenderedVariant[],
+  preview: ExportPreviewAlgorithm | undefined,
 ): Promise<RenderedVariant> {
   const files: ExportManifestFile[] = [];
 
   for (const { name, dimensions } of rendered) {
-    const { size: bytes } = await stat(join(staging, name));
+    const path = join(staging, name);
+    const { size: bytes } = await stat(path);
 
-    files.push(
-      dimensions ? { kind: "image", name, bytes, ...dimensions } : { kind: "srcset", name, bytes },
-    );
+    if (!dimensions) {
+      files.push({ kind: "srcset", name, bytes });
+      continue;
+    }
+
+    const image = { kind: "image" as const, name, bytes, ...dimensions };
+
+    try {
+      files.push(
+        preview === "thumbhash" ? { ...image, preview: await createThumbHash(path) } : image,
+      );
+    } catch (error) {
+      throw new Error(`Could not generate a preview for "${name}".`, { cause: error });
+    }
   }
 
   const manifest: ExportManifest = { version: 1, files };
@@ -325,7 +343,7 @@ export function createPipelineRenderer(
     normalize: (image) => materialize(image.autoOrient()),
     "remove-background": (image) => {
       if (!remover) throw new Error("The BEN2 session is not available.");
-      
+
       return applyForeground(image, remover);
     },
     "auto-crop": autoCrop,
@@ -368,7 +386,8 @@ export function createPipelineRenderer(
           }
         }
 
-        if (step.manifest) rendered.push(await writeExportManifest(staging, rendered));
+        if (step.manifest)
+          rendered.push(await writeExportManifest(staging, rendered, step.preview));
 
         return rendered;
       } catch (error) {
@@ -378,7 +397,7 @@ export function createPipelineRenderer(
         );
       }
     }
-    
+
     throw new Error("Pipeline did not export any variants.");
   };
 }

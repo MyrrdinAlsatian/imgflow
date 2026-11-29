@@ -5,6 +5,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
+import { thumbHashToAverageRGBA, thumbHashToRGBA } from "thumbhash";
 import * as v from "valibot";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { runConfiguredWatch } from "../src/infrastructure/configured-watch.ts";
@@ -49,6 +50,7 @@ type ServiceOptions = {
   invalidPipeline?: boolean;
   responsiveBudget?: number;
   manifest?: boolean;
+  preview?: boolean;
 };
 
 async function start(options: ServiceOptions = {}) {
@@ -68,6 +70,8 @@ async function start(options: ServiceOptions = {}) {
             widths: [1920, 320, 640, 1280, 320]
             budget: { maxBytes: ${options.responsiveBudget}, minQuality: 1 }`;
 
+  const preview = options.preview ? "\n        preview: thumbhash" : "";
+
   await writeFile(
     config,
     `
@@ -86,7 +90,7 @@ pipelines:
     failed: failed
     steps:
 ${watermark}      - type: export
-        manifest: ${options.manifest ?? false}
+        manifest: ${options.manifest ?? false}${preview}
         variants:
           - format: webp
           - format: jpeg
@@ -127,6 +131,54 @@ async function detailedPhoto(): Promise<Uint8Array<ArrayBuffer>> {
       .toBuffer(),
   );
 }
+
+test("embeds decodable ThumbHashes based on the published WebP and flattened JPEG", async () => {
+  const pixels = Buffer.alloc(80 * 40 * 4);
+
+  for (let row = 0; row < 40; row++) {
+    for (let col = 0; col < 40; col++) {
+      pixels.set([230, 20, 40, 255], (row * 80 + col) * 4);
+    }
+  }
+
+  const image = await sharp(pixels, { raw: { width: 80, height: 40, channels: 4 } })
+    .png()
+    .toBuffer();
+
+  await start({ manifest: true, preview: true });
+  const accepted = await upload(new Uint8Array(image), "image/png");
+  expect(accepted.status).toBe(202);
+  await accepted.text();
+
+  const path = accepted.headers.get("location") ?? "";
+  await waitForStatus(path, { status: "completed" });
+  const response = await fetch(`${base}${path}/outputs/manifest.json`);
+  expect(response.status).toBe(200);
+  const manifest: unknown = await response.json();
+
+  const schema = v.object({
+    version: v.literal(1),
+    files: v.array(
+      v.object({
+        name: v.string(),
+        preview: v.object({ algorithm: v.literal("thumbhash"), value: v.string() }),
+      }),
+    ),
+  });
+
+  const { files } = v.parse(schema, manifest);
+  expect(files.map(({ name }) => name)).toEqual(["image.webp", "preview.jpg"]);
+
+  for (const { name, preview } of files) {
+    const hash = Buffer.from(preview.value, "base64");
+    expect(hash.toString("base64")).toBe(preview.value);
+    const { w, h, rgba } = thumbHashToRGBA(hash);
+    expect(w).toBeGreaterThan(h);
+    expect(rgba.length).toBe(w * h * 4);
+    const { a } = thumbHashToAverageRGBA(hash);
+    expect(a).toBeCloseTo(name === "image.webp" ? 0.5 : 1, 1);
+  }
+});
 
 test("publishes budgeted widths, a srcset and a downloadable manifest of the actual files", async () => {
   const data = await detailedPhoto();

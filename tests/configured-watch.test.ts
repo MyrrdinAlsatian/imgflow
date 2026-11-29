@@ -316,6 +316,28 @@ pipelines:
   }
 });
 
+test("requires an enabled manifest for previews and rejects unsupported preview formats", async () => {
+  const yaml = `
+version: 1
+pipelines:
+  gallery:
+    watch: input
+    output: output
+    archive: archive
+    failed: failed
+    steps:
+      - type: export
+        variants: [{ format: webp }]
+`;
+
+  await writeFile(config, yaml + "        preview: thumbhash\n");
+  await expect(loadWatchConfig(config)).rejects.toThrow(
+    "pipelines.gallery.steps[0].preview: preview requires manifest: true",
+  );
+  await writeFile(config, yaml + "        manifest: true\n        preview: unknown\n");
+  await expect(loadWatchConfig(config)).rejects.toThrow("pipelines.gallery.steps[0].preview");
+});
+
 test("rejects an invalid field from the normal CLI before creating watcher directories", async () => {
   await writeFile(
     config,

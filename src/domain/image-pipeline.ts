@@ -58,14 +58,28 @@ export type PipelineStep =
       fit: "inside" | "contain" | "cover";
       background: string;
     }>
-  | Readonly<{ type: "export"; variants: readonly ImageVariant[]; manifest?: boolean | undefined }>;
+  | Readonly<{
+      type: "export";
+      variants: readonly ImageVariant[];
+      manifest?: boolean | undefined;
+      preview?: ExportPreviewAlgorithm | undefined;
+    }>;
 
 /** Reserved filename for the optional, versioned export manifest. */
 export const exportManifestName = "manifest.json";
 
+/** Algorithm selected for an image placeholder in the export manifest. */
+export type ExportPreviewAlgorithm = "thumbhash";
+
+/** Base64 representation of the placeholder bytes, tagged with its algorithm. */
+export type ExportPreview = Readonly<{ algorithm: ExportPreviewAlgorithm; value: string }>;
+
 /** A file in the version 1 manifest, measured after encoding. */
 export type ExportManifestFile = Readonly<{ name: string; bytes: number }> &
-  ((Readonly<{ kind: "image" }> & ImageDimensions) | Readonly<{ kind: "srcset" }>);
+  (
+    | (Readonly<{ kind: "image"; preview?: ExportPreview }> & ImageDimensions)
+    | Readonly<{ kind: "srcset" }>
+  );
 
 /** Inventory published beside the files it describes. */
 export type ExportManifest = Readonly<{ version: 1; files: readonly ExportManifestFile[] }>;

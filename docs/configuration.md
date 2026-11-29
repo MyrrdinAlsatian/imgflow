@@ -265,6 +265,28 @@ publication du lot. Si l’encodage d’une variante ou l’écriture du manifes
 échoue, le lot entier suit le parcours habituel de nouvelle tentative et
 de quarantaine.
 
+### Aperçus ThumbHash
+
+Ajoute `preview: thumbhash` à un export dont le manifeste est activé.
+Chaque entrée `image` du manifeste reçoit un objet `preview` avec
+`algorithm: "thumbhash"` et `value`, qui contient les octets ThumbHash
+en Base64. Les entrées `srcset` conservent leurs champs habituels.
+
+```yaml
+- type: export
+  manifest: true
+  preview: thumbhash
+  variants:
+    - { format: webp, name: hero, widths: [320, 640] }
+```
+
+PixelFlow échantillonne chaque fichier encodé à 100 px au plus sur le grand
+côté et conserve ses proportions. Un WebP transparent conserve un aperçu
+avec transparence et un JPEG aplati donne un aperçu opaque. Le client décode
+la valeur Base64 en octets, puis les passe à un décodeur ThumbHash pour
+afficher l’aperçu pendant le chargement de l’image.
+[Format ThumbHash](https://evanw.github.io/thumbhash/)
+
 ### Budget WebP et variantes responsive
 
 ```yaml

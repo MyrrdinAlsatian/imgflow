@@ -211,6 +211,7 @@ const step = v.variant("type", [
     type: v.literal("export"),
     variants: v.pipe(v.array(variant), v.minLength(1)),
     manifest: v.optional(v.boolean()),
+    preview: v.optional(v.literal("thumbhash")),
   }),
 ]);
 
@@ -375,6 +376,10 @@ export async function loadWatchConfig(file: string) {
         }
 
         if (current.type === "export") {
+          if (current.preview && !current.manifest) {
+            throw new Error(`${field}.preview: preview requires manifest: true.`);
+          }
+
           const names = new Set<string>();
 
           for (const [variantIndex, variant] of current.variants.entries()) {
