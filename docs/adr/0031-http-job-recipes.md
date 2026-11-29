@@ -13,6 +13,22 @@ un preset configuré, ce preset avec des surcharges d’encodeur, ou une
 recette v1 inline. Le reçu reste asynchrone et conserve les mêmes liens
 de suivi et de téléchargement.
 
+`GET /presets` expose les identifiants et les noms de sortie prévus par
+les recettes actives, avec la même authentification que les jobs. Les
+rechargements du YAML sont visibles à la requête suivante.
+
+`GET /capabilities` décrit les options à partir des schémas Valibot
+et publie les limites HTTP, les étapes autorisées en inline, le moteur
+actif et les identifiants d’images. Les ressources publiées sont
+référencées par identifiant et les chemins restent dans le service.
+
+Le bloc YAML `presets` déclare des recettes réutilisables avec le même
+schéma d’étapes que les pipelines. Ces recettes partagent le moteur et le
+stockage des instantanés du service. Un identifiant déjà utilisé par un
+pipeline est refusé. L’ajout et la suppression de presets explicites font
+partie du rechargement des recettes. Le pipeline cible garde la propriété
+des dossiers et du cycle de vie du job.
+
 Un preset seul réutilise son instantané actif. Les surcharges modifient
 uniquement `quality` ou `compressionLevel` d’une variante existante,
 après validation. La recette dérivée conserve les empreintes d’origine

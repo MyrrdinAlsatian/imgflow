@@ -1,7 +1,8 @@
 import * as v from "valibot";
 import { maxImageQuality } from "../domain/image.ts";
 import type { ImageVariant, PipelineStep } from "../domain/image-pipeline.ts";
-import { recipeSteps, validateRecipeSteps } from "./watch-config.ts";
+import { describeRecipeOption } from "./recipe-option-description.ts";
+import { recipeSteps, recipeStepSchemas, validateRecipeSteps } from "./watch-config.ts";
 
 export const maxJobOptionsBytes = 16 * 1024;
 export const maxInlinePixels = 16_777_216;
@@ -9,6 +10,19 @@ export const maxInlineDimension = 4096;
 const maxSteps = 12;
 const maxOutputs = 16;
 const maxJsonDepth = 12;
+
+const inlineStepTypes: ReadonlySet<PipelineStep["type"]> = new Set([
+  "normalize",
+  "trim",
+  "copyright",
+  "color-correction",
+  "resize",
+  "watermark",
+  "compose-background",
+  "export",
+]);
+
+const forbiddenInlineVariantOptions = ["effects", "budget"] as const;
 
 /** A request failure that can be reported without exposing internal paths or errors. */
 export class JobOptionsError extends Error {
@@ -48,6 +62,36 @@ const selection = v.union([
   v.strictObject({ preset: portableName, overrides: v.optional(overrides) }),
   v.strictObject({ inline: v.strictObject({ version: v.literal(1), steps: recipeSteps }) }),
 ]);
+
+/** Public step and option descriptions derived from the actual recipe validators. */
+export const httpRecipeCapabilities = {
+  recipeVersion: 1,
+  modes: ["preset", "preset-with-overrides", "inline"],
+  limits: {
+    maxOptionsBytes: maxJobOptionsBytes,
+    maxJsonDepth,
+    maxSteps,
+    maxOutputs,
+    maxInlinePixels,
+    maxInlineDimension,
+  },
+  steps: recipeStepSchemas.map(({ entries }) => ({
+    type: entries.type.literal,
+    inline: inlineStepTypes.has(entries.type.literal),
+    options: Object.fromEntries(
+      Object.entries(entries)
+        .filter(([name]) => name !== "type")
+        .map(([name, field]) => [name, describeRecipeOption(field)]),
+    ),
+  })),
+  overrides: describeRecipeOption(overrides),
+  inlineRestrictions: {
+    forbiddenVariantOptions: forbiddenInlineVariantOptions,
+    resourceReferenceFields: ["watermark.image", "compose-background.background.image"],
+    firstOnlyStep: "normalize",
+    finalRequiredStep: "export",
+  },
+};
 
 /** Normalized request options with mutually exclusive preset and inline modes. */
 export type JobRecipeSelection = v.InferOutput<typeof selection>;
@@ -187,12 +231,10 @@ export function inlineRecipe(
   };
 
   return steps.map((step) => {
+    if (!inlineStepTypes.has(step.type))
+      invalid("This processor is unavailable in inline recipes.");
+
     switch (step.type) {
-      case "normalize":
-      case "trim":
-      case "copyright":
-      case "color-correction":
-        return step;
       case "resize":
         dimensions(step.width, step.height);
 
@@ -216,7 +258,7 @@ export function inlineRecipe(
 
         return step;
       default:
-        return invalid("This processor is unavailable in inline recipes.");
+        return step;
     }
   });
 }

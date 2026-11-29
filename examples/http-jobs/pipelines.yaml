@@ -1,0 +1,44 @@
+version: 1
+settings:
+  stateDirectory: ../../data/http-jobs-example/state
+  http:
+    host: 127.0.0.1
+    port: 8081
+resources:
+  logo: ../../tests/fixtures/transparent.png
+presets:
+  gallery:
+    steps:
+      - type: normalize
+      - type: resize
+        width: 320
+        height: 320
+      - type: export
+        variants:
+          - format: webp
+            name: photo
+          - format: jpeg
+            name: preview
+            quality: 85
+  square:
+    steps:
+      - type: normalize
+      - type: resize
+        width: 192
+        height: 192
+        fit: cover
+      - type: export
+        variants:
+          - format: webp
+            name: square
+pipelines:
+  photos:
+    watch: ../../data/http-jobs-example/input
+    processing: ../../data/http-jobs-example/processing
+    output: ../../data/http-jobs-example/output
+    archive: ../../data/http-jobs-example/archive
+    failed: ../../data/http-jobs-example/failed
+    steps:
+      - type: export
+        variants:
+          - format: webp

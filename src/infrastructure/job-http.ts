@@ -10,22 +10,23 @@ import type { Logger } from "pino";
 import { exportManifestName } from "../domain/image-pipeline.ts";
 import type { JobRecord } from "../domain/job.ts";
 import type { JobStatus } from "../domain/job.ts";
-import { JobOptionsError, maxInlinePixels } from "./http-job-recipe.ts";
+import { httpRecipeCapabilities, JobOptionsError, maxInlinePixels } from "./http-job-recipe.ts";
 import type { JobRecipeSelection } from "./http-job-recipe.ts";
-import { multipartOverhead, readJobMultipart } from "./job-multipart.ts";
+import { maxMultipartEnvelopeBytes, multipartOverhead, readJobMultipart } from "./job-multipart.ts";
 import { validateImageUpload } from "./sharp-image.ts";
 import { readFileStamp } from "./watch-files.ts";
 
 /** Listener settings for the optional job API. */
 export type HttpSettings = Readonly<{ host: string; port: number; maxUploadBytes: number }>;
 
+type SelectedRecipe = Readonly<{ key: string; outputNames: readonly string[] }>;
+
 type HttpPipeline = Readonly<{
   id: string;
   scope: string;
   output: string;
-  select(
-    selection?: JobRecipeSelection,
-  ): Promise<Readonly<{ key: string; outputNames: readonly string[] }>>;
+  active(): SelectedRecipe;
+  select(selection: JobRecipeSelection): Promise<SelectedRecipe>;
   submit(name: string, data: Buffer, recipeKey: string): Promise<JobRecord>;
 }>;
 
@@ -38,6 +39,32 @@ type JobResponse = Readonly<{
     | Readonly<{ statusUrl: string; estimatedProcessingMs: number | null }>
     | Readonly<{ pipelineId: string; attempts: number; retryAt: number | null }>
   );
+
+/** Public description of one recipe in the active preset catalog. */
+export type PresetSummary = Readonly<{ id: string; outputs: readonly string[] }>;
+
+type PresetsResponse = Readonly<{ presets: readonly PresetSummary[] }>;
+
+/** Active configuration fields that are safe for authenticated clients to discover. */
+export type HttpRecipeCatalog = Readonly<{
+  engine: "linear" | "graph";
+  imageResourceIds: readonly string[];
+  presets: readonly PresetSummary[];
+}>;
+
+type CapabilitiesResponse = typeof httpRecipeCapabilities &
+  Readonly<{
+    engine: HttpRecipeCatalog["engine"];
+    imageResourceIds: readonly string[];
+    inputMediaTypes: readonly string[];
+    presetsUrl: string;
+    limits: typeof httpRecipeCapabilities.limits &
+      Readonly<{
+        maxUploadBytes: number;
+        maxMultipartEnvelopeBytes: number;
+        admissionTimeoutMs: number;
+      }>;
+  }>;
 
 const inputs = new Map([
   ["image/jpeg", { format: "jpeg", name: "image.jpg" }],
@@ -87,7 +114,7 @@ class HttpError extends Error {
 function json(
   response: ServerResponse,
   status: number,
-  value: JobResponse | { error: string; code?: string },
+  value: JobResponse | PresetsResponse | CapabilitiesResponse | { error: string; code?: string },
 ): void {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -142,12 +169,13 @@ async function publishedNames(directory: string): Promise<string[]> {
 }
 
 /**
- * Accepts validated uploads and serves journal snapshots and published exports.
+ * Lists active presets, accepts validated uploads and serves job status and published exports.
  * The caller keeps storage and journal adapters open until close resolves.
  */
 export async function startJobHttp(
   settings: HttpSettings,
   pipelines: readonly HttpPipeline[],
+  readCatalog: () => HttpRecipeCatalog,
   findJob: (id: string) => JobRecord | undefined,
   estimateProcessingMs: (scope: string) => number | null,
   logger: Logger,
@@ -174,6 +202,36 @@ export async function startJobHttp(
     }
 
     const path = request.url?.split("?", 1)[0] ?? "";
+
+    if (request.method === "GET" && path === "/presets") {
+      const presets = readCatalog().presets.toSorted((left, right) =>
+        left.id.localeCompare(right.id),
+      );
+
+      json(response, 200, { presets });
+
+      return;
+    }
+
+    if (request.method === "GET" && path === "/capabilities") {
+      const { engine, imageResourceIds } = readCatalog();
+      json(response, 200, {
+        ...httpRecipeCapabilities,
+        engine,
+        imageResourceIds: imageResourceIds.toSorted(),
+        inputMediaTypes: Array.from(inputs.keys()),
+        presetsUrl: "/presets",
+        limits: {
+          ...httpRecipeCapabilities.limits,
+          maxUploadBytes: settings.maxUploadBytes,
+          maxMultipartEnvelopeBytes,
+          admissionTimeoutMs: uploadTimeoutMs,
+        },
+      });
+
+      return;
+    }
+
     const upload = uploadRoute.exec(path);
 
     if (request.method === "POST" && upload) {
@@ -243,7 +301,7 @@ export async function startJobHttp(
 
         if (response.destroyed) return;
         checkAdmission();
-        const { key, outputNames } = await target.select(form?.recipe);
+        const { key, outputNames } = form ? await target.select(form.recipe) : target.active();
 
         if (response.destroyed) return;
         checkAdmission();

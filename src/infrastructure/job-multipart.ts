@@ -1,9 +1,9 @@
 import { JobOptionsError, maxJobOptionsBytes, parseJobRecipe } from "./http-job-recipe.ts";
 
-const maxEnvelopeBytes = 4096;
+export const maxMultipartEnvelopeBytes = 4096;
 
 /** Room for the recipe, two part headers and delimiters, in addition to the image. */
-export const multipartOverhead = maxEnvelopeBytes + maxJobOptionsBytes;
+export const multipartOverhead = maxMultipartEnvelopeBytes + maxJobOptionsBytes;
 
 const multipartType =
   /^multipart\/form-data\s*;\s*boundary\s*=\s*(?:"([0-9a-z'()+_,./:=?-]{1,70})"|([0-9a-z'+_.-]{1,70}))\s*$/i;
@@ -70,7 +70,7 @@ export async function readJobMultipart(
     }
   }
 
-  if (body.length - payloadBytes > maxEnvelopeBytes) {
+  if (body.length - payloadBytes > maxMultipartEnvelopeBytes) {
     throw new JobOptionsError(413, "multipart_too_large", "The multipart envelope exceeds 4 KiB.");
   }
 

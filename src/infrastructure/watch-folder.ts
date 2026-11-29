@@ -15,7 +15,7 @@ import { defaultMaxRetries, defaultScanIntervalSeconds } from "../domain/job.ts"
 import type { JobRecord } from "../domain/job.ts";
 import { startJobHttp } from "./job-http.ts";
 import type { JobRecipeSelection } from "./http-job-recipe.ts";
-import type { HttpSettings } from "./job-http.ts";
+import type { HttpRecipeCatalog, HttpSettings } from "./job-http.ts";
 import {
   fileSignature,
   openWatchStorage,
@@ -144,6 +144,7 @@ type Reliability = Readonly<{
  * @param logger - Logger used for lifecycle and job events, scoped by pipeline when an ID is present.
  * @param shutdown - Signal to stop claiming deposits and let in-flight jobs finish.
  * @param reliability - Journal location, retry budget and periodic scan interval.
+ * @param readCatalog - Provides the active public configuration for the optional HTTP listener.
  * @returns Resolves after all watchers have closed and job handling has settled.
  * @throws If storage setup fails or a watcher fails. A watcher failure stops the other watchers too.
  */
@@ -153,6 +154,11 @@ export async function runWatchFolders(
   logger: Logger,
   shutdown: AbortSignal,
   reliability: Reliability,
+  readCatalog: () => HttpRecipeCatalog = () => ({
+    engine: "linear",
+    imageResourceIds: [],
+    presets: [],
+  }),
 ): Promise<void> {
   if (shutdown.aborted) return;
 
@@ -192,9 +198,8 @@ export async function runWatchFolders(
                 id,
                 scope: directories.input,
                 output: directories.output,
-                async select(selection?: JobRecipeSelection) {
-                  return selection ? pipeline.select(selection) : pipeline.active();
-                },
+                active: pipeline.active,
+                select: pipeline.select,
                 async submit(name: string, data: Buffer, key: string) {
                   const job = { id: randomUUID(), name, scope: directories.input };
 
@@ -212,6 +217,7 @@ export async function runWatchFolders(
               },
             ];
           }),
+          readCatalog,
           journal.find,
           estimateProcessingMs,
           logger,
@@ -241,7 +247,7 @@ export async function runWatchFolders(
           try {
             const pipelineLogger =
               "id" in pipeline ? logger.child({ pipeline: pipeline.id }) : logger;
-            
+
             await watchPipeline(
               pipeline,
               storage,

@@ -1,0 +1,6 @@
+{
+  "preset": "gallery",
+  "overrides": {
+    "variants": [{ "name": "preview", "format": "jpeg", "quality": 55 }]
+  }
+}

@@ -124,13 +124,96 @@ La valeur est `null` au premier envoi si le pipeline n’a aucun historique
 de réussite. Elle couvre le rendu et la publication du lot. L’attente
 en file, les nouvelles tentatives et l’archivage ont leurs propres délais.
 
+### Découvrir les étapes et la configuration disponibles
+
+`GET /capabilities` renvoie le catalogue des étapes et des options de
+recette. Il utilise la même authentification que les jobs.
+
+```sh
+curl http://127.0.0.1:8080/capabilities
+```
+
+- `steps` contient chaque type d’étape, ses options et son admissibilité
+  en inline (`inline`). Les étapes avec `inline: false` sont disponibles
+  dans le YAML administré. Les options décrivent les types, les valeurs
+  possibles, les valeurs par défaut et les bornes déclarées. Un champ
+  `required: false` indique une option facultative.
+- `overrides` décrit les surcharges d’encodage autorisées pour les presets.
+  `inlineRestrictions` indique les restrictions propres aux recettes
+  inline. Les règles entre plusieurs champs et l’ordre des étapes sont
+  vérifiés au moment de l’admission.
+- `engine` et `imageResourceIds` reflètent le YAML actif et se mettent à
+  jour après un rechargement réussi. Les identifiants d’images sont
+  utilisables dans les champs de référence de `inlineRestrictions`.
+- `modes`, `inputMediaTypes` et `limits` indiquent les modes multipart,
+  les types de fichiers acceptés et les limites d’admission. `presetsUrl`
+  pointe vers le catalogue des presets actuellement disponibles.
+
+### Déclarer des presets dans le YAML
+
+Ajoute un bloc `presets` au même niveau que `pipelines`. Chaque entrée
+contient les étapes d’une recette YAML v1. Le dernier step est `export`.
+Par exemple, ce preset produit une vignette WebP carrée de 192 × 192 px.
+
+```yaml
+presets:
+  square:
+    steps:
+      - type: resize
+        width: 192
+        height: 192
+        fit: cover
+      - type: export
+        variants:
+          - format: webp
+            name: square
+```
+
+Pour utiliser cette recette, envoie `{"preset":"square"}` dans le champ
+`options` d’un POST multipart sur `/pipelines/photos/jobs` si `photos`
+est un pipeline configuré. Le preset fournit les étapes. Le pipeline de
+l’URL fournit les dossiers d’admission, de sortie et d’archivage.
+
+Les identifiants du bloc `presets` doivent être distincts de ceux des
+pipelines. Les pipelines restent disponibles comme presets. Tu peux
+ajouter, modifier ou retirer un preset explicite en rechargeant le YAML.
+Les jobs déjà admis conservent leur recette. Les chemins de ressources
+dans les presets YAML sont relatifs au fichier, comme dans les pipelines.
+
+### Lister les presets disponibles
+
+`GET /presets` renvoie `200 OK` et liste les presets déclarés ainsi que
+les recettes des pipelines, triés par identifiant. Chaque entrée indique les noms des
+sorties prévues pour la recette active. La liste reflète les rechargements
+du YAML. Si un jeton est configuré, envoie le même en-tête
+`Authorization` que pour les jobs.
+
+```sh
+curl http://127.0.0.1:8080/presets
+```
+
+```json
+{
+  "presets": [{ "id": "photos", "outputs": ["image.webp", "preview.jpg"] }]
+}
+```
+
+Utilise la valeur `id` dans le champ `preset` des options multipart.
+Pour une variante responsive, la liste indique le fichier `.srcset`.
+Les fichiers image effectivement produits figurent dans le suivi du job
+après publication.
+
 ### Choisir la recette avec un envoi multipart
+
+Le [guide d’exemple](../examples/http-jobs/README.md) fournit une configuration locale,
+les trois fichiers JSON et les commandes PowerShell pour envoyer une image,
+suivre le job et télécharger ses sorties.
 
 La même route accepte `multipart/form-data` avec deux champs. `image`
 contient le fichier JPEG, PNG ou WebP. `options` contient l’un des objets
 JSON ci-dessous, sous forme de texte ou de fichier `application/json`.
 Le pipeline indiqué dans l’URL fixe les répertoires du job. Le preset
-peut désigner n’importe quel pipeline configuré dans la même instance.
+peut désigner n’importe quelle recette de `GET /presets`.
 
 **Preset seul** pour utiliser sa recette actuelle.
 

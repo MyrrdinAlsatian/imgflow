@@ -176,7 +176,7 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
       resources.set(id, key);
     }
 
-    for (const { id, steps } of candidate.pipelines) {
+    for (const { id, steps } of [...candidate.pipelines, ...candidate.presets]) {
       if (signal.aborted) break;
 
       const key = await store.save(pipelineEngine, steps);
@@ -292,6 +292,14 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
       logger,
       signal,
       settings,
+      () => ({
+        engine: active.engine,
+        imageResourceIds: Array.from(active.resources.keys()),
+        presets: Array.from(active.configured, ([id, recipe]) => ({
+          id,
+          outputs: recipe.outputNames,
+        })),
+      }),
     );
   } finally {
     reloadStop.abort();

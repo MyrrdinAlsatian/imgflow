@@ -1,0 +1,11 @@
+{
+  "inline": {
+    "version": 1,
+    "steps": [
+      { "type": "normalize" },
+      { "type": "resize", "width": 48, "height": 48, "fit": "cover" },
+      { "type": "watermark", "image": "logo", "widthRatio": 0.35, "margin": 2 },
+      { "type": "export", "manifest": true, "variants": [{ "format": "webp", "name": "card" }] }
+    ]
+  }
+}

@@ -304,6 +304,9 @@ const step = v.variant("type", [
   }),
 ]);
 
+/** Step definitions shared by validation and HTTP discovery. */
+export const recipeStepSchemas = step.options;
+
 /** Validates serialized recipe steps using the same option schema as YAML. */
 export const recipeSteps = v.pipe(v.array(step), v.minLength(1));
 
@@ -341,6 +344,7 @@ const schema = v.strictObject({
   version: v.literal(1),
   settings: v.optional(settings, {}),
   resources: v.optional(v.record(nameSchema, pathSchema), {}),
+  presets: v.optional(v.record(nameSchema, v.strictObject({ steps: recipeSteps })), {}),
   pipelines: v.pipe(
     v.record(
       nameSchema,
@@ -473,8 +477,24 @@ export function validateRecipeSteps(steps: readonly PipelineStep[], prefix: stri
   }
 }
 
+/** Resolves local recipe assets relative to the configuration file. */
+function resolveRecipeImages(steps: readonly PipelineStep[], base: string): PipelineStep[] {
+  return steps.map((step) => {
+    if (step.type === "watermark") return { ...step, image: resolve(base, step.image) };
+
+    if (step.type === "compose-background" && step.background.type === "image") {
+      return {
+        ...step,
+        background: { ...step.background, image: resolve(base, step.background.image) },
+      };
+    }
+
+    return step;
+  });
+}
+
 /**
- * Parses YAML, applies defaults and validates step order, output names and directory overlaps.
+ * Parses watch pipelines and reusable presets, applies defaults and validates their configuration.
  *
  * @param file - Configuration file. Relative directory and model paths use its parent as their base.
  * @returns Resolved settings and typed pipelines ready for watcher setup.
@@ -495,6 +515,17 @@ export async function loadWatchConfig(file: string) {
       );
     }
 
+    const pipelineIds = new Set(Object.keys(result.output.pipelines));
+    
+    const presets = Object.entries(result.output.presets).map(([id, { steps }]) => {
+      const prefix = `presets.${id}`;
+
+      if (pipelineIds.has(id)) throw new Error(`${prefix}: identifier already used by a pipeline.`);
+      validateRecipeSteps(steps, prefix);
+
+      return { id, steps: resolveRecipeImages(steps, base) };
+    });
+    
     const stateDirectory = resolve(base, result.output.settings.stateDirectory);
 
     const directoriesSeen = [
@@ -549,20 +580,7 @@ export async function loadWatchConfig(file: string) {
 
       pipelines.push({
         id,
-        steps: steps.map((current) => {
-          if (current.type === "watermark") {
-            return { ...current, image: resolve(base, current.image) };
-          }
-
-          if (current.type === "compose-background" && current.background.type === "image") {
-            return {
-              ...current,
-              background: { ...current.background, image: resolve(base, current.background.image) },
-            };
-          }
-
-          return current;
-        }),
+        steps: resolveRecipeImages(steps, base),
         directories,
       });
     }
@@ -577,6 +595,7 @@ export async function loadWatchConfig(file: string) {
         id,
         path: resolve(base, path),
       })),
+      presets,
       pipelines,
     };
   } catch (error) {

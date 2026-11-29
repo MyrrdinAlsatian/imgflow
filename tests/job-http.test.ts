@@ -10,6 +10,7 @@ import * as v from "valibot";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { PaletteFormat } from "../src/domain/color-palette.ts";
 import { runConfiguredWatch } from "../src/infrastructure/configured-watch.ts";
+import { loadWatchConfig } from "../src/infrastructure/watch-config.ts";
 import * as sharpImage from "../src/infrastructure/sharp-image.ts";
 import * as sharpPipeline from "../src/infrastructure/sharp-pipeline.ts";
 
@@ -57,6 +58,7 @@ type ServiceOptions = {
   paletteFormat?: PaletteFormat | undefined;
   resourceColor?: string;
   maxUploadBytes?: number;
+  extraPreset?: boolean;
 };
 
 async function start(options: ServiceOptions = {}) {
@@ -86,6 +88,17 @@ async function start(options: ServiceOptions = {}) {
     options.paletteColors === undefined
       ? ""
       : `\n        palette: { colors: ${options.paletteColors}${format} }`;
+  const extraPreset = options.extraPreset
+    ? `
+presets:
+  cards:
+    steps:
+      - type: export
+        variants:
+          - format: png
+            name: card
+`
+    : "";
 
   await writeFile(
     config,
@@ -97,7 +110,7 @@ settings:
   http:
     port: ${port}
     maxUploadBytes: ${options.maxUploadBytes ?? (options.responsiveBudget === undefined ? 8192 : 2000000)}
-${resources}pipelines:
+${resources}${extraPreset}pipelines:
   photos:
     watch: input
     output: output
@@ -535,7 +548,16 @@ test("reloads admissions and HTTP receipts while running and queued jobs keep th
     const temporary = join(root, "pixelflow.tmp");
     await writeFile(temporary, candidate);
     await rename(temporary, path);
-    await vi.waitFor(() => expect(renderer).toHaveBeenCalledTimes(2), { timeout: 4000 });
+    await vi.waitFor(
+      async () => {
+        const response = await fetch(base + "/presets");
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({
+          presets: [{ id: "photos", outputs: ["image.webp", "updated.jpg"] }],
+        });
+      },
+      { timeout: 4000 },
+    );
     const admittedAfterReload = await submit("updated.jpg");
     await writeFile(join(root, "input", "deposited.jpg"), source);
     await waitForStatus(running, { status: "running", attempts: 1 });
@@ -819,13 +841,133 @@ test("reports failed jobs without a downloadable output", async () => {
   expect(missing.status).toBe(404);
 });
 
-test("requires the configured bearer token for polling and uploads", async () => {
+test("uses an explicitly defined preset without opening a watch pipeline for it", async () => {
+  await start({ extraPreset: true });
+
+  const image = new Uint8Array(await readFile(new URL("./fixtures/oriented.jpg", import.meta.url)));
+  const direct = await fetch(base + "/pipelines/cards/jobs", { method: "POST" });
+  expect(direct.status).toBe(404);
+  await direct.text();
+
+  const accepted = await submitForm(multipart(image, JSON.stringify({ preset: "cards" })));
+  expect(accepted.status).toBe(202);
+  const path = accepted.headers.get("location") ?? "";
+  const outputs = [{ name: "card.png", url: `${path}/outputs/card.png` }];
+  expect(await accepted.json()).toMatchObject({ outputs });
+  await waitForStatus(path, { status: "completed", pipelineId: "photos", outputs });
+
+  const config = join(root, "pixelflow.yaml");
+  const yaml = await readFile(config, "utf8");
+  await writeFile(config, yaml.replace("  cards:", "  profile:"));
+  await vi.waitFor(
+    async () => {
+      const response = await fetch(base + "/presets");
+      expect(await response.json()).toEqual({
+        presets: [
+          { id: "photos", outputs: ["image.webp", "preview.jpg"] },
+          { id: "profile", outputs: ["card.png"] },
+        ],
+      });
+    },
+    { timeout: 4000 },
+  );
+  await waitForStatus(path, { status: "completed", outputs });
+
+  await writeFile(config, yaml.replace("  cards:", "  photos:"));
+  await expect(loadWatchConfig(config)).rejects.toThrow("presets.photos: identifier already used");
+});
+
+test("describes recipe options and reflects the active engine and image resources", async () => {
+  await start({ resourceColor: "red", maxUploadBytes: 100_000 });
+
+  const response = await fetch(base + "/capabilities");
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(await response.json()).toMatchObject({
+    recipeVersion: 1,
+    engine: "linear",
+    modes: ["preset", "preset-with-overrides", "inline"],
+    presetsUrl: "/presets",
+    imageResourceIds: ["logo"],
+    inputMediaTypes: ["image/jpeg", "image/png", "image/webp"],
+    limits: { maxUploadBytes: 100_000, maxInlineDimension: 4096, maxSteps: 12 },
+    steps: expect.arrayContaining([
+      { type: "normalize", inline: true, options: {} },
+      {
+        type: "resize",
+        inline: true,
+        options: expect.objectContaining({
+          width: expect.objectContaining({
+            type: "number",
+            constraints: { integer: true, min: 1, max: 16383 },
+          }),
+          fit: {
+            type: "enum",
+            required: false,
+            default: "inside",
+            values: ["inside", "contain", "cover"],
+          },
+        }),
+      },
+      {
+        type: "remove-background",
+        inline: false,
+        options: { model: { type: "literal", value: "ben2" } },
+      },
+      {
+        type: "export",
+        inline: true,
+        options: expect.objectContaining({
+          variants: expect.objectContaining({
+            type: "array",
+            items: expect.objectContaining({ type: "union", discriminator: "format" }),
+          }),
+        }),
+      },
+    ]),
+    overrides: { type: "object", properties: { variants: { type: "array" } } },
+    inlineRestrictions: { forbiddenVariantOptions: ["effects", "budget"] },
+  });
+
+  const config = join(root, "pixelflow.yaml");
+  const yaml = await readFile(config, "utf8");
+  await writeFile(
+    config,
+    yaml.replace("settings:", "settings:\n  pipelineEngine: graph").replace("  logo:", "  stamp:"),
+  );
+  await vi.waitFor(
+    async () => {
+      const current = await fetch(base + "/capabilities");
+      expect(await current.json()).toMatchObject({ engine: "graph", imageResourceIds: ["stamp"] });
+    },
+    { timeout: 4000 },
+  );
+});
+
+test("requires the configured bearer token for discovery, polling and uploads", async () => {
   const token = "test-secret";
   vi.stubEnv("PIXELFLOW_HTTP_TOKEN", token);
-  await start({ token });
+  await start({ token, extraPreset: true, manifest: true });
   const unauthorized = await fetch(base + unknownJob);
   expect(unauthorized.status).toBe(401);
   expect(unauthorized.headers.get("www-authenticate")).toBe("Bearer");
+  const deniedList = await fetch(base + "/presets");
+  expect(deniedList.status).toBe(401);
+  await deniedList.text();
+  const deniedCapabilities = await fetch(base + "/capabilities");
+  expect(deniedCapabilities.status).toBe(401);
+  await deniedCapabilities.text();
+  const listed = await fetch(base + "/presets", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(listed.status).toBe(200);
+  expect(listed.headers.get("cache-control")).toBe("no-store");
+  expect(await listed.json()).toEqual({
+    presets: [
+      { id: "cards", outputs: ["card.png"] },
+      { id: "photos", outputs: ["image.webp", "preview.jpg", "manifest.json"] },
+    ],
+  });
   const denied = await upload("bytes", "image/jpeg", "wrong-token");
   expect(denied.status).toBe(401);
   const source = await readFile(new URL("./fixtures/oriented.jpg", import.meta.url));
