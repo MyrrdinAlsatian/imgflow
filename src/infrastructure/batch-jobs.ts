@@ -6,6 +6,7 @@ import type { Logger } from "pino";
 import * as v from "valibot";
 import type { FaceDetector } from "../application/face-detector.ts";
 import type { SeriesProgressObserver } from "../application/series-progress.ts";
+import { contactSheetPageCount } from "../domain/contact-sheet.ts";
 import {
   advanceBatchProgress,
   batchProgressSchema,
@@ -104,7 +105,7 @@ export function parseBatchOptions(text: string): BatchOptions {
 
 /** Accepts only predictable filenames from an atomically published batch. */
 export function isBatchOutput(name: string): boolean {
-  return name === "manifest.json" || /^[0-9]{4}\.webp$/.test(name);
+  return name === "manifest.json" || /^(?:contact-)?[0-9]{4}\.webp$/.test(name);
 }
 
 async function readJson<TSchema extends v.GenericSchema>(
@@ -201,7 +202,12 @@ export async function openBatchJobs(
       if (!record) throw new Error("The persisted batch request is missing.");
       const { options, sources, ultraFace } = record;
       const previous = await readJson(join(directory, "progress.json"), batchProgressSchema);
-      progress = initialBatchProgress(options.mode, sources.length, (previous?.attempt ?? 0) + 1);
+      progress = initialBatchProgress(
+        options.mode,
+        sources.length,
+        (previous?.attempt ?? 0) + 1,
+        contactSheetPageCount(sources.length, options.contactSheet),
+      );
       await saveProgress(directory, progress);
       running.add(id);
 
@@ -316,7 +322,15 @@ export async function openBatchJobs(
           JSON.stringify({ options, sources, ultraFace }),
           { flag: "wx", flush: true },
         );
-        await saveProgress(staging, initialBatchProgress(options.mode, sources.length, 0));
+        await saveProgress(
+          staging,
+          initialBatchProgress(
+            options.mode,
+            sources.length,
+            0,
+            contactSheetPageCount(sources.length, options.contactSheet),
+          ),
+        );
         await flushSeriesDirectory(staging);
         signal.throwIfAborted();
         await rename(staging, join(root, id));

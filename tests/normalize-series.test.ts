@@ -158,6 +158,57 @@ detectionMode: alpha
   );
 });
 
+test("publishes paginated contact sheets without moving images past failed slots", async () => {
+  await subject("wide.png", 5, 40, 40, 20);
+  await subject("tall.png", 30, 10, 20, 40);
+  const file = join(root, "sheets.yaml");
+  await writeFile(
+    file,
+    `
+version: 1
+images: [wide.png, missing.png, tall.png, wide.png]
+output: batches
+canvas: { width: 100, height: 90 }
+contactSheet: { columns: 2, rows: 1, cellWidth: 40, cellHeight: 30, gap: 4, background: transparent }
+`,
+  );
+  const result = spawnSync(process.execPath, ["src/main.ts", "batch", "normalize", file], {
+    encoding: "utf8",
+  });
+  expect(result.stderr).toBe("");
+  expect(result.status).toBe(1);
+  const [id] = await readdir(join(root, "batches"));
+  if (!id) throw new Error("The batch should have been published.");
+
+  const directory = join(root, "batches", id);
+  expect(await readdir(directory)).toEqual([
+    "0001.webp",
+    "0003.webp",
+    "0004.webp",
+    "contact-0001.webp",
+    "contact-0002.webp",
+    "manifest.json",
+  ]);
+  const manifest: unknown = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"));
+  expect(manifest).toMatchObject({
+    contactSheets: [
+      { file: "contact-0001.webp", width: 84, height: 30 },
+      { file: "contact-0002.webp", width: 84, height: 30 },
+    ],
+    items: [
+      { status: "completed", contactSheet: { file: "contact-0001.webp", row: 1, column: 1 } },
+      { source: "missing.png", status: "failed", error: expect.stringContaining("missing.png") },
+      { status: "completed", contactSheet: { file: "contact-0002.webp", row: 1, column: 1 } },
+      { status: "completed", contactSheet: { file: "contact-0002.webp", row: 1, column: 2 } },
+    ],
+  });
+  const first = await bounds(join(directory, "contact-0001.webp"));
+  const second = await bounds(join(directory, "contact-0002.webp"));
+  expect([first.width, first.height, second.width, second.height]).toEqual([84, 30, 84, 30]);
+  expect(first.box.right).toBeLessThanOrEqual(40);
+  expect(second.box.right).toBeGreaterThan(44);
+});
+
 test("rejects a catalog source changed after measuring it", async () => {
   const path = await subject("product.png", 10, 15, 30, 40);
 

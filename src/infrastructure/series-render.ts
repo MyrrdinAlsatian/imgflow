@@ -7,9 +7,11 @@ import { normalizeSeries } from "../application/normalize-series.ts";
 import type { SeriesInput } from "../application/normalize-series.ts";
 import type { SeriesProgressObserver } from "../application/series-progress.ts";
 import { fitsImageCanvas } from "../domain/auto-crop.ts";
+import { contactSheetDimensions, contactSheetLimits } from "../domain/contact-sheet.ts";
 import { maxImageDimension, maxImageQuality } from "../domain/image.ts";
 import { seriesContentArea } from "../domain/series-frame.ts";
 import { createCatalogSource, createSeriesEncoder } from "./sharp-series.ts";
+import { writeContactSheets } from "./sharp-contact-sheet.ts";
 
 export type SeriesMode = "normalize" | "align";
 
@@ -18,6 +20,36 @@ const dimension = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(maxI
 const margin = v.optional(
   v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(maxImageDimension)),
   0,
+);
+
+const sheetDimension = v.pipe(dimension, v.maxValue(contactSheetLimits.maxPageDimension));
+const backgroundColor = v.union([
+  v.literal("transparent"),
+  v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i)),
+]);
+const contactSheet = v.pipe(
+  v.strictObject({
+    columns: v.optional(v.pipe(dimension, v.maxValue(contactSheetLimits.maxColumns)), 3),
+    rows: v.optional(v.pipe(dimension, v.maxValue(contactSheetLimits.maxRows)), 4),
+    cellWidth: v.optional(sheetDimension, 160),
+    cellHeight: v.optional(sheetDimension, 160),
+    gap: v.optional(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(0),
+        v.maxValue(contactSheetLimits.maxPageDimension),
+      ),
+      8,
+    ),
+    background: v.optional(backgroundColor, "#ffffff"),
+  }),
+  v.check((options) => {
+    const { width, height } = contactSheetDimensions(options);
+    return (
+      width <= contactSheetLimits.maxPageDimension && height <= contactSheetLimits.maxPageDimension
+    );
+  }, "The contact sheet page exceeds 4096 pixels on an axis."),
 );
 
 /** Frame fields shared by the local CLI and the HTTP batch API. */
@@ -30,10 +62,8 @@ export const seriesFrameFields = {
     v.strictObject({ top: margin, right: margin, bottom: margin, left: margin }),
     {},
   ),
-  background: v.optional(
-    v.union([v.literal("transparent"), v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i))]),
-    "transparent",
-  ),
+  background: v.optional(backgroundColor, "transparent"),
+  contactSheet: v.optional(contactSheet),
   detectionMode: v.optional(v.picklist(["auto", "alpha", "white"]), "auto"),
   quality: v.optional(
     v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(maxImageQuality)),
@@ -107,6 +137,11 @@ export async function renderSeries(
     reportError,
     observe && ((item) => observe({ type: "item", step: "render", item })),
   );
+  await observe?.({ type: "finish", step: "render" });
+
+  const sheets = config.contactSheet
+    ? await writeContactSheets(staging, items, config.contactSheet, config.quality, signal, observe)
+    : undefined;
 
   const manifest = {
     version: 1,
@@ -114,7 +149,8 @@ export async function renderSeries(
     padding: config.padding,
     background: config.background,
     catalog: catalog ? { scale: catalog.scale, alignment: config.alignment } : undefined,
-    items,
+    contactSheets: sheets?.pages,
+    items: sheets?.items ?? items,
   };
 
   await writeFile(join(staging, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n", {
@@ -122,7 +158,6 @@ export async function renderSeries(
     flush: true,
   });
   await flushSeriesDirectory(staging);
-  await observe?.({ type: "finish", step: "render" });
 
   const completed = items.filter((item) => item.status === "completed").length;
 

@@ -1,0 +1,13 @@
+version: 1
+images:
+  - ../tests/fixtures/oriented.jpg
+  - ../tests/fixtures/transparent.png
+output: ../data/contact-sheets-example
+canvas: { width: 320, height: 400 }
+padding: { top: 24, right: 32, bottom: 40, left: 32 }
+contactSheet:
+  columns: 1
+  rows: 1
+  cellWidth: 160
+  cellHeight: 200
+  background: "#ffffff"

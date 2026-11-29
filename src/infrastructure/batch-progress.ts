@@ -2,7 +2,7 @@ import * as v from "valibot";
 import type { SeriesProgressEvent, SeriesStep } from "../application/series-progress.ts";
 import type { SeriesMode } from "./series-render.ts";
 
-const stepName = v.picklist(["measure", "render", "publish"]);
+const stepName = v.picklist(["measure", "render", "contact-sheet", "publish"]);
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
 
 const stepSchema = v.strictObject({
@@ -12,6 +12,7 @@ const stepSchema = v.strictObject({
   processed: count,
   failed: count,
   currentImage: v.nullable(count),
+  currentPage: v.optional(v.nullable(count)),
 });
 
 /** Validates the latest public checkpoint before it is returned to HTTP clients. */
@@ -29,9 +30,11 @@ export function initialBatchProgress(
   mode: SeriesMode,
   images: number,
   attempt: number,
+  pages = 0,
 ): BatchProgress {
-  const ids: readonly SeriesStep[] =
-    mode === "align" ? ["measure", "render", "publish"] : ["render", "publish"];
+  const ids: SeriesStep[] = mode === "align" ? ["measure", "render"] : ["render"];
+  if (pages > 0) ids.push("contact-sheet");
+  ids.push("publish");
 
   return {
     attempt,
@@ -40,10 +43,11 @@ export function initialBatchProgress(
     steps: ids.map((id) => ({
       id,
       status: "pending",
-      total: id === "publish" ? 1 : images,
+      total: id === "contact-sheet" ? pages : id === "publish" ? 1 : images,
       processed: 0,
       failed: 0,
       currentImage: null,
+      currentPage: id === "contact-sheet" ? null : undefined,
     })),
   };
 }
@@ -65,6 +69,11 @@ export function advanceBatchProgress(
         processed: step.id === "publish" ? step.total : step.processed,
         currentImage: null,
       };
+    }
+    if (event.type === "page") {
+      return event.status === "running"
+        ? { ...step, currentPage: event.page }
+        : { ...step, currentPage: null, processed: step.processed + 1 };
     }
 
     if (event.item.status === "running") return { ...step, currentImage: event.item.image };

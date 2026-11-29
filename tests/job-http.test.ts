@@ -687,7 +687,13 @@ test("recovers a queued HTTP catalog and publishes its ordered manifest with par
         new File([blank], "empty.png", { type: "image/png" }),
         new File([source], "last.jpg", { type: "image/jpeg" }),
       ],
-      { version: 1, mode: "align", canvas: { width: 100, height: 80 }, padding: { bottom: 8 } },
+      {
+        version: 1,
+        mode: "align",
+        canvas: { width: 100, height: 80 },
+        padding: { bottom: 8 },
+        contactSheet: { columns: 2, rows: 1, cellWidth: 30, cellHeight: 24, gap: 2 },
+      },
     );
     const accepted = await fetch(base + "/batches", { method: "POST", body: form });
     expect(accepted.status).toBe(202);
@@ -696,6 +702,10 @@ test("recovers a queued HTTP catalog and publishes its ordered manifest with par
       status: "pending",
       imageCount: 3,
       statusUrl: path,
+      outputs: expect.arrayContaining([
+        { name: "contact-0001.webp", url: `${path}/outputs/contact-0001.webp` },
+        { name: "contact-0002.webp", url: `${path}/outputs/contact-0002.webp` },
+      ]),
     });
     const pending = await fetch(base + path + "/outputs/manifest.json");
     expect(pending.status).toBe(409);
@@ -707,7 +717,13 @@ test("recovers a queued HTTP catalog and publishes its ordered manifest with par
     await start();
     await waitForStatus(path, {
       status: "completed",
-      outputs: ["0001.webp", "0003.webp", "manifest.json"].map((name) => ({
+      outputs: [
+        "0001.webp",
+        "0003.webp",
+        "contact-0001.webp",
+        "contact-0002.webp",
+        "manifest.json",
+      ].map((name) => ({
         name,
         url: `${path}/outputs/${name}`,
       })),
@@ -720,6 +736,7 @@ test("recovers a queued HTTP catalog and publishes its ordered manifest with par
         steps: [
           { id: "measure", status: "completed", total: 3, processed: 3, failed: 1 },
           { id: "render", status: "completed", total: 3, processed: 3, failed: 1 },
+          { id: "contact-sheet", status: "completed", total: 2, processed: 2, currentPage: null },
           { id: "publish", status: "completed", total: 1, processed: 1, failed: 0 },
         ],
       },
@@ -727,16 +744,34 @@ test("recovers a queued HTTP catalog and publishes its ordered manifest with par
     const manifest = await fetch(base + path + "/outputs/manifest.json");
     expect(await manifest.json()).toMatchObject({
       catalog: { alignment: "bottom" },
+      contactSheets: [
+        { file: "contact-0001.webp", width: 62, height: 24 },
+        { file: "contact-0002.webp", width: 62, height: 24 },
+      ],
       items: [
-        { source: "0001.jpg", status: "completed", file: "0001.webp" },
+        {
+          source: "0001.jpg",
+          status: "completed",
+          file: "0001.webp",
+          contactSheet: { file: "contact-0001.webp", row: 1, column: 1 },
+        },
         { source: "0002.png", status: "failed", error: "No foreground was detected." },
-        { source: "0003.jpg", status: "completed", file: "0003.webp" },
+        {
+          source: "0003.jpg",
+          status: "completed",
+          file: "0003.webp",
+          contactSheet: { file: "contact-0002.webp", row: 1, column: 1 },
+        },
       ],
     });
     const output = await fetch(base + path + "/outputs/0001.webp");
     expect(output.headers.get("content-type")).toBe("image/webp");
     const dimensions = await sharp(Buffer.from(await output.arrayBuffer())).metadata();
     expect([dimensions.width, dimensions.height]).toEqual([100, 80]);
+    const sheet = await fetch(base + path + "/outputs/contact-0002.webp");
+    expect(sheet.status).toBe(200);
+    const page = await sharp(Buffer.from(await sheet.arrayBuffer())).metadata();
+    expect([page.width, page.height]).toEqual([62, 24]);
     const privateFile = await fetch(base + path + "/outputs/status.json");
     expect(privateFile.status).toBe(404);
     await privateFile.text();
@@ -869,6 +904,12 @@ test("normalizes an HTTP batch and rejects paths, unknown face models and oversi
   for (const [images, value, status, code] of [
     [[photo], { ...options, output: "../elsewhere" }, 422, "invalid_batch_options"],
     [[photo], { ...options, alignment: "face" }, 422, "face_model_unavailable"],
+    [
+      [photo],
+      { ...options, contactSheet: { columns: 3, cellWidth: 4096 } },
+      422,
+      "invalid_batch_options",
+    ],
     [
       [new File([Buffer.alloc(8193)], "large.jpg", { type: "image/jpeg" })],
       options,

@@ -113,6 +113,42 @@ après sa mesure figure comme un échec à son rang. Si aucune source
 n’a été mesurée, `catalog.scale` vaut `null`.
 [Exemple YAML](../examples/catalog.yaml) · [Décision BAT-02](adr/0033-catalog-alignment.md)
 
+## Générer des planches-contact
+
+Ajoute `contactSheet` au YAML de `batch normalize` ou de `batch align`.
+La même option est disponible dans le JSON de `POST /batches`. Chaque
+page compose des miniatures des WebP produits par le lot et conserve
+la même grille, y compris sur la dernière page.
+
+```yaml
+contactSheet:
+  columns: 3
+  rows: 4
+  cellWidth: 160
+  cellHeight: 160
+  gap: 8
+  background: "#ffffff"
+```
+
+Ces valeurs sont les défauts. `columns` et `rows` peuvent aller de
+1 à 12. `gap` est l’espace en pixels entre les cellules. Le fond accepte
+`transparent` ou une couleur `#RRGGBB`. La grille complète est limitée à
+4 096 px par côté. Les miniatures gardent leurs proportions et sont
+centrées dans leur cellule.
+
+Les fichiers `contact-0001.webp`, `contact-0002.webp`, etc. suivent
+l’ordre des sources, de gauche à droite et de haut en bas. Une image
+en échec garde sa case vide. Le manifeste liste les pages dans
+`contactSheets` et indique le fichier, la ligne et la colonne
+de chaque réussite dans `items[].contactSheet`. Les lignes et les
+colonnes commencent à 1. Les fichiers individuels restent téléchargeables.
+
+```powershell
+node dist/main.js batch normalize ./examples/contact-sheets.yaml
+```
+
+[Exemple YAML](../examples/contact-sheets.yaml) · [Décision BAT-03](adr/0035-contact-sheets.md)
+
 ## API HTTP des jobs
 
 Pour accepter des images par HTTP, ajoute ce bloc sous `settings` dans le YAML du
@@ -186,7 +222,7 @@ JPEG, PNG ou WebP, dans l’ordre de la série, et un champ `options` avec
 un objet JSON. Utilise `mode: "normalize"` pour ajuster chaque sujet au
 cadre ou `mode: "align"` pour appliquer l’échelle commune du catalogue.
 Les deux modes acceptent `version: 1`, `canvas`, `padding`,
-`background`, `detectionMode`, `alignment` et `quality`. Le cadre
+`background`, `detectionMode`, `alignment`, `quality` et `contactSheet`. Le cadre
 `canvas` est obligatoire. Les autres options reprennent les valeurs
 par défaut de la [commande locale](#normaliser-une-série).
 
@@ -206,6 +242,8 @@ ou `manifest.json`. Les noms reprennent le rang de l’image dans le
 multipart. Un lot avec une réussite est `completed`, même s’il
 contient des échecs individuels. Si toutes les images échouent pendant
 le rendu, le lot est `failed` et son manifeste reste téléchargeable.
+Si `contactSheet` est configuré, le reçu et le suivi donnent aussi les
+liens vers les pages WebP.
 
 #### Suivre les étapes d’un lot
 
@@ -213,7 +251,8 @@ Le champ `progress` de `GET /batches/{batchId}` indique la dernière
 tentative (`attempt`), l’étape active (`currentStep`) et l’horodatage
 `updatedAt` en millisecondes Unix. Les étapes apparaissent dans l’ordre
 dans `steps`. Le mode `align` commence par `measure`, la mesure du premier
-plan. Les deux modes passent ensuite par `render` et `publish`.
+plan. Les deux modes passent ensuite par `render` et `publish`. Quand
+`contactSheet` est configuré, l’étape `contact-sheet` s’intercale entre elles.
 
 ```json
 {
@@ -253,6 +292,8 @@ plan. Les deux modes passent ensuite par `render` et `publish`.
 est le rang de l’image en cours, à partir de 1. La publication compte
 une seule opération pour le lot entier. Une étape peut avoir l’état
 `pending`, `running`, `completed`, `failed` ou `interrupted`.
+La composition des planches compte les pages et expose `currentPage`
+pour la page en cours, à partir de 1.
 
 Une demande en attente a `attempt: 0` jusqu’au début du premier rendu.
 Après une interruption, la reprise ouvre une nouvelle tentative et

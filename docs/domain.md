@@ -22,7 +22,7 @@ La famille décrit le service qu’un processeur rend à l’opérateur. Un proc
 | **Intelligence** | Reconnaître un sujet ou ses repères visuels par inférence.                         | Détourage local BEN2 (`remove-background`) et détection UltraFace (`face-crop`).                                 | —                                |
 | **Optimization** | Produire les fichiers de diffusion selon un format, un poids ou une largeur cible. | Encodage WebP, AVIF, PNG et JPEG, budget WebP, variantes responsive et manifeste des exports.                    | Traitements web complémentaires. |
 | **Analysis**     | Extraire des informations sur l’image.                                             | Métadonnées de format, dimensions et orientation. Aperçu ThumbHash et palette dominante dans le manifeste.       | Métadonnées à restituer.         |
-| **Batch**        | Traiter plusieurs images en tenant compte de la collection.                        | Normalisation d’une série (`batch normalize`) et alignement de catalogue (`batch align`) avec manifeste ordonné. | Génération de planches-contact.  |
+| **Batch**        | Traiter plusieurs images en tenant compte de la collection.                        | Normalisation d’une série, alignement de catalogue et planches-contact paginées avec manifeste ordonné.          | —                                |
 
 Pour un portrait, **Intelligence** localise le visage et **Transform** applique le recadrage. Pour une image responsive, **Transform** calcule les dimensions et redimensionne les pixels, puis **Optimization** encode les variantes selon leur budget. **Batch** intervient lorsqu’un résultat dépend de plusieurs sources, par exemple pour aligner tous les produits d’un catalogue sur une référence commune.
 

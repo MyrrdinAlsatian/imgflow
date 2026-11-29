@@ -116,4 +116,7 @@ $state.outputs
 
 Le suivi renvoie les liens vers `0001.webp`, `0002.webp` et
 `manifest.json` après publication.
+[L’exemple avec planches-contact](batch-contact-sheet.json) ajoute deux
+pages WebP et une étape `contact-sheet` visible dans le suivi. Utilise ce
+fichier dans le champ `options` pour l’essayer.
 [Contrat HTTP des séries](../../docs/configuration.md#traiter-une-série-par-http)

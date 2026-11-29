@@ -7,6 +7,11 @@ import { extname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import PQueue from "p-queue";
 import type { Logger } from "pino";
+import {
+  contactSheetFileName,
+  contactSheetLimits,
+  contactSheetPageCount,
+} from "../domain/contact-sheet.ts";
 import { exportManifestName } from "../domain/image-pipeline.ts";
 import type { JobRecord } from "../domain/job.ts";
 import type { JobStatus } from "../domain/job.ts";
@@ -96,6 +101,7 @@ type CapabilitiesResponse = typeof httpRecipeCapabilities &
       maxImagePixels: number;
       maxCanvasDimension: number;
       modes: readonly string[];
+      contactSheet: typeof contactSheetLimits;
     }>;
     limits: typeof httpRecipeCapabilities.limits &
       Readonly<{
@@ -287,6 +293,7 @@ export async function startJobHttp(
           maxImagePixels: maxInlinePixels,
           maxCanvasDimension: httpRecipeCapabilities.limits.maxInlineDimension,
           modes: ["normalize", "align"],
+          contactSheet: contactSheetLimits,
         },
         limits: {
           ...httpRecipeCapabilities.limits,
@@ -388,6 +395,8 @@ export async function startJobHttp(
         const id = await batches.submit(config, images);
         const statusUrl = `/batches/${id}`;
         const names = images.map((_, index) => `${String(index + 1).padStart(4, "0")}.webp`);
+        const pages = contactSheetPageCount(images.length, config.contactSheet);
+        for (let page = 1; page <= pages; page++) names.push(contactSheetFileName(page));
         names.push("manifest.json");
         response.setHeader("Location", statusUrl);
         json(response, 202, {

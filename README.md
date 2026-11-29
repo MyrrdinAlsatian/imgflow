@@ -204,6 +204,9 @@ node dist/main.js batch align ./examples/catalog.yaml
 
 [Configuration des catalogues](docs/configuration.md#aligner-un-catalogue)
 
+L’option `contactSheet` ajoute des planches-contact paginées aux
+lots locaux et HTTP. [Exemple de configuration](docs/configuration.md#générer-des-planches-contact)
+
 ## Détourer une image avec BEN2
 
 Préparer le cache une fois sur une machine connectée. Cette commande télécharge l’export BEN2 FP16 épinglé (219 Mo) et vérifie la somme SHA-256 de chaque fichier. On peut ensuite copier le dossier `models/ben2/` sur une autre machine.
