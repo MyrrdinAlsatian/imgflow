@@ -5,6 +5,14 @@ import type PQueue from "p-queue";
 import type { Logger } from "pino";
 import * as v from "valibot";
 import type { FaceDetector } from "../application/face-detector.ts";
+import type { SeriesProgressObserver } from "../application/series-progress.ts";
+import {
+  advanceBatchProgress,
+  batchProgressSchema,
+  initialBatchProgress,
+  stopBatchProgress,
+} from "./batch-progress.ts";
+import type { BatchProgress } from "./batch-progress.ts";
 import { JobOptionsError, maxInlineDimension, maxInlinePixels } from "./http-job-recipe.ts";
 import {
   flushSeriesDirectory,
@@ -64,6 +72,10 @@ const requestRecord = v.strictObject({
 });
 
 const summary = v.strictObject({ completed: v.number(), failed: v.number() });
+const failureRecord = v.strictObject({
+  failed: v.literal(true),
+  progress: v.optional(batchProgressSchema),
+});
 const emptyOutputs: readonly string[] = [];
 
 /** Validates HTTP batch options independently of local paths and the watcher topology. */
@@ -109,6 +121,14 @@ async function readJson<TSchema extends v.GenericSchema>(
   }
 }
 
+/** Replaces a live checkpoint atomically so polling never sees a partially written JSON file. */
+async function saveProgress(directory: string, progress: BatchProgress): Promise<void> {
+  const temporary = join(directory, ".progress");
+  await writeFile(temporary, JSON.stringify(progress), { flush: true });
+  await rename(temporary, join(directory, "progress.json"));
+  await flushSeriesDirectory(directory);
+}
+
 /** Owns durable batch admissions and schedules replay on the watcher's shared render queue. */
 export async function openBatchJobs(
   stateDirectory: string,
@@ -135,26 +155,36 @@ export async function openBatchJobs(
 
     if (counts) {
       const outputs = (await readdir(outputDirectory)).filter(isBatchOutput).sort();
+      const progress = await readJson(join(outputDirectory, "progress.json"), batchProgressSchema);
 
       return {
         status: counts.completed === 0 ? ("failed" as const) : ("completed" as const),
         counts,
         outputs,
         outputDirectory,
+        progress,
       };
     }
 
-    if (await readFileStamp(join(directory, "failure.json"))) {
+    const failure = await readJson(join(directory, "failure.json"), failureRecord);
+    if (failure) {
       return {
         status: "failed" as const,
         outputs: emptyOutputs,
         error: "The batch could not be published.",
+        progress: failure.progress,
       };
     }
 
+    const progress = await readJson(join(directory, "progress.json"), batchProgressSchema);
+    const active = running.has(id);
     return {
-      status: running.has(id) ? ("running" as const) : ("pending" as const),
+      status: active ? ("running" as const) : ("pending" as const),
       outputs: emptyOutputs,
+      progress:
+        !active && progress
+          ? stopBatchProgress(progress, "interrupted", progress.updatedAt)
+          : progress,
     };
   }
 
@@ -163,13 +193,24 @@ export async function openBatchJobs(
 
     const directory = join(root, id);
     const staging = join(directory, ".render");
-    running.add(id);
+    let progress: BatchProgress | undefined;
 
     try {
       const record = await readJson(join(directory, "request.json"), requestRecord);
 
       if (!record) throw new Error("The persisted batch request is missing.");
       const { options, sources, ultraFace } = record;
+      const previous = await readJson(join(directory, "progress.json"), batchProgressSchema);
+      progress = initialBatchProgress(options.mode, sources.length, (previous?.attempt ?? 0) + 1);
+      await saveProgress(directory, progress);
+      running.add(id);
+
+      const observe: SeriesProgressObserver = async (event) => {
+        if (!progress) return;
+        progress = advanceBatchProgress(progress, event);
+        await saveProgress(directory, progress);
+      };
+
       const detect = ultraFace && faceModels ? faceModels.detector(ultraFace) : undefined;
 
       if (options.alignment === "face" && !detect)
@@ -192,21 +233,32 @@ export async function openBatchJobs(
             ? error.message
             : "The image could not be rendered.";
         },
+        observe,
       );
 
+      await observe({ type: "start", step: "publish" });
       await writeFile(join(staging, "status.json"), JSON.stringify(counts), {
         flag: "wx",
         flush: true,
       });
+      await saveProgress(
+        staging,
+        advanceBatchProgress(progress, { type: "finish", step: "publish" }),
+      );
       await flushSeriesDirectory(staging);
       signal.throwIfAborted();
       await rename(staging, join(directory, "output"));
       await flushSeriesDirectory(directory);
     } catch (error) {
-      if (signal.aborted) return;
+      if (signal.aborted) {
+        if (progress) await saveProgress(directory, stopBatchProgress(progress, "interrupted"));
+        return;
+      }
+
       logger.error({ batchId: id, err: error }, "Batch publication failed");
       const temporary = join(directory, ".failure");
-      await writeFile(temporary, JSON.stringify({ failed: true }), { flush: true });
+      const failed = { failed: true, progress: progress && stopBatchProgress(progress, "failed") };
+      await writeFile(temporary, JSON.stringify(failed), { flush: true });
       await rename(temporary, join(directory, "failure.json"));
       await flushSeriesDirectory(directory);
     } finally {
@@ -264,6 +316,7 @@ export async function openBatchJobs(
           JSON.stringify({ options, sources, ultraFace }),
           { flag: "wx", flush: true },
         );
+        await saveProgress(staging, initialBatchProgress(options.mode, sources.length, 0));
         await flushSeriesDirectory(staging);
         signal.throwIfAborted();
         await rename(staging, join(root, id));

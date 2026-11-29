@@ -207,6 +207,59 @@ multipart. Un lot avec une réussite est `completed`, même s’il
 contient des échecs individuels. Si toutes les images échouent pendant
 le rendu, le lot est `failed` et son manifeste reste téléchargeable.
 
+#### Suivre les étapes d’un lot
+
+Le champ `progress` de `GET /batches/{batchId}` indique la dernière
+tentative (`attempt`), l’étape active (`currentStep`) et l’horodatage
+`updatedAt` en millisecondes Unix. Les étapes apparaissent dans l’ordre
+dans `steps`. Le mode `align` commence par `measure`, la mesure du premier
+plan. Les deux modes passent ensuite par `render` et `publish`.
+
+```json
+{
+  "attempt": 1,
+  "currentStep": "render",
+  "updatedAt": 1795986000000,
+  "steps": [
+    {
+      "id": "measure",
+      "status": "completed",
+      "total": 2,
+      "processed": 2,
+      "failed": 0,
+      "currentImage": null
+    },
+    {
+      "id": "render",
+      "status": "running",
+      "total": 2,
+      "processed": 1,
+      "failed": 0,
+      "currentImage": 2
+    },
+    {
+      "id": "publish",
+      "status": "pending",
+      "total": 1,
+      "processed": 0,
+      "failed": 0,
+      "currentImage": null
+    }
+  ]
+}
+```
+
+`processed` inclut les échecs, comptés aussi dans `failed`. `currentImage`
+est le rang de l’image en cours, à partir de 1. La publication compte
+une seule opération pour le lot entier. Une étape peut avoir l’état
+`pending`, `running`, `completed`, `failed` ou `interrupted`.
+
+Une demande en attente a `attempt: 0` jusqu’au début du premier rendu.
+Après une interruption, la reprise ouvre une nouvelle tentative et
+redémarre les étapes à partir des originaux stockés. Un lot publié
+conserve son dernier point de progression après redémarrage. Les lots
+terminés avant l’ajout de ce suivi peuvent omettre `progress`.
+
 L’API accepte de 1 à 16 images, avec une limite totale de fichiers de
 `settings.http.maxUploadBytes`. Chaque image est limitée à
 16 777 216 pixels et le cadre à 4 096 px par côté. Une image illisible

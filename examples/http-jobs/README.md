@@ -107,7 +107,11 @@ $receipt = curl.exe @curlOptions "$base/batches" `
     -F 'options=@./examples/http-jobs/batch-align.json;type=application/json'
 if ($LASTEXITCODE -ne 0) { throw "L’envoi du lot a échoué. $receipt" }
 $batch = $receipt | ConvertFrom-Json
-curl.exe @curlOptions "$base$($batch.statusUrl)"
+$reply = curl.exe @curlOptions "$base$($batch.statusUrl)"
+if ($LASTEXITCODE -ne 0) { throw "Le suivi du lot a échoué. $reply" }
+$state = $reply | ConvertFrom-Json
+$state.progress.steps | Format-Table id, status, processed, total, failed, currentImage
+$state.outputs
 ```
 
 Le suivi renvoie les liens vers `0001.webp`, `0002.webp` et

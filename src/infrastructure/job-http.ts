@@ -17,6 +17,7 @@ import {
   parseBatchOptions,
 } from "./batch-jobs.ts";
 import type { openBatchJobs } from "./batch-jobs.ts";
+import type { BatchProgress } from "./batch-progress.ts";
 import {
   httpRecipeCapabilities,
   JobOptionsError,
@@ -71,6 +72,7 @@ type BatchResponse = Readonly<{
   estimatedProcessingMs?: null;
   counts?: Readonly<{ completed: number; failed: number }> | undefined;
   error?: string | undefined;
+  progress?: BatchProgress | undefined;
   outputs: readonly { name: string; url: string }[];
 }>;
 
@@ -412,6 +414,7 @@ export async function startJobHttp(
           status: result.status,
           counts: "counts" in result ? result.counts : undefined,
           error: "error" in result ? result.error : undefined,
+          progress: result.progress,
           outputs: result.outputs.map((name) => ({ name, url: `/batches/${id}/outputs/${name}` })),
         });
         return;

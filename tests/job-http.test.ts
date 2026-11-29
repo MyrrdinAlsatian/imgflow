@@ -13,6 +13,7 @@ import { runConfiguredWatch } from "../src/infrastructure/configured-watch.ts";
 import { loadWatchConfig } from "../src/infrastructure/watch-config.ts";
 import * as sharpImage from "../src/infrastructure/sharp-image.ts";
 import * as sharpPipeline from "../src/infrastructure/sharp-pipeline.ts";
+import * as sharpSeries from "../src/infrastructure/sharp-series.ts";
 
 let root: string;
 let port: number;
@@ -713,6 +714,15 @@ test("recovers a queued HTTP catalog and publishes its ordered manifest with par
     });
     expect(await (await fetch(base + path)).json()).toMatchObject({
       counts: { completed: 2, failed: 1 },
+      progress: {
+        attempt: 1,
+        currentStep: null,
+        steps: [
+          { id: "measure", status: "completed", total: 3, processed: 3, failed: 1 },
+          { id: "render", status: "completed", total: 3, processed: 3, failed: 1 },
+          { id: "publish", status: "completed", total: 1, processed: 1, failed: 0 },
+        ],
+      },
     });
     const manifest = await fetch(base + path + "/outputs/manifest.json");
     expect(await manifest.json()).toMatchObject({
@@ -733,6 +743,115 @@ test("recovers a queued HTTP catalog and publishes its ordered manifest with par
   } finally {
     release.resolve();
     renderer.mockRestore();
+  }
+}, 15_000);
+
+test("reports live batch steps and starts a new attempt after interruption", async () => {
+  const photo = new File(
+    [await readFile(new URL("./fixtures/oriented.jpg", import.meta.url))],
+    "photo.jpg",
+    { type: "image/jpeg" },
+  );
+  const measuring = Promise.withResolvers<void>();
+  const rendering = Promise.withResolvers<void>();
+  const allowMeasure = Promise.withResolvers<void>();
+  const allowRender = Promise.withResolvers<void>();
+  const original = sharpSeries.createCatalogSource;
+  const mock = vi.spyOn(sharpSeries, "createCatalogSource").mockImplementationOnce((...args) => {
+    const source = original(...args);
+    return {
+      async measure(path) {
+        measuring.resolve();
+        await allowMeasure.promise;
+        return source.measure(path);
+      },
+      async render(...input) {
+        rendering.resolve();
+        await allowRender.promise;
+        return source.render(...input);
+      },
+    };
+  });
+
+  try {
+    await start();
+    const response = await fetch(base + "/batches", {
+      method: "POST",
+      body: batchForm([photo, photo], {
+        version: 1,
+        mode: "align",
+        canvas: { width: 60, height: 70 },
+      }),
+    });
+    expect(response.status).toBe(202);
+    const path = response.headers.get("location") ?? "";
+    await response.text();
+
+    await measuring.promise;
+    expect(await (await fetch(base + path)).json()).toMatchObject({
+      status: "running",
+      progress: {
+        attempt: 1,
+        currentStep: "measure",
+        steps: [
+          { id: "measure", status: "running", currentImage: 1, processed: 0, total: 2 },
+          { id: "render", status: "pending" },
+          { id: "publish", status: "pending" },
+        ],
+      },
+    });
+
+    allowMeasure.resolve();
+    await rendering.promise;
+    expect(await (await fetch(base + path)).json()).toMatchObject({
+      status: "running",
+      progress: {
+        attempt: 1,
+        currentStep: "render",
+        steps: [
+          { id: "measure", status: "completed", processed: 2 },
+          { id: "render", status: "running", currentImage: 1, processed: 0 },
+          { id: "publish", status: "pending" },
+        ],
+      },
+    });
+
+    shutdown.abort();
+    allowRender.resolve();
+    await service;
+    const checkpoint: unknown = JSON.parse(
+      await readFile(
+        join(root, "data", "state", "batches", path.split("/").at(-1) ?? "", "progress.json"),
+        "utf8",
+      ),
+    );
+    expect(checkpoint).toMatchObject({
+      attempt: 1,
+      currentStep: null,
+      steps: [
+        { id: "measure", status: "completed" },
+        { id: "render", status: "interrupted", currentImage: 1 },
+        { id: "publish", status: "pending" },
+      ],
+    });
+
+    await start();
+    await waitForStatus(path, { status: "completed" });
+    expect(await (await fetch(base + path)).json()).toMatchObject({
+      progress: {
+        attempt: 2,
+        currentStep: null,
+        steps: [
+          { id: "measure", status: "completed", processed: 2 },
+          { id: "render", status: "completed", processed: 2 },
+          { id: "publish", status: "completed", processed: 1 },
+        ],
+      },
+    });
+  } finally {
+    allowMeasure.resolve();
+    allowRender.resolve();
+    mock.mockRestore();
   }
 }, 15_000);
 
@@ -768,6 +887,14 @@ test("normalizes an HTTP batch and rejects paths, unknown face models and oversi
   const path = accepted.headers.get("location") ?? "";
   await accepted.text();
   await waitForStatus(path, { status: "completed" });
+  expect(await (await fetch(base + path)).json()).toMatchObject({
+    progress: {
+      steps: [
+        { id: "render", status: "completed", total: 1, processed: 1 },
+        { id: "publish", status: "completed", total: 1, processed: 1 },
+      ],
+    },
+  });
   const file = await fetch(base + path + "/outputs/0001.webp");
   const info = await sharp(Buffer.from(await file.arrayBuffer())).metadata();
   expect([info.width, info.height]).toEqual([40, 50]);

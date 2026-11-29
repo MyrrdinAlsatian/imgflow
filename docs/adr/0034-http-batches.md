@@ -27,3 +27,10 @@ est conservé dans un sous-dossier dédié de `settings.stateDirectory`.
 Un lot interrompu avant publication est exécuté depuis ses entrées
 stockées au prochain démarrage. Un lot publié reste téléchargeable
 avec le même identifiant.
+
+Le suivi expose un point de progression par tentative. Les mesures,
+les rendus et la publication ont leurs propres compteurs. Le service
+remplace le point de progression en cours par renommage atomique.
+Le point de progression final rejoint le manifeste au moment où le
+lot devient visible. La reprise crée une nouvelle tentative et les
+compteurs suivent les étapes de cette tentative.

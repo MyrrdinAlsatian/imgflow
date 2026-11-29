@@ -5,6 +5,7 @@ import { prepareCatalog } from "../application/align-catalog.ts";
 import type { FaceDetector } from "../application/face-detector.ts";
 import { normalizeSeries } from "../application/normalize-series.ts";
 import type { SeriesInput } from "../application/normalize-series.ts";
+import type { SeriesProgressObserver } from "../application/series-progress.ts";
 import { fitsImageCanvas } from "../domain/auto-crop.ts";
 import { maxImageDimension, maxImageQuality } from "../domain/image.ts";
 import { seriesContentArea } from "../domain/series-frame.ts";
@@ -78,25 +79,33 @@ export async function renderSeries(
   signal: AbortSignal,
   detect?: FaceDetector,
   reportError?: (error: Error) => string,
+  observe?: SeriesProgressObserver,
 ) {
-  const catalogSource = mode === "align" ? createCatalogSource(config, detect) : undefined;
+  let catalog: Awaited<ReturnType<typeof prepareCatalog>> | undefined;
 
-  const catalog = catalogSource
-    ? await prepareCatalog(
-        sources,
-        seriesContentArea(config.canvas, config.padding),
-        catalogSource.measure,
-        catalogSource.render,
-        signal,
-      )
-    : undefined;
+  if (mode === "align") {
+    const source = createCatalogSource(config, detect);
+    await observe?.({ type: "start", step: "measure" });
+    catalog = await prepareCatalog(
+      sources,
+      seriesContentArea(config.canvas, config.padding),
+      source.measure,
+      source.render,
+      signal,
+      observe && ((item) => observe({ type: "item", step: "measure", item })),
+    );
+    await observe?.({ type: "finish", step: "measure" });
+  }
 
+  signal.throwIfAborted();
+  await observe?.({ type: "start", step: "render" });
   const items = await normalizeSeries(
     sources,
     catalog?.encode ?? createSeriesEncoder(config, detect),
     (name, data) => writeFile(join(staging, name), data, { flag: "wx", flush: true }),
     signal,
     reportError,
+    observe && ((item) => observe({ type: "item", step: "render", item })),
   );
 
   const manifest = {
@@ -113,6 +122,7 @@ export async function renderSeries(
     flush: true,
   });
   await flushSeriesDirectory(staging);
+  await observe?.({ type: "finish", step: "render" });
 
   const completed = items.filter((item) => item.status === "completed").length;
 
