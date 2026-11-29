@@ -5,7 +5,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { visibleAlphaBounds } from "../src/domain/foreground-bounds.ts";
-import { createSeriesEncoder } from "../src/infrastructure/sharp-series.ts";
+import { createCatalogSource, createSeriesEncoder } from "../src/infrastructure/sharp-series.ts";
 
 let root: string;
 
@@ -102,6 +102,80 @@ padding: { left: 10, right: 20, top: 8, bottom: 12 }
 
   expect(await readFile(tall)).toEqual(original);
   expect((await stat(wide)).isFile()).toBe(true);
+});
+
+test("aligns the catalog on a baseline and applies one scale across its valid sources", async () => {
+  await subject("small.png", 40, 22, 20, 16);
+  await subject("large.png", 10, 48, 40, 36);
+  const file = join(root, "catalog.yaml");
+  await writeFile(
+    file,
+    `
+version: 1
+images: [small.png, missing.png, large.png]
+output: batches
+canvas: { width: 100, height: 90 }
+padding: { left: 10, right: 20, top: 8, bottom: 12 }
+detectionMode: alpha
+`,
+  );
+
+  const result = spawnSync(process.execPath, ["src/main.ts", "batch", "align", file], {
+    encoding: "utf8",
+  });
+
+  expect(result.stderr).toBe("");
+  expect(result.status).toBe(1);
+  const [id] = await readdir(join(root, "batches"));
+
+  if (!id) throw new Error("The catalog should have been published.");
+
+  const directory = join(root, "batches", id);
+  const manifest: unknown = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"));
+  expect(manifest).toMatchObject({
+    catalog: { scale: 70 / 42, alignment: "bottom" },
+    items: [
+      { source: "small.png", status: "completed", file: "0001.webp" },
+      { source: "missing.png", status: "failed", error: expect.stringContaining("missing.png") },
+      { source: "large.png", status: "completed", file: "0003.webp" },
+    ],
+  });
+  expect(await readdir(directory)).toEqual(["0001.webp", "0003.webp", "manifest.json"]);
+
+  const small = await bounds(join(directory, "0001.webp"));
+  const large = await bounds(join(directory, "0003.webp"));
+
+  expect([small.width, small.height, large.width, large.height]).toEqual([100, 90, 100, 90]);
+  expect(Math.abs(small.box.bottom - large.box.bottom)).toBeLessThanOrEqual(1);
+  expect(large.box.bottom).toBeGreaterThan(74);
+  expect(large.box.bottom).toBeLessThanOrEqual(78);
+  expect(small.box.left).toBeGreaterThan(large.box.left);
+  expect(large.box.left).toBeGreaterThanOrEqual(10);
+  expect(large.box.right).toBeLessThanOrEqual(80);
+  expect((small.box.right - small.box.left) / (large.box.right - large.box.left)).toBeCloseTo(
+    0.5,
+    1,
+  );
+});
+
+test("rejects a catalog source changed after measuring it", async () => {
+  const path = await subject("product.png", 10, 15, 30, 40);
+
+  const source = createCatalogSource({
+    canvas: { width: 100, height: 100 },
+    padding: { left: 5, right: 5, top: 5, bottom: 5 },
+    background: "transparent",
+    quality: 85,
+    detectionMode: "alpha",
+    alignment: "bottom",
+  });
+
+  const measured = await source.measure(path);
+  await writeFile(path, Buffer.alloc(3));
+
+  await expect(source.render(path, measured, { width: 40, height: 50 })).rejects.toThrow(
+    "The source changed after the catalog measurement.",
+  );
 });
 
 test("uses the strongest face as an anchor without discarding the foreground", async () => {

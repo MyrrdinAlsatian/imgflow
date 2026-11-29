@@ -3,11 +3,12 @@ import { mkdir, mkdtemp, open, readFile, rename, rm, writeFile } from "node:fs/p
 import { dirname, join, resolve } from "node:path";
 import * as v from "valibot";
 import { parse } from "yaml";
+import { prepareCatalog } from "../application/align-catalog.ts";
 import { normalizeSeries } from "../application/normalize-series.ts";
 import { fitsImageCanvas } from "../domain/auto-crop.ts";
 import { maxImageDimension, maxImageQuality } from "../domain/image.ts";
 import { seriesContentArea } from "../domain/series-frame.ts";
-import { createSeriesEncoder } from "./sharp-series.ts";
+import { createCatalogSource, createSeriesEncoder } from "./sharp-series.ts";
 
 const path = v.pipe(
   v.string(),
@@ -46,9 +47,16 @@ const seriesSchema = v.strictObject({
   ),
 });
 
-async function loadSeries(file: string) {
+const catalogSchema = v.strictObject({
+  ...seriesSchema.entries,
+  alignment: v.optional(v.picklist(["bottom", "center", "face"]), "bottom"),
+});
+
+type SeriesMode = "normalize" | "align";
+
+async function loadSeries(file: string, mode: SeriesMode) {
   const input: unknown = parse(await readFile(file, "utf8"), { uniqueKeys: true });
-  const result = v.safeParse(seriesSchema, input);
+  const result = v.safeParse(mode === "align" ? catalogSchema : seriesSchema, input);
 
   if (!result.success) {
     const issues = result.issues.map((issue) => {
@@ -81,10 +89,14 @@ async function flushDirectory(directory: string): Promise<void> {
   }
 }
 
-/** Validates the series, renders its members, and publishes the manifest and images together. */
-export async function runSeriesCommand(file: string, signal: AbortSignal) {
+/** Normalizes or aligns a series and publishes its manifest and images together. */
+export async function runSeriesCommand(
+  file: string,
+  signal: AbortSignal,
+  mode: SeriesMode = "normalize",
+) {
   const base = dirname(resolve(file));
-  const config = await loadSeries(file);
+  const config = await loadSeries(file, mode);
   const output = resolve(base, config.output);
   const sources = config.images.map((source) => ({ source, path: resolve(base, source) }));
   signal.throwIfAborted();
@@ -96,13 +108,27 @@ export async function runSeriesCommand(file: string, signal: AbortSignal) {
 
   try {
     signal.throwIfAborted();
+    const catalogSource = mode === "align" ? createCatalogSource(config, model?.detect) : undefined;
+
+    const catalog = catalogSource
+      ? await prepareCatalog(
+          sources,
+          seriesContentArea(config.canvas, config.padding),
+          catalogSource.measure,
+          catalogSource.render,
+          signal,
+        )
+      : undefined;
+
+    const encode = catalog?.encode ?? createSeriesEncoder(config, model?.detect);
+    signal.throwIfAborted();
     await mkdir(output, { recursive: true });
     const staging = await mkdtemp(join(output, ".series-"));
 
     try {
       const items = await normalizeSeries(
         sources,
-        createSeriesEncoder(config, model?.detect),
+        encode,
         (name, data) => writeFile(join(staging, name), data, { flag: "wx", flush: true }),
         signal,
       );
@@ -112,6 +138,7 @@ export async function runSeriesCommand(file: string, signal: AbortSignal) {
         canvas: config.canvas,
         padding: config.padding,
         background: config.background,
+        catalog: catalog ? { scale: catalog.scale, alignment: config.alignment } : undefined,
         items,
       };
 

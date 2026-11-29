@@ -92,6 +92,27 @@ Le lot et son manifeste sont publiés ensemble. Le code de sortie est
 `1` si au moins une image a échoué. Les originaux restent à leur emplacement.
 [Décision BAT-01](adr/0032-series-normalization.md)
 
+## Aligner un catalogue
+
+`node dist/main.js batch align ./examples/catalog.yaml` applique une échelle
+commune aux sujets détectés. PixelFlow mesure la largeur et la hauteur
+maximales dans la série et choisit l’échelle qui laisse tous les sujets
+dans le cadre et ses marges. Les petits sujets gardent une taille relative
+plus petite. Pour que ce rapport en pixels représente celui des produits
+réels, utilise des images prises à la même échelle.
+
+Le mode catalogue reprend les champs d’une série. Par défaut,
+`alignment: bottom` centre horizontalement les sujets et aligne leur boîte
+détectée sur le bas de la zone de contenu. `center` centre les sujets et
+`face` utilise le repère UltraFace, avec un centrage de repli si aucun visage
+n’est détecté. Les quatre marges restent applicables dans chaque mode.
+
+Le `manifest.json` indique le facteur d’échelle et l’alignement dans
+`catalog.scale` et `catalog.alignment`. Un fichier illisible ou modifié
+après sa mesure figure comme un échec à son rang. Si aucune source
+n’a été mesurée, `catalog.scale` vaut `null`.
+[Exemple YAML](../examples/catalog.yaml) · [Décision BAT-02](adr/0033-catalog-alignment.md)
+
 ## API HTTP des jobs
 
 Pour accepter des images par HTTP, ajoute ce bloc sous `settings` dans le YAML du

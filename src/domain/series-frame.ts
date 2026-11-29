@@ -14,6 +14,26 @@ export function seriesContentArea({ width, height }: ImageDimensions, padding: S
   };
 }
 
+/** Returns the dimensions of the detected subject, excluding the surrounding source image. */
+export function subjectSize(subject: PixelBounds): ImageDimensions {
+  return { width: subject.right - subject.left, height: subject.bottom - subject.top };
+}
+
+/** Computes a single scale at which all measured subjects fit within the shared margins. */
+export function fitCatalogScale(area: ImageDimensions, largest: ImageDimensions): number {
+  return Math.min(area.width / largest.width, area.height / largest.height);
+}
+
+/** Applies the catalog's common scale, rounding to a valid whole-pixel frame. */
+export function scaleCatalogSubject(subject: PixelBounds, scale: number): ImageDimensions {
+  const { width, height } = subjectSize(subject);
+
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+}
+
 /** Positions fitted pixels while preserving all four minimum margins and the full subject. */
 export function placeSeriesSubject(
   area: ReturnType<typeof seriesContentArea>,
@@ -21,6 +41,7 @@ export function placeSeriesSubject(
   subject: PixelBounds,
   source: ImageDimensions,
   face: NormalizedFaceBounds | undefined,
+  vertical: "center" | "bottom" = "center",
 ) {
   const centerX = face
     ? ((face.left + face.right) / 2) * source.width
@@ -38,6 +59,10 @@ export function placeSeriesSubject(
 
   return {
     left: area.left + offset(area.width, fitted.width, centerX, subject.left, subject.right),
-    top: area.top + offset(area.height, fitted.height, centerY, subject.top, subject.bottom),
+    top:
+      area.top +
+      (vertical === "bottom"
+        ? area.height - fitted.height
+        : offset(area.height, fitted.height, centerY, subject.top, subject.bottom)),
   };
 }

@@ -195,6 +195,15 @@ La commande traite les images dans l’ordre du YAML et publie des WebP sur
 un cadre commun. Elle imprime le dossier du lot et le nombre d’images
 réussies ou en échec. [Configuration des séries](docs/configuration.md#normaliser-une-série)
 
+Pour appliquer une échelle commune à tous les produits et aligner leur base,
+utilise le mode catalogue.
+
+```powershell
+node dist/main.js batch align ./examples/catalog.yaml
+```
+
+[Configuration des catalogues](docs/configuration.md#aligner-un-catalogue)
+
 ## Détourer une image avec BEN2
 
 Préparer le cache une fois sur une machine connectée. Cette commande télécharge l’export BEN2 FP16 épinglé (219 Mo) et vérifie la somme SHA-256 de chaque fichier. On peut ensuite copier le dossier `models/ben2/` sur une autre machine.

@@ -14,6 +14,7 @@ const usage = [
   `  pixelflow watch [data-directory] ${webpOptions} [--stability-ms 2000]`,
   "  pixelflow watch --config <pipelines.yaml>",
   "  pixelflow batch normalize <series.yaml>",
+  "  pixelflow batch align <catalog.yaml>",
   "  pixelflow admin --help",
 ].join("\n");
 
@@ -84,17 +85,23 @@ try {
     const { runAdmin } = await import("./admin.ts");
     await runAdmin(args);
   } else if (command === "batch") {
-    const batchUsage = "Usage: pixelflow batch normalize <series.yaml>";
+    const batchUsage = [
+      "Usage:",
+      "  pixelflow batch normalize <series.yaml>",
+      "  pixelflow batch align <catalog.yaml>",
+    ].join("\n");
     const [action, file] = args;
 
     if (action === "--help" && args.length === 1) {
       console.log(batchUsage);
     } else {
-      if (action !== "normalize" || !file || args.length !== 2) throw new Error(batchUsage);
+      if ((action !== "normalize" && action !== "align") || !file || args.length !== 2) {
+        throw new Error(batchUsage);
+      }
 
       const { runSeriesCommand } = await import("./infrastructure/series-command.ts");
       await withShutdown(async (signal) => {
-        const result = await runSeriesCommand(file, signal);
+        const result = await runSeriesCommand(file, signal, action);
         console.log(JSON.stringify(result));
 
         if (result.failed) process.exitCode = 1;
