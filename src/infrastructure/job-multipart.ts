@@ -101,6 +101,7 @@ export async function readMultipartOptions(options: File | string): Promise<stri
   }
 
   const size = options instanceof File ? options.size : Buffer.byteLength(options);
+
   if (size > maxJobOptionsBytes) {
     throw new JobOptionsError(413, "options_too_large", "Recipe JSON exceeds 16 KiB.");
   }
@@ -119,9 +120,11 @@ export async function readJobMultipart(
   const options = form.get("options");
 
   if (!(image instanceof File) || options === null || [...form.keys()].length !== 2) malformed();
+
   if (image.size > imageLimit) {
     throw new JobOptionsError(413, "image_too_large", "The image exceeds the upload size limit.");
   }
+
   if (!image.size) malformed();
 
   const recipe = parseJobRecipe(await readMultipartOptions(options));

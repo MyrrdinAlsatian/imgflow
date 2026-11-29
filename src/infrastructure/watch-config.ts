@@ -325,6 +325,7 @@ const settings = v.strictObject({
           v.url(),
           v.check((value) => {
             const url = URL.parse(value);
+            
             return (
               url !== null &&
               ["https:", "http:"].includes(url.protocol) &&

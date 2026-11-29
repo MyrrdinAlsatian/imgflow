@@ -46,6 +46,7 @@ export async function prepareCatalog(
         signal.throwIfAborted();
         frame = { status: "failed", error };
       }
+      
       frames.set(path, frame);
     }
 

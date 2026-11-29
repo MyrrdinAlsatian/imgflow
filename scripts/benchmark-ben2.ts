@@ -11,28 +11,36 @@ import { openBen2 } from "../src/infrastructure/ben2.ts";
 import { createSharpWebpConverter } from "../src/infrastructure/sharp-webp.ts";
 
 const [inputPath, cache = "models", ...extra] = process.argv.slice(2);
+
 if (!inputPath || !cache || extra.length) {
   console.error("Usage: pnpm bench:ben2 <input-image> [model-cache]");
   process.exitCode = 1;
 } else {
   const directory = await mkdtemp(join(tmpdir(), "pixelflow-ben2-bench-"));
+
   try {
     const loadStart = performance.now();
     const { remove, close } = await openBen2(cache);
     const sessionMs = Math.round(performance.now() - loadStart);
+
     try {
       /** Time spent in the mask adapter, including preprocessing and mask resizing. */
       let maskPipelineMs = 0;
+
       const convert = createSharpWebpConverter(async (image) => {
         const start = performance.now();
         const mask = await remove(image);
         maskPipelineMs = Math.round(performance.now() - start);
+
         return mask;
       });
+
       const samples = [];
+
       for (let index = 0; index < 4; index++) {
         const outputPath = join(directory, `${index}.webp`);
         const start = performance.now();
+
         const dimensions = await convert({
           inputPath,
           outputPath,
@@ -40,6 +48,7 @@ if (!inputPath || !cache || extra.length) {
           height: 1600,
           quality: 85,
         });
+
         const conversionMs = Math.round(performance.now() - start);
         samples.push({
           run: index === 0 ? "cold" : "warm",
@@ -49,6 +58,7 @@ if (!inputPath || !cache || extra.length) {
           webpBytes: (await stat(outputPath)).size,
         });
       }
+
       console.log(
         JSON.stringify(
           {
