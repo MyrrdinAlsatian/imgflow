@@ -12,9 +12,11 @@ export async function autoCrop(image: Sharp, options: AutoCropOptions): Promise<
   const { data, raw } = await readRgba(image);
   const decoded = sharp(data, { raw });
   const subject = detectForegroundBounds(data, raw, options);
+
   if (!subject) return decoded;
 
   const { extract, extend } = planAutoCrop(raw, subject, options);
   const cropped = decoded.extract(extract);
+
   return materialize(cropped.extend({ ...extend, background: options.background }));
 }

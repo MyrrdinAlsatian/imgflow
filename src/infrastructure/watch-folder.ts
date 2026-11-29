@@ -380,7 +380,7 @@ async function watchPipeline(
     if (signal.aborted || jobs.has(id)) return;
 
     const task = drive(id)
-      .catch((err: unknown) => logger.error({ jobId: id, err }, "Could not finalize image job"))
+      .catch((err: Error) => logger.error({ jobId: id, err }, "Could not finalize image job"))
       .finally(() => jobs.delete(id));
 
     jobs.set(id, task);
@@ -415,7 +415,7 @@ async function watchPipeline(
     }
 
     const task = admit(path)
-      .catch((err: unknown) => logger.error({ path, err }, "Could not claim input file"))
+      .catch((err: Error) => logger.error({ path, err }, "Could not claim input file"))
       .finally(() => {
         inputs.delete(path);
 

@@ -5,8 +5,8 @@ import type { BackgroundRemover } from "../application/background-remover.ts";
 import type { WebpConverter } from "../application/process-image.ts";
 import { applyForeground, openSharpImage } from "./sharp-image.ts";
 
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+function describe(error: Error): string {
+  return error.message;
 }
 
 /**
@@ -24,17 +24,21 @@ export const createSharpWebpConverter =
     // Stage beside the destination so both paths are on the same filesystem.
     const staging = await mkdtemp(join(dirname(outputPath), ".pixelflow-"));
     const candidate = join(staging, "image.webp");
+
     try {
       // Inspecting metadata reads headers. Encoding also catches errors in the pixel data.
       let dimensions: OutputInfo;
+
       try {
         const oriented = image
           .autoOrient()
           .resize(width, height, { fit: "inside", withoutEnlargement: true });
+
         const rendered = remover ? await applyForeground(oriented, remover) : oriented;
         dimensions = await rendered.webp({ quality }).toFile(candidate);
-      } catch (error) {
-        throw new Error(`Could not convert image "${inputPath}": ${describe(error)}`, {
+      } catch (error: unknown) {
+        const message = error instanceof Error ? describe(error) : String(error);
+        throw new Error(`Could not convert image "${inputPath}": ${message}`, {
           cause: error,
         });
       }
@@ -46,8 +50,10 @@ export const createSharpWebpConverter =
         if (error instanceof Error && "code" in error && error.code === "EEXIST") {
           throw new Error(`Output already exists: "${outputPath}".`, { cause: error });
         }
+
         throw error;
       }
+
       return { width: dimensions.width, height: dimensions.height };
     } finally {
       await rm(staging, { recursive: true, force: true });

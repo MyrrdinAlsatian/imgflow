@@ -20,10 +20,13 @@ async function withJournal<T>(
   run: (db: DatabaseSync) => T | Promise<T>,
 ): Promise<T> {
   const file = join(directory, "jobs.sqlite");
+
   if (!(await readFileStamp(file))) throw new Error(`Job journal not found at "${file}".`);
   const db = openJournalDatabase(directory, readOnly);
+
   try {
     if (readOnly) db.exec("BEGIN");
+
     return await run(db);
   } finally {
     db.close();
@@ -74,18 +77,23 @@ export function listJobs(directory: string, limit: number, offset: number, statu
 export function inspectJob(directory: string, id: string) {
   return withJournal(directory, true, (db) => {
     const hasRetries = hasRetryTable(db);
+
     const job = db
       .prepare(`SELECT ${jobFields}, ${retryParent(hasRetries)}
       FROM jobs WHERE jobs.id = ?`)
       .get(id);
+
     if (!job) throw new Error(`Job "${id}" was not found.`);
+
     const attemptHistory = db
       .prepare(`
       SELECT number, started_at AS startedAt, finished_at AS finishedAt, outcome, error
       FROM job_attempts WHERE job_id = ? ORDER BY number
     `)
       .all(id);
+
     const retryJobId = hasRetries ? findRetry(db, id) : undefined;
+
     return { ...job, retryJobId: retryJobId ?? null, attemptHistory };
   });
 }
@@ -94,6 +102,7 @@ function findRetry(db: DatabaseSync, sourceId: string): string | undefined {
   const retry = db
     .prepare("SELECT job_id FROM manual_retries WHERE source_job_id = ?")
     .get(sourceId);
+
   return typeof retry?.job_id === "string" ? retry.job_id : undefined;
 }
 
@@ -117,9 +126,13 @@ export function queueManualRetry(
     const source = db
       .prepare("SELECT scope, name, layout, status, result_path FROM jobs WHERE id = ?")
       .get(id);
+
     if (!source) throw new Error(`Job "${id}" was not found.`);
+
     if (source.status !== "failed") throw new Error(`Job "${id}" must be failed to retry it.`);
+
     const { scope, name, layout, result_path: original } = source;
+
     if (
       typeof scope !== "string" ||
       typeof name !== "string" ||
@@ -127,25 +140,31 @@ export function queueManualRetry(
       typeof original !== "string"
     )
       throw new Error(`Job "${id}" has an incomplete failure record.`);
+
     if (layouts && layouts.get(scope) !== layout) {
       throw new Error(
         `The current configuration has a different directory layout for job "${id}".`,
       );
     }
+
     const previous = hasRetryTable(db) ? findRetry(db, id) : undefined;
+
     if (previous) return { id: previous, retryOf: id, queued: false };
+
     if (!(await readFileStamp(original)))
       throw new Error(`Retained original not found at "${original}".`);
 
     return writeJournal(db, () => {
       ensureRetryTable(db);
       const existing = findRetry(db, id);
+
       if (existing) return { id: existing, retryOf: id, queued: false };
       const retry = randomUUID();
       const now = Date.now();
       db.prepare(`INSERT INTO jobs (id, scope, name, layout, status, created_at, updated_at)
         VALUES (?, ?, ?, ?, 'pending', ?, ?)`).run(retry, scope, name, layout, now, now);
       db.prepare("INSERT INTO manual_retries (job_id, source_job_id) VALUES (?, ?)").run(retry, id);
+
       return { id: retry, retryOf: id, queued: true };
     });
   });
@@ -163,24 +182,28 @@ export function queueManualRetry(
 export function readJobMetrics(directory: string) {
   return withJournal(directory, true, (db) => {
     const jobsByStatus = Object.fromEntries(jobStatuses.map((status) => [status, 0]));
+
     for (const row of db
       .prepare("SELECT status, count(*) AS count FROM jobs GROUP BY status")
       .all()) {
       if (typeof row.status === "string" && typeof row.count === "number")
         jobsByStatus[row.status] = row.count;
     }
+
     const attemptsByOutcome: Record<string, number> = {
       running: 0,
       published: 0,
       error: 0,
       interrupted: 0,
     };
+
     for (const row of db
       .prepare("SELECT outcome, count(*) AS count FROM job_attempts GROUP BY outcome")
       .all()) {
       if (typeof row.count === "number")
         attemptsByOutcome[String(row.outcome ?? "running")] = row.count;
     }
+
     const duration = db
       .prepare(`
       WITH measured AS (
@@ -196,12 +219,15 @@ export function readJobMetrics(directory: string) {
       FROM ranked
     `)
       .get();
+
     const automaticRetries = db
       .prepare("SELECT count(*) AS count FROM job_attempts WHERE number > 1")
       .get()?.count;
+
     const manualRetries = hasRetryTable(db)
       ? db.prepare("SELECT count(*) AS count FROM manual_retries").get()?.count
       : 0;
+
     return {
       jobs: {
         total: Object.values(jobsByStatus).reduce((a, b) => a + b, 0),

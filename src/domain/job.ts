@@ -1,5 +1,6 @@
 /** Default number of extra attempts after the initial render. */
 export const defaultMaxRetries = 3;
+
 /** Default interval between input and journal reconciliation scans, in seconds. */
 export const defaultScanIntervalSeconds = 60;
 

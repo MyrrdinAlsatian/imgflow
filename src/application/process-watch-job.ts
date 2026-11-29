@@ -41,7 +41,7 @@ export type WatchJobStorage = Readonly<{
   /** Moves the original after publication and returns its archive path. */
   archive(job: ClaimedImage): Promise<string>;
   /** Retains the original and writes a diagnostic, then returns the retained original's path. */
-  fail(job: ClaimedImage, error: unknown): Promise<string>;
+  fail(job: ClaimedImage, error: string): Promise<string>;
 }>;
 
 /**

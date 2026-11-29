@@ -17,8 +17,10 @@ import type { BackgroundRemover } from "../application/background-remover.ts";
  */
 export async function openBen2(cache: string) {
   const directory = resolve(cache, "ben2");
+
   for (const name of ["config.json", "preprocessor_config.json", "onnx/model_fp16.onnx"]) {
     const path = join(directory, name);
+
     try {
       await access(path, constants.R_OK);
     } catch (error) {
@@ -30,6 +32,7 @@ export async function openBen2(cache: string) {
 
   env.allowRemoteModels = false;
   env.allowLocalModels = true;
+
   const segment = await pipeline("image-segmentation", directory, {
     device: "cpu",
     dtype: "fp16",
@@ -45,9 +48,11 @@ export async function openBen2(cache: string) {
     const rgb = new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.byteLength);
     const [foreground] = await segment(new RawImage(rgb, width, height, 3));
     const mask = foreground?.mask;
+
     if (!mask || mask.channels !== 1 || mask.width !== width || mask.height !== height) {
       throw new Error("BEN2 returned an unexpected foreground mask.");
     }
+
     return new Uint8Array(mask.data.buffer, mask.data.byteOffset, mask.data.byteLength);
   };
 

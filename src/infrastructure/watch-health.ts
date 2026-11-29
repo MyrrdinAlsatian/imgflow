@@ -29,14 +29,18 @@ export function startWatchHealth(options: {
   onError: (error: unknown) => void;
 }): WatchHealth {
   const { path, folders, stateDirectory, maxJobSeconds, checkJournal, shutdown, onError } = options;
+
   if (!Number.isSafeInteger(maxJobSeconds) || maxJobSeconds < 1) {
     throw new Error("PIXELFLOW_HEALTH_MAX_JOB_SECONDS must be a positive integer.");
   }
+
   const inputs = folders.map(({ input }) => input);
+
   const directories = new Set([
     stateDirectory,
     ...folders.flatMap((folder) => Object.values(folder)),
   ]);
+
   const watched = new Set<string>();
   const scanned = new Set<string>();
   const active = new Set<{ started: number }>();
@@ -48,14 +52,17 @@ export function startWatchHealth(options: {
     if (inputs.some((input) => !watched.has(input) || !scanned.has(input))) {
       throw new Error("A watch folder is starting or could not be reconciled.");
     }
+
     if ([...active].some(({ started }) => performance.now() - started > maxJobSeconds * 1000)) {
       throw new Error("An active job exceeded the healthcheck time budget.");
     }
+
     await Promise.all(
       [...directories].map(async (directory) => {
         if (!(await stat(directory)).isDirectory())
           throw new Error(`Expected a directory at "${directory}".`);
         await access(directory, constants.R_OK | constants.W_OK | constants.X_OK);
+
         if ((await statfs(directory)).bavail === 0)
           throw new Error(`No disk space at "${directory}".`);
       }),
@@ -71,6 +78,7 @@ export function startWatchHealth(options: {
           () => null,
           (cause: unknown) => (cause instanceof Error ? cause.message : String(cause)),
         );
+
         if (signal.aborted) return;
         await writeFile(
           temporary,
@@ -86,6 +94,7 @@ export function startWatchHealth(options: {
       await rm(path, { force: true });
     }
   }
+
   const done = heartbeat().catch(onError);
 
   return {
@@ -99,6 +108,7 @@ export function startWatchHealth(options: {
     async track(run) {
       const job = { started: performance.now() };
       active.add(job);
+
       try {
         return await run();
       } finally {
@@ -115,6 +125,7 @@ export function startWatchHealth(options: {
 /** Rejects an unhealthy or stale heartbeat or one written by a process that has exited. */
 export async function checkWatchHealth(path: string): Promise<void> {
   const record: unknown = JSON.parse(await readFile(path, "utf8"));
+
   if (
     !record ||
     typeof record !== "object" ||
@@ -130,7 +141,9 @@ export async function checkWatchHealth(path: string): Promise<void> {
   )
     throw new Error("Invalid watch heartbeat.");
   const age = Date.now() - record.writtenAt;
+
   if (age < 0 || age > heartbeatMaxAgeMs) throw new Error("The watch heartbeat is stale.");
+
   if (record.error !== null) throw new Error(record.error);
   process.kill(record.pid, 0);
 }

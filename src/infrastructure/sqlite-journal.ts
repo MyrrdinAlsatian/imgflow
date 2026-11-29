@@ -6,6 +6,7 @@ import type { JobJournal } from "../application/job-journal.ts";
 import type { JobRecord } from "../domain/job.ts";
 
 const active = "status NOT IN ('completed', 'failed', 'cancelled')";
+
 const fields =
   "id, name, scope, signature, status, attempts, retry_at AS retryAt, last_error AS error";
 

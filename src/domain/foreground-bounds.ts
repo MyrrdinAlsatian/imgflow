@@ -15,11 +15,13 @@ function hasAlphaBackground(pixels: Uint8Array, threshold: number): boolean {
   for (let offset = 3; offset < pixels.length; offset += 4) {
     if (pixels[offset]! < threshold) return true;
   }
+
   return false;
 }
 
 function union(first: PixelBounds | undefined, second: PixelBounds): PixelBounds {
   if (!first) return second;
+
   return {
     left: Math.min(first.left, second.left),
     top: Math.min(first.top, second.top),
@@ -38,6 +40,7 @@ function significantBounds(
   let largest: PixelBounds | undefined;
   let largestArea = 0;
   const queue = new Uint32Array(mask.length);
+
   for (let index = 0; index < mask.length; index++) {
     if (mask[index] === 0) continue;
     mask[index] = 0;
@@ -47,6 +50,7 @@ function significantBounds(
     let right = 0;
     let top = height;
     let bottom = 0;
+
     for (let cursor = 0; cursor < area; cursor++) {
       const pixel = queue[cursor]!;
       const x = pixel % width;
@@ -55,22 +59,28 @@ function significantBounds(
       right = Math.max(right, x + 1);
       top = Math.min(top, y);
       bottom = Math.max(bottom, y + 1);
+
       for (let row = Math.max(0, y - 1); row <= Math.min(height - 1, y + 1); row++) {
         for (let col = Math.max(0, x - 1); col <= Math.min(width - 1, x + 1); col++) {
           const neighbour = row * width + col;
+
           if (mask[neighbour] === 0) continue;
           mask[neighbour] = 0;
           queue[area++] = neighbour;
         }
       }
     }
+
     const bounds = { left, top, right, bottom };
+
     if (area >= minArea) retained = union(retained, bounds);
+
     if (area > largestArea) {
       largest = bounds;
       largestArea = area;
     }
   }
+
   return retained ?? largest;
 }
 
@@ -83,6 +93,7 @@ export function detectForegroundBounds(
   const useAlpha =
     options.detectionMode === "alpha" ||
     (options.detectionMode === "auto" && hasAlphaBackground(pixels, options.alphaThreshold));
+
   const whiteThreshold = 255 - options.colorTolerance;
   const scale = Math.min(1, options.analysisResolution / Math.max(image.width, image.height));
   const width = Math.max(1, Math.round(image.width * scale));
@@ -99,19 +110,24 @@ export function detectForegroundBounds(
   for (let y = 0; y < height; y++) {
     const firstRow = sourceY(y);
     const endRow = sourceY(y + 1);
+
     for (let x = 0; x < width; x++) {
       const firstColumn = sourceX(x);
       const endColumn = sourceX(x + 1);
+
       cell: for (let row = firstRow; row < endRow; row++) {
         let offset = (row * image.width + firstColumn) * 4;
+
         for (let col = firstColumn; col < endColumn; col++, offset += 4) {
           const opacity = pixels[offset + 3]!;
+
           const foreground = useAlpha
             ? opacity >= options.alphaThreshold
             : opacity > 0 &&
               (pixels[offset]! < whiteThreshold ||
                 pixels[offset + 1]! < whiteThreshold ||
                 pixels[offset + 2]! < whiteThreshold);
+
           if (!foreground) continue;
           mask[y * width + x] = 1;
           left = Math.min(left, x);
@@ -123,11 +139,14 @@ export function detectForegroundBounds(
       }
     }
   }
+
   if (right === 0) return undefined;
+
   const bounds =
     options.removeArtifacts && options.minComponentAreaRatio > 0
       ? significantBounds(mask, { width, height }, mask.length * options.minComponentAreaRatio)
       : { left, top, right, bottom };
+
   if (!bounds) return undefined;
 
   // Allow one analysis cell around the detected foreground for faint edges and quantization.

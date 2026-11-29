@@ -29,5 +29,6 @@ export async function processImage(
   convert: WebpConverter,
 ): Promise<ImageDimensions> {
   validateWebpSettings(request);
+
   return convert(request);
 }

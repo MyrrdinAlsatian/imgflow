@@ -1,12 +1,15 @@
 /** Largest width or height accepted by the WebP and AVIF encoders. */
 export const maxImageDimension = 16_383;
+
 /** Largest encoder quality for lossy formats. */
 export const maxImageQuality = 100;
+
 /** Largest decoded input or generated resize canvas, in pixels. */
 export const maxImagePixels = 64_000_000;
 
 /** Bounds for the Gaussian blur effect sigma. */
 export const blurSigmaRange = Object.freeze({ min: 0.3, max: 100 });
+
 /** Bounds for the pixelation block size, in pixels. */
 export const pixelBlockSizeRange = Object.freeze({ min: 2, max: 512 });
 

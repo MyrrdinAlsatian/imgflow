@@ -10,8 +10,8 @@ const maskSize = 1024;
 
 type ImageReadFailure = { message: string; cause: unknown };
 
-function parseImageReadFailure(error: unknown): ImageReadFailure {
-  return { message: error instanceof Error ? error.message : String(error), cause: error };
+function parseImageReadFailure(error: Error): ImageReadFailure {
+  return { message: error.message, cause: error };
 }
 
 function imageReadError(source: string, failure: ImageReadFailure): Error {
@@ -40,7 +40,7 @@ async function openImage(input: string | Buffer, expectedFormat?: string): Promi
   const image = sharp(input, { failOn: "warning", limitInputPixels: inputPixelLimit });
   const source = Buffer.isBuffer(input) ? "upload" : `"${input}"`;
 
-  const metadata = await image.metadata().catch((error: unknown) => {
+  const metadata = await image.metadata().catch((error: Error) => {
     throw imageReadError(source, parseImageReadFailure(error));
   });
 
