@@ -4,6 +4,7 @@ import type { PaletteOptions } from "./color-palette.ts";
 import type { DropShadowOptions } from "./drop-shadow.ts";
 import type { FaceCropOptions } from "./face-crop.ts";
 import type { ImageDimensions } from "./image.ts";
+import type { TextAreaOptions } from "./text-area.ts";
 
 /** Output-specific maximum dimensions. Resizing preserves aspect ratio and never enlarges. */
 export type VariantResize = Readonly<{ width: number; height: number }>;
@@ -61,6 +62,7 @@ export type PipelineStep =
   | Readonly<{ type: "compose-background"; background: CompositionBackground }>
   | (Readonly<{ type: "color-correction" }> & ColorCorrection)
   | (Readonly<{ type: "face-crop" }> & FaceCropOptions)
+  | (Readonly<{ type: "reserve-text-area" }> & TextAreaOptions)
   | Readonly<{ type: "copyright"; text: string }>
   | Readonly<{
       type: "watermark";

@@ -262,6 +262,22 @@ const step = v.variant("type", [
     background: v.optional(backgroundColor, "transparent"),
   }),
   v.strictObject({
+    type: v.literal("reserve-text-area"),
+    aspectRatio: v.optional(aspectRatio, "4:5"),
+    side: v.optional(v.picklist(["left", "right", "top", "bottom"]), "left"),
+    fraction: v.optional(
+      v.pipe(
+        proportion,
+        v.check(
+          (value) => value > 0 && value < 1,
+          "The reserved fraction must be strictly between 0 and 1.",
+        ),
+      ),
+      1 / 3,
+    ),
+    background: v.optional(backgroundColor, "transparent"),
+  }),
+  v.strictObject({
     type: v.literal("trim"),
     padding: v.optional(proportion, 0),
   }),

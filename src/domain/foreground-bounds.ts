@@ -11,6 +11,31 @@ type DetectionOptions = Pick<
   | "minComponentAreaRatio"
 >;
 
+/** Bounds all non-transparent pixels at source resolution, including faint disconnected edges. */
+export function visibleAlphaBounds(
+  pixels: Uint8Array,
+  { width, height }: ImageDimensions,
+): PixelBounds | undefined {
+  const bytes = new DataView(pixels.buffer, pixels.byteOffset, pixels.byteLength);
+  let left = width;
+  let right = 0;
+  let top = height;
+  let bottom = 0;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (bytes.getUint8((y * width + x) * 4 + 3) === 0) continue;
+
+      left = Math.min(left, x);
+      right = Math.max(right, x + 1);
+      top = Math.min(top, y);
+      bottom = y + 1;
+    }
+  }
+
+  return right === 0 ? undefined : { left, top, right, bottom };
+}
+
 function hasAlphaBackground(pixels: Uint8Array, threshold: number): boolean {
   for (let offset = 3; offset < pixels.length; offset += 4) {
     if (pixels[offset]! < threshold) return true;

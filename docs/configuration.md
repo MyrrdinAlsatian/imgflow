@@ -351,6 +351,32 @@ est incorrecte est signalé et conservé. Le service vérifie à nouveau le
 fichier au démarrage et l’inférence sur CPU fonctionne hors ligne.
 [Fiche UltraFace](https://github.com/onnx/models/tree/main/validated/vision/body_analysis/ultraface)
 
+### Zone réservée au texte
+
+`reserve-text-area` crée un cadre au ratio demandé avec une bande libre sur
+un côté. Le sujet est centré dans le reste du cadre à sa résolution d’origine.
+
+```yaml
+- type: reserve-text-area
+  aspectRatio: "4:5"
+  side: left
+  fraction: 0.33
+  background: "#F4F1EB"
+```
+
+`side` accepte `left`, `right`, `top` ou `bottom`. `fraction` est une
+proportion strictement comprise entre 0 et 1, mesurée sur la largeur pour
+une bande latérale et sur la hauteur pour une bande horizontale. La bande
+est arrondie au pixel supérieur. Par défaut, le ratio est `4:5`, la bande
+occupe un tiers à gauche et le fond est transparent.
+
+Sur une image détourée, chaque pixel d’alpha non nul fait partie du sujet.
+Un cadre opaque ou entièrement transparent est utilisé dans son intégralité.
+Place cette étape après le détourage ou l’ombre portée, et avant une
+éventuelle composition de fond. Un recadrage ultérieur peut déplacer la
+bande. Si aucun cadre compatible ne respecte les limites du moteur, le
+pipeline signale une erreur avant l’export.
+
 ### Métadonnées des variantes
 
 Les exports WebP, AVIF, PNG et JPEG retirent les métadonnées de la source,

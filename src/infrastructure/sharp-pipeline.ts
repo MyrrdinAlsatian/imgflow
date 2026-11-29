@@ -22,6 +22,7 @@ import { correctColor } from "./sharp-color-correction.ts";
 import { composeBackground } from "./sharp-compose-background.ts";
 import { applyDropShadow } from "./sharp-drop-shadow.ts";
 import { faceCrop } from "./sharp-face-crop.ts";
+import { reserveTextArea } from "./sharp-text-area.ts";
 import { analyzeExportImage } from "./sharp-export-analysis.ts";
 import { applyForeground, materialize, openSharpImage, readRgba } from "./sharp-image.ts";
 
@@ -363,6 +364,7 @@ export function createPipelineRenderer(
     "drop-shadow": applyDropShadow,
     "compose-background": (image, { background }) => composeBackground(image, background),
     "color-correction": correctColor,
+    "reserve-text-area": reserveTextArea,
     "face-crop": (image, step) => {
       if (!detect) throw new Error("The UltraFace session is not available.");
 
