@@ -231,6 +231,27 @@ Pour une variante, les opérations s’appliquent après les étapes communes, d
 
 Une clé inconnue, une étape mal placée ou une valeur invalide interrompt le démarrage avec le chemin du champ concerné, par exemple `pipelines.photos.steps[1].width`. Si un encodeur échoue, le service retire les variantes temporaires puis réessaie selon le budget. Lorsque le budget est épuisé, il conserve l’original et son diagnostic dans `failed/`.
 
+### Métadonnées des variantes
+
+Les exports WebP, AVIF, PNG et JPEG retirent les métadonnées de la source,
+dont l’EXIF et ses coordonnées GPS, l’IPTC, le XMP et le profil ICC intégré.
+Ajoute `normalize` en première étape pour appliquer l’orientation EXIF aux
+pixels avant l’export. L’original archivé conserve ses métadonnées.
+
+Le champ `metadata` s’applique à chaque entrée de `export.variants`.
+`copyright`, la valeur par défaut, écrit la mention configurée par l’étape
+`copyright` dans le champ XMP `dc:rights`. En l’absence de cette étape,
+PixelFlow écrit le crédit « Processed with PixelFlow » dans la description
+XMP `dc:description`. `metadata: strip` retire le copyright et le crédit
+logiciel. Le filigrane reste intégré aux pixels.
+
+```yaml
+- type: export
+  variants:
+    - { format: webp, name: signature, metadata: copyright }
+    - { format: webp, name: public, metadata: strip }
+```
+
 ### Manifeste d’export
 
 Ajoute `manifest: true` à l’étape terminale `export` pour publier un fichier
@@ -334,7 +355,7 @@ combinée à `preview: thumbhash` dans le même export.
 ```
 
 - `budget.maxBytes` fixe le poids maximal en octets pour chaque WebP,
-  copyright XMP compris. L’encodeur essaie d’abord `quality`, puis réduit
+  métadonnées XMP comprises. L’encodeur essaie d’abord `quality`, puis réduit
   la qualité dans la plage autorisée, avec au plus neuf encodages par fichier.
   `minQuality` vaut 1 par défaut et doit être inférieur ou égal à `quality`.
   Si l’encodage à la qualité minimale dépasse le budget, la variante échoue

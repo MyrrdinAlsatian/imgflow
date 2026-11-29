@@ -177,15 +177,26 @@ async function renderVariant(
   image: Sharp,
   variant: ImageVariant,
   staging: string,
-  xmp: string | undefined,
+  xmp: string,
   width?: number,
 ) {
   const name = variantFileName(variant, width);
 
   try {
-    const transformed = await transformVariant(image, variant, width);
+    let transformed = await transformVariant(image, variant, width);
 
-    if (xmp !== undefined) transformed.withXmp(xmp);
+    if (variant.format === "avif") {
+      const { orientation } = await transformed.metadata();
+
+      // The HEIF encoder can copy source EXIF orientation into a container transform.
+      // Rebuild the frame without source metadata and leave rotation to the normalize step.
+      if (orientation !== undefined && orientation !== 1) {
+        transformed = await materialize(transformed);
+      }
+    }
+
+    // Sharp strips source metadata on output. Only a generated XMP packet may be injected.
+    if (variant.metadata !== "strip") transformed.withXmp(xmp);
 
     const path = join(staging, name);
 
@@ -209,7 +220,7 @@ async function renderResponsive(
   variant: ImageVariant,
   requested: readonly number[],
   staging: string,
-  xmp: string | undefined,
+  xmp: string,
 ): Promise<readonly RenderedVariant[]> {
   const { width } = await image.metadata();
   const widths = new Set(requested.map((value) => Math.min(value, width)));
@@ -264,12 +275,14 @@ async function writeExportManifest(
   return { name: exportManifestName };
 }
 
-/** Encodes a UTF-8 copyright notice without carrying over the source image's metadata. */
-function copyrightXmp(text: string): string {
+/** Encodes a single localized XMP property independently of the source image's metadata. */
+function exportXmp(property: "rights" | "description", text: string): string {
   const escaped = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-  return `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:rights><rdf:Alt><rdf:li xml:lang="x-default">${escaped}</rdf:li></rdf:Alt></dc:rights></rdf:Description></rdf:RDF></x:xmpmeta>`;
+  return `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:${property}><rdf:Alt><rdf:li xml:lang="x-default">${escaped}</rdf:li></rdf:Alt></dc:${property}></rdf:Description></rdf:RDF></x:xmpmeta>`;
 }
+
+const defaultProcessingXmp = exportXmp("description", "Processed with PixelFlow");
 
 /** Blends a proportionally sized logo into the current frame using its existing alpha. */
 async function watermark(image: Sharp, step: StepByType["watermark"]): Promise<Sharp> {
@@ -360,12 +373,12 @@ export function createPipelineRenderer(
 
   return async (inputPath, staging) => {
     let image = await openSharpImage(inputPath);
-    let xmp: string | undefined;
+    let xmp = defaultProcessingXmp;
 
     for (const [index, step] of steps.entries()) {
       try {
         if (step.type === "copyright") {
-          xmp = copyrightXmp(step.text);
+          xmp = exportXmp("rights", step.text);
           continue;
         }
 

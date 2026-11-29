@@ -329,7 +329,7 @@ export async function openWatchStorage({
 
       return retain(job, join(destination, job.name));
     },
-    async fail(job, error) {
+    async fail(job, message) {
       const directory = join(failed, job.id);
       const original = join(directory, "original");
       await mkdir(original, { recursive: true });
@@ -337,7 +337,7 @@ export async function openWatchStorage({
       const details = {
         jobId: job.id,
         name: job.name,
-        message: error instanceof Error ? error.message : String(error),
+        message,
       };
 
       const temporary = join(directory, ".error.json.tmp");

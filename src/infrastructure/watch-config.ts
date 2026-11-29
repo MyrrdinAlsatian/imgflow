@@ -15,7 +15,7 @@ import {
   maxImageQuality,
   pixelBlockSizeRange,
 } from "../domain/image.ts";
-import { variantOutputName } from "../domain/image-pipeline.ts";
+import { variantMetadataPolicies, variantOutputName } from "../domain/image-pipeline.ts";
 import { defaultPaletteColors, maxPaletteColors, paletteFormats } from "../domain/color-palette.ts";
 import { defaultMaxRetries, defaultScanIntervalSeconds } from "../domain/job.ts";
 import type { WatchDirectories } from "./watch-files.ts";
@@ -97,6 +97,7 @@ const variantOptions = {
     ),
   ),
   effects: v.optional(variantEffects),
+  metadata: v.optional(v.picklist(variantMetadataPolicies)),
 };
 
 const variant = v.variant("format", [

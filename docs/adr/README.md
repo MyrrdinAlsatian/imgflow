@@ -28,6 +28,7 @@ préférence qui ne contraint pas la suite du projet.
 - [ADR 0016 · Manifeste d’export](0016-export-manifest.md)
 - [ADR 0017 · Aperçus ThumbHash](0017-thumbhash-previews.md)
 - [ADR 0018 · Palette des couleurs dominantes](0018-export-color-palette.md)
+- [ADR 0019 · Métadonnées des variantes](0019-export-metadata.md)
 
 ## Format
 

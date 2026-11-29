@@ -260,7 +260,8 @@ test("publishes budgeted widths, a srcset and a downloadable manifest of the act
   }
 
   const fixedExport = await fetch(base + output("image.webp").url);
-  expect(Buffer.from(await fixedExport.arrayBuffer())).toEqual(fixed);
+  const fixedBytes = Buffer.from(await fixedExport.arrayBuffer());
+  expect(await sharp(fixedBytes).raw().toBuffer()).toEqual(await sharp(fixed).raw().toBuffer());
   const srcset = await fetch(base + output("hero.webp.srcset").url);
   expect(srcset.headers.get("content-type")).toBe("text/plain; charset=utf-8");
   expect(await srcset.text()).toBe(
