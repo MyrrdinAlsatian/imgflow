@@ -41,3 +41,7 @@ l’échec d’un encodeur et simulent la reprise aux points de contrôle après
 publication, avec archivage et un seul lot par job.
 
 Remettre `pipelineEngine: linear` au redémarrage sélectionne la référence.
+
+La [recette d’exemple](../../examples/pipeline-graph.yaml) partage
+l’orientation et le redimensionnement entre un groupe WebP responsive,
+un aperçu JPEG et une miniature WebP. [Lancer l’exemple](../configuration.md#moteur-séquentiel-à-branches)

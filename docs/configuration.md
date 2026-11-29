@@ -247,6 +247,20 @@ manifeste sont publiés avec le lot complet. La valeur par défaut
 `pipelineEngine: linear` sélectionne le moteur de référence. Les deux
 valeurs utilisent les mêmes étapes et les mêmes options d’export.
 
+Depuis la racine du projet, utilise la
+[recette d’exemple](../examples/pipeline-graph.yaml) après compilation.
+
+```sh
+node dist/main.js admin validate examples/pipeline-graph.yaml
+node dist/main.js watch --config examples/pipeline-graph.yaml
+```
+
+Dépose une photo dans `data/graph-example/input/`. Le lot apparaît sous
+`data/graph-example/output/<id-de-job>/` avec les WebP responsive
+`hero@<largeur>w.webp`, leur fichier `hero.webp.srcset`, `preview.jpg`,
+`thumbnail.webp` et `manifest.json`. Les largeurs suivent la taille
+réelle de l’image après le redimensionnement commun.
+
 ### Cache des masques BEN2
 
 Ajoute `settings.maskCache` pour réutiliser le détourage d’un job à

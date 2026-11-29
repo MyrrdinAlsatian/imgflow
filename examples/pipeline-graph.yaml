@@ -1,0 +1,31 @@
+version: 1
+settings:
+  pipelineEngine: graph
+  stateDirectory: ../data/graph-example/state
+pipelines:
+  photos:
+    watch: ../data/graph-example/input
+    processing: ../data/graph-example/processing
+    output: ../data/graph-example/output
+    archive: ../data/graph-example/archive
+    failed: ../data/graph-example/failed
+    steps:
+      - type: normalize
+      - type: resize
+        width: 1600
+        height: 1200
+        fit: inside
+      - type: export
+        manifest: true
+        preview: thumbhash
+        variants:
+          - format: webp
+            name: hero
+            widths: [320, 640, 1280]
+            budget: { maxBytes: 400000 }
+          - format: jpeg
+            name: preview
+            resize: { width: 640, height: 480 }
+          - format: webp
+            name: thumbnail
+            resize: { width: 256, height: 256 }
