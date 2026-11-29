@@ -207,6 +207,9 @@ node dist/main.js batch align ./examples/catalog.yaml
 L’option `contactSheet` ajoute des planches-contact paginées aux
 lots locaux et HTTP. [Exemple de configuration](docs/configuration.md#générer-des-planches-contact)
 
+Le service YAML peut répliquer les sorties des jobs et des séries vers
+S3. [Configuration du stockage S3](docs/configuration.md#répliquer-les-sorties-vers-s3)
+
 ## Détourer une image avec BEN2
 
 Préparer le cache une fois sur une machine connectée. Cette commande télécharge l’export BEN2 FP16 épinglé (219 Mo) et vérifie la somme SHA-256 de chaque fichier. On peut ensuite copier le dossier `models/ben2/` sur une autre machine.

@@ -14,6 +14,8 @@ import type { WebpSettings } from "../domain/image.ts";
 import { defaultMaxRetries, defaultScanIntervalSeconds } from "../domain/job.ts";
 import type { JobRecord } from "../domain/job.ts";
 import { startJobHttp } from "./job-http.ts";
+import { runArtifactMirror } from "./artifact-mirror.ts";
+import type { ArtifactRoot, ArtifactTarget } from "./artifact-mirror.ts";
 import { openBatchJobs } from "./batch-jobs.ts";
 import type { BatchFaceModels } from "./batch-jobs.ts";
 import type { JobRecipeSelection } from "./http-job-recipe.ts";
@@ -136,6 +138,7 @@ type Reliability = Readonly<{
   maxRetries: number;
   scanIntervalSeconds: number;
   http?: HttpSettings | undefined;
+  s3?: ArtifactTarget | undefined;
 }>;
 
 /**
@@ -169,16 +172,22 @@ export async function runWatchFolders(
   const { journal, close, checkWritable, estimateProcessingMs } = await openJobJournal(
     reliability.stateDirectory,
   );
+  let s3: ReturnType<typeof import("./s3-archive.ts").openS3Archive> | undefined;
 
   try {
     journal.assertLayouts(
       new Map(pipelines.map(({ directories }) => [directories.input, JSON.stringify(directories)])),
     );
 
+    if (reliability.s3) {
+      const { openS3Archive } = await import("./s3-archive.ts");
+      s3 = openS3Archive(reliability.s3);
+    }
+    const mirror = s3?.mirror;
     const prepared = await Promise.all(
       pipelines.map(async (pipeline) => ({
         pipeline,
-        storage: await openWatchStorage(pipeline.directories),
+        storage: await openWatchStorage(pipeline.directories, mirror),
       })),
     );
 
@@ -189,7 +198,14 @@ export async function runWatchFolders(
     const queue = new PQueue({ concurrency });
     const schedules = new Map<string, (id: string) => void>();
     const batches = reliability.http
-      ? await openBatchJobs(reliability.stateDirectory, queue, logger, signal, batchFaceModels)
+      ? await openBatchJobs(
+          reliability.stateDirectory,
+          queue,
+          logger,
+          signal,
+          batchFaceModels,
+          mirror,
+        )
       : undefined;
 
     const http =
@@ -231,15 +247,25 @@ export async function runWatchFolders(
             batches,
             logger,
             signal,
+            mirror,
           )
         : undefined;
 
     const healthFile = process.env.PIXELFLOW_HEALTH_FILE;
 
     let health: WatchHealth | undefined;
+    let mirroring: Promise<void> | undefined;
 
     try {
       await batches?.recover();
+      if (mirror) {
+        const roots: ArtifactRoot[] = pipelines.map(({ directories }) => ({
+          kind: "jobs",
+          directory: directories.output,
+        }));
+        roots.push({ kind: "batches", directory: join(reliability.stateDirectory, "batches") });
+        mirroring = runArtifactMirror(mirror, roots, logger, signal);
+      }
       if (healthFile) {
         health = startWatchHealth({
           path: healthFile,
@@ -282,12 +308,13 @@ export async function runWatchFolders(
       try {
         await Promise.all([health?.close(), http?.close()]);
       } finally {
-        await batches?.close();
+        await Promise.all([batches?.close(), mirroring]);
       }
     }
 
     if (failure.signal.aborted) throw failure.signal.reason;
   } finally {
+    s3?.close();
     close();
   }
 }

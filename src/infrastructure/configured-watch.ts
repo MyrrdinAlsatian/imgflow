@@ -29,6 +29,7 @@ function restartSettings({ settings, pipelines }: WatchConfig) {
   const {
     stateDirectory,
     http,
+    s3,
     concurrency,
     stabilityMs,
     maxRetries,
@@ -43,6 +44,7 @@ function restartSettings({ settings, pipelines }: WatchConfig) {
   return JSON.stringify({
     stateDirectory,
     http,
+    s3,
     concurrency,
     stabilityMs,
     maxRetries,
@@ -182,6 +184,7 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
 
       const key = await store.save(pipelineEngine, steps);
       const recipe = await store.load(key);
+
       if (recipe.ultraFace) faceModelKey = recipe.ultraFace;
 
       for (const step of recipe.steps) {

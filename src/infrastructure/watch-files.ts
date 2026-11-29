@@ -18,6 +18,7 @@ import {
 import { basename, dirname, join, resolve } from "node:path";
 import type { JobIdentity, JobRecord } from "../domain/job.ts";
 import type { ClaimedImage, WatchJobStorage } from "../application/process-watch-job.ts";
+import type { ArtifactMirror } from "./artifact-mirror.ts";
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const transfer = /^\.transfer-[0-9a-f-]{36}$/;
@@ -195,13 +196,10 @@ export function watchDirectories(root: string): WatchDirectories {
  * @returns The input path, the storage port implementation and the claim operation.
  * @throws If a directory cannot be created or an existing managed path is not a directory.
  */
-export async function openWatchStorage({
-  input,
-  processing,
-  output,
-  archive,
-  failed,
-}: WatchDirectories) {
+export async function openWatchStorage(
+  { input, processing, output, archive, failed }: WatchDirectories,
+  mirror?: Pick<ArtifactMirror, "stage">,
+) {
   for (const directory of [input, processing, output, archive, failed]) {
     await mkdir(directory, { recursive: true });
 
@@ -318,6 +316,10 @@ export async function openWatchStorage({
 
         for (const file of files) await syncPath(join(staging, file.name), "r+");
 
+        await mirror?.stage(
+          staging,
+          files.map(({ name }) => name),
+        );
         if (process.platform !== "win32") await syncPath(staging, "r");
 
         beforePublish?.();

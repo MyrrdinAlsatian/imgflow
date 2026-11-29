@@ -42,6 +42,7 @@ préférence qui ne contraint pas la suite du projet.
 - [ADR 0033 · Alignement d’un catalogue](0033-catalog-alignment.md)
 - [ADR 0034 · Dépôt HTTP des séries](0034-http-batches.md)
 - [ADR 0035 · Planches-contact paginées](0035-contact-sheets.md)
+- [ADR 0036 · Réplication des sorties vers S3](0036-s3-output-mirror.md)
 
 ## Format
 

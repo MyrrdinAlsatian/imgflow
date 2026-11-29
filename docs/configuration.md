@@ -149,6 +149,46 @@ node dist/main.js batch normalize ./examples/contact-sheets.yaml
 
 [Exemple YAML](../examples/contact-sheets.yaml) · [Décision BAT-03](adr/0035-contact-sheets.md)
 
+## Répliquer les sorties vers S3
+
+Ajoute `settings.s3` au YAML pour répliquer les nouveaux lots publiés.
+La réplication couvre les jobs photo et les séries HTTP. Elle s’appuie sur
+les sorties locales et poursuit les transferts en attente au redémarrage.
+Le statut du job indique la publication locale. Les téléchargements HTTP
+lisent les fichiers locaux disponibles et utilisent S3 en leur absence.
+
+```yaml
+settings:
+  s3:
+    bucket: pixelflow-exports
+    region: eu-west-3
+    prefix: pixelflow
+```
+
+Pour un service compatible S3, ajoute `endpoint` et active
+`forcePathStyle: true` si le fournisseur utilise l’adressage par chemin.
+La chaîne d’authentification du SDK AWS lit notamment le profil, les
+variables d’environnement ou le rôle du service. [Identifiants AWS sur Node.js](https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/setting-credentials-node.html)
+
+Le principal doit pouvoir lire et écrire les objets du préfixe avec
+`s3:GetObject` et `s3:PutObject`. Sur Amazon S3, la lecture d’un index
+encore absent doit renvoyer `404`, ce qui nécessite `s3:ListBucket`.
+[Permissions de lecture](https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html) · [Permissions d’écriture](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/client/s3/command/PutObjectCommand/)
+
+Les objets sont rangés sous `<prefix>/jobs/<id>/files/` ou
+`<prefix>/batches/<id>/files/`. Le manifeste du rendu, quand il existe,
+est transféré après les images. L’index `_publication.json`, placé à côté
+de `files/`, indique que tous les fichiers du lot sont disponibles.
+Une interruption laisse l’intention de transfert dans le lot local.
+Conserve les fichiers locaux jusqu’à la présence de l’index distant.
+
+Un changement de destination nécessite un redémarrage. Les lots en
+attente restent associés à leur destination d’origine. Le service conserve
+son journal et les fichiers de suivi des séries dans le répertoire d’état.
+Le Compose fourni utilise un réseau isolé. Une instance qui réplique
+vers S3 doit disposer d’un accès réseau à sa destination.
+[Exemple YAML](../examples/s3-mirror.yaml) · [Décision INF-01](adr/0036-s3-output-mirror.md)
+
 ## API HTTP des jobs
 
 Pour accepter des images par HTTP, ajoute ce bloc sous `settings` dans le YAML du

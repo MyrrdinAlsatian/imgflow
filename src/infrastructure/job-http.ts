@@ -3,10 +3,12 @@ import { createReadStream } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { extname, join } from "node:path";
+import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import PQueue from "p-queue";
 import type { Logger } from "pino";
+import { artifactContentType } from "./artifact-mirror.ts";
+import type { ArchivedObject, ArtifactMirror, ArtifactRef } from "./artifact-mirror.ts";
 import {
   contactSheetFileName,
   contactSheetLimits,
@@ -117,22 +119,15 @@ const inputs = new Map([
   ["image/webp", { format: "webp", name: "image.webp" }],
 ]);
 
-const outputTypes = new Map([
-  [".jpg", "image/jpeg"],
-  [".png", "image/png"],
-  [".webp", "image/webp"],
-  [".avif", "image/avif"],
-  [".srcset", "text/plain; charset=utf-8"],
-  [".json", "application/json; charset=utf-8"],
-]);
-
 const variantName =
   /^[a-z0-9][a-z0-9_-]{0,63}(?:\.(?:jpg|png|webp|avif)(?:\.srcset)?|@[1-9][0-9]{0,7}w\.(?:jpg|png|webp|avif))$/i;
 
 const uploadRoute = /^\/pipelines\/([a-z0-9][a-z0-9_-]{0,63})\/jobs$/i;
 const jobRoute = /^\/jobs\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/outputs\/([^/]+))?$/;
+
 const batchRoute =
   /^\/batches\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/outputs\/([^/]+))?$/;
+
 const uploadTimeoutMs = 30_000;
 
 const multipartErrorCodes = new Map([
@@ -179,16 +174,27 @@ function links(jobId: string, names: readonly string[]) {
   return names.map((name) => ({ name, url: `/jobs/${jobId}/outputs/${name}` }));
 }
 
-async function sendOutput(response: ServerResponse, file: string) {
-  const stamp = await readFileStamp(file);
-  if (!stamp) throw new HttpError(404, "Output not found.");
+async function sendOutput(
+  response: ServerResponse,
+  file: string,
+  getRemote?: () => Promise<ArchivedObject | undefined>,
+  local = true,
+) {
+  const stamp = local ? await readFileStamp(file) : undefined;
+  
+  const output = stamp
+    ? { body: createReadStream(file), length: Number(stamp.size) }
+    : await getRemote?.();
+
+  if (!output) throw new HttpError(404, "Output not found.");
+  
+  if (output.length !== undefined) response.setHeader("Content-Length", output.length);
   response.writeHead(200, {
-    "Content-Type": outputTypes.get(extname(file)) ?? "application/octet-stream",
-    "Content-Length": String(stamp.size),
+    "Content-Type": artifactContentType(file),
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
   });
-  await pipeline(createReadStream(file), response);
+  await pipeline(output.body, response);
 }
 
 function hash(value: string): Buffer {
@@ -245,6 +251,7 @@ export async function startJobHttp(
   batches: Awaited<ReturnType<typeof openBatchJobs>>,
   logger: Logger,
   shutdown: AbortSignal,
+  mirror?: Pick<ArtifactMirror, "list" | "open">,
 ): Promise<{ close(): Promise<void> }> {
   const token = process.env.PIXELFLOW_HTTP_TOKEN;
 
@@ -256,6 +263,16 @@ export async function startJobHttp(
   const byId = new Map(pipelines.map((entry) => [entry.id, entry]));
   const byScope = new Map(pipelines.map((entry) => [entry.scope, entry]));
   const admissions = new PQueue({ concurrency: 1 });
+
+  async function listOutputs(
+    ref: ArtifactRef,
+    local: readonly string[],
+    valid: (name: string) => boolean,
+  ) {
+    if (local.length || !mirror) return local;
+  
+    return (await mirror.list(ref, shutdown)).filter(valid);
+  }
 
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     if (
@@ -308,20 +325,24 @@ export async function startJobHttp(
 
     if (request.method === "POST" && path === "/batches") {
       const contentType = request.headers["content-type"] ?? "";
+  
       if (
         contentType.split(";", 1)[0]?.trim().toLowerCase() !== "multipart/form-data" ||
         (request.headers["content-encoding"] ?? "identity") !== "identity"
       ) {
         throw new HttpError(415, "Send an uncompressed multipart batch.");
       }
+  
       if (admissions.pending + admissions.size >= 2) {
         response.setHeader("Retry-After", "1");
         throw new HttpError(503, "Another image upload is being validated.");
       }
 
       const deadline = performance.now() + uploadTimeoutMs;
+  
       const check = () => {
         if (shutdown.aborted) throw new HttpError(503, "The service is stopping.");
+  
         if (performance.now() >= deadline) throw new HttpError(408, "Batch admission timed out.");
       };
 
@@ -330,14 +351,17 @@ export async function startJobHttp(
         check();
         const limit = settings.maxUploadBytes;
         const body = await readUpload(request, limit + maxBatchEnvelopeBytes + maxJobOptionsBytes);
+  
         const form = await readMultipartForm(
           body,
           contentType,
           maxBatchImages + 1,
           maxBatchEnvelopeBytes,
         );
+  
         const fields = form.getAll("images");
         const [options] = form.getAll("options");
+  
         if (
           !fields.length ||
           options === undefined ||
@@ -349,12 +373,14 @@ export async function startJobHttp(
             "Send one options part and one to sixteen images parts.",
           );
         }
+  
         const config = parseBatchOptions(await readMultipartOptions(options));
         const images = [];
         let bytes = 0;
 
         for (const field of fields) {
           check();
+  
           if (!(field instanceof File) || !field.size) {
             throw new JobOptionsError(
               400,
@@ -362,9 +388,12 @@ export async function startJobHttp(
               "Each images part must contain a file.",
             );
           }
+
           const input = inputs.get(field.type);
+
           if (!input) throw new JobOptionsError(415, "image_media_type", "Use JPEG, PNG or WebP.");
           bytes += field.size;
+
           if (bytes > limit)
             throw new JobOptionsError(
               413,
@@ -373,8 +402,10 @@ export async function startJobHttp(
             );
           images.push({ file: field, ...input });
         }
+
         for (const [index, image] of images.entries()) {
           check();
+
           try {
             await validateImageUpload(
               Buffer.from(await image.file.arrayBuffer()),
@@ -396,6 +427,7 @@ export async function startJobHttp(
         const statusUrl = `/batches/${id}`;
         const names = images.map((_, index) => `${String(index + 1).padStart(4, "0")}.webp`);
         const pages = contactSheetPageCount(images.length, config.contactSheet);
+
         for (let page = 1; page <= pages; page++) names.push(contactSheetFileName(page));
         names.push("manifest.json");
         response.setHeader("Location", statusUrl);
@@ -408,38 +440,54 @@ export async function startJobHttp(
           outputs: names.map((name) => ({ name, url: `${statusUrl}/outputs/${name}` })),
         });
       });
+
       return;
     }
 
     const batch = batchRoute.exec(path);
+
     if (request.method === "GET" && batch?.[1]) {
       const id = batch[1];
       const result = await batches.find(id);
+
       if (!result) throw new HttpError(404, "Batch not found.");
       const requested = batch[2];
+      const ref = { kind: "batches", id } as const;
+
       if (!requested) {
+        const names = result.outputDirectory
+          ? await listOutputs(ref, result.outputs, isBatchOutput)
+          : result.outputs;
+
         json(response, 200, {
           batchId: id,
           status: result.status,
           counts: "counts" in result ? result.counts : undefined,
           error: "error" in result ? result.error : undefined,
           progress: result.progress,
-          outputs: result.outputs.map((name) => ({ name, url: `/batches/${id}/outputs/${name}` })),
+          outputs: names.map((name) => ({ name, url: `/batches/${id}/outputs/${name}` })),
         });
+
         return;
       }
+
       if (!isBatchOutput(requested)) throw new HttpError(404, "Output not found.");
+
       if (result.status === "pending" || result.status === "running") {
         throw new HttpError(409, "The batch outputs are not ready.");
       }
-      if (
-        !("outputDirectory" in result) ||
-        !result.outputDirectory ||
-        !result.outputs.includes(requested)
-      ) {
+
+      if (!result.outputDirectory) {
         throw new HttpError(404, "Output not found.");
       }
-      await sendOutput(response, join(result.outputDirectory, requested));
+
+      await sendOutput(
+        response,
+        join(result.outputDirectory, requested),
+        mirror && (() => mirror.open(ref, requested, shutdown)),
+        result.outputs.includes(requested),
+      );
+
       return;
     }
 
@@ -542,9 +590,13 @@ export async function startJobHttp(
     const directory = join(target.output, job.id);
     const ready = job.status === "published" || job.status === "completed";
     const requested = match[2];
+    const ref = { kind: "jobs", id: job.id } as const;
 
     if (!requested) {
-      const names = ready ? await publishedNames(directory) : [];
+      const names = ready
+        ? await listOutputs(ref, await publishedNames(directory), isOutputName)
+        : [];
+      
       json(response, 200, {
         jobId: job.id,
         pipelineId: target.id,
@@ -563,11 +615,16 @@ export async function startJobHttp(
       throw new HttpError(409, "The job outputs are not ready.");
     }
 
-    if (!ready || !(await publishedNames(directory)).includes(requested)) {
+    if (!ready) {
       throw new HttpError(404, "Output not found.");
     }
 
-    await sendOutput(response, join(directory, requested));
+    await sendOutput(
+      response,
+      join(directory, requested),
+      mirror && (() => mirror.open(ref, requested, shutdown)),
+      (await publishedNames(directory)).includes(requested),
+    );
   }
 
   async function respond(request: IncomingMessage, response: ServerResponse): Promise<void> {

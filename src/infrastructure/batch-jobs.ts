@@ -14,6 +14,7 @@ import {
   stopBatchProgress,
 } from "./batch-progress.ts";
 import type { BatchProgress } from "./batch-progress.ts";
+import type { ArtifactMirror } from "./artifact-mirror.ts";
 import { JobOptionsError, maxInlineDimension, maxInlinePixels } from "./http-job-recipe.ts";
 import {
   flushSeriesDirectory,
@@ -73,10 +74,12 @@ const requestRecord = v.strictObject({
 });
 
 const summary = v.strictObject({ completed: v.number(), failed: v.number() });
+
 const failureRecord = v.strictObject({
   failed: v.literal(true),
   progress: v.optional(batchProgressSchema),
 });
+
 const emptyOutputs: readonly string[] = [];
 
 /** Validates HTTP batch options independently of local paths and the watcher topology. */
@@ -137,6 +140,7 @@ export async function openBatchJobs(
   logger: Logger,
   signal: AbortSignal,
   faceModels?: BatchFaceModels,
+  mirror?: Pick<ArtifactMirror, "stage">,
 ) {
   const root = join(stateDirectory, "batches");
   const jobs = new Map<string, Promise<void>>();
@@ -168,6 +172,7 @@ export async function openBatchJobs(
     }
 
     const failure = await readJson(join(directory, "failure.json"), failureRecord);
+
     if (failure) {
       return {
         status: "failed" as const,
@@ -179,6 +184,7 @@ export async function openBatchJobs(
 
     const progress = await readJson(join(directory, "progress.json"), batchProgressSchema);
     const active = running.has(id);
+
     return {
       status: active ? ("running" as const) : ("pending" as const),
       outputs: emptyOutputs,
@@ -251,6 +257,8 @@ export async function openBatchJobs(
         staging,
         advanceBatchProgress(progress, { type: "finish", step: "publish" }),
       );
+
+      if (mirror) await mirror.stage(staging, (await readdir(staging)).filter(isBatchOutput));
       await flushSeriesDirectory(staging);
       signal.throwIfAborted();
       await rename(staging, join(directory, "output"));
@@ -258,6 +266,7 @@ export async function openBatchJobs(
     } catch (error) {
       if (signal.aborted) {
         if (progress) await saveProgress(directory, stopBatchProgress(progress, "interrupted"));
+
         return;
       }
 

@@ -1,5 +1,5 @@
 import { readFile, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises";
-import { request } from "node:http";
+import { createServer as createHttpServer, request } from "node:http";
 import { createHash } from "node:crypto";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -60,6 +60,7 @@ type ServiceOptions = {
   resourceColor?: string;
   maxUploadBytes?: number;
   extraPreset?: boolean;
+  s3Endpoint?: string;
 };
 
 async function start(options: ServiceOptions = {}) {
@@ -100,6 +101,14 @@ presets:
             name: card
 `
     : "";
+  const s3 = options.s3Endpoint
+    ? `  s3:
+    bucket: pixelflow-tests
+    region: us-east-1
+    endpoint: ${options.s3Endpoint}
+    forcePathStyle: true
+`
+    : "";
 
   await writeFile(
     config,
@@ -111,7 +120,7 @@ settings:
   http:
     port: ${port}
     maxUploadBytes: ${options.maxUploadBytes ?? (options.responsiveBudget === undefined ? 8192 : 2000000)}
-${resources}${extraPreset}pipelines:
+${s3}${resources}${extraPreset}pipelines:
   photos:
     watch: input
     output: output
@@ -1271,3 +1280,136 @@ test("requires the configured bearer token for discovery, polling and uploads", 
   expect(accepted.status).toBe(202);
   await accepted.text();
 });
+
+test("publishes S3 indexes only after all files, resumes the outbox and serves remote downloads", async () => {
+  vi.stubEnv("AWS_ACCESS_KEY_ID", "test-access-key");
+  vi.stubEnv("AWS_SECRET_ACCESS_KEY", "test-secret-key");
+  vi.stubEnv("AWS_SESSION_TOKEN", undefined);
+  vi.stubEnv("AWS_PROFILE", undefined);
+  vi.stubEnv("AWS_EC2_METADATA_DISABLED", "true");
+  const objects = new Map<string, Buffer>();
+  const failedUpload = Promise.withResolvers<void>();
+  let broken = true;
+  const fake = createHttpServer(async (request, response) => {
+    const key = decodeURIComponent(request.url?.split("?")[0] ?? "");
+    if (!request.headers.authorization?.startsWith("AWS4-HMAC-SHA256 ")) {
+      response.writeHead(403).end();
+      return;
+    }
+    if (request.method === "PUT") {
+      const chunks: Buffer[] = [];
+      for await (const chunk of request) if (Buffer.isBuffer(chunk)) chunks.push(chunk);
+      if (broken && key.endsWith("/preview.jpg")) {
+        response
+          .writeHead(503, { "Content-Type": "application/xml" })
+          .end("<Error><Code>SlowDown</Code></Error>");
+        failedUpload.resolve();
+        return;
+      }
+      if (objects.has(key) && request.headers["if-none-match"] === "*") {
+        response
+          .writeHead(412, { "Content-Type": "application/xml" })
+          .end("<Error><Code>PreconditionFailed</Code></Error>");
+        return;
+      }
+      objects.set(key, Buffer.concat(chunks));
+      response.writeHead(200).end();
+      return;
+    }
+
+    const data = objects.get(key);
+    if (!data) {
+      response
+        .writeHead(404, { "Content-Type": "application/xml" })
+        .end("<Error><Code>NoSuchKey</Code></Error>");
+      return;
+    }
+    response.writeHead(200, { "Content-Length": data.length }).end(data);
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    fake.once("error", reject);
+    fake.listen(0, "127.0.0.1", resolve);
+  });
+  const address = fake.address();
+  if (!v.is(v.object({ port: v.number() }), address))
+    throw new Error("Expected an S3 test address.");
+  const s3Endpoint = `http://127.0.0.1:${address.port}`;
+
+  try {
+    await start({ s3Endpoint, manifest: true });
+    const photo = await readFile(new URL("./fixtures/oriented.jpg", import.meta.url));
+    const accepted = await upload(new Uint8Array(photo));
+    expect(accepted.status).toBe(202);
+    const path = accepted.headers.get("location") ?? "";
+    const id = path.split("/").at(-1) ?? "";
+    await accepted.text();
+    await waitForStatus(path, { status: "completed" });
+
+    await failedUpload.promise;
+    const remote = `/pixelflow-tests/pixelflow/jobs/${id}`;
+    expect(objects.has(remote + "/files/image.webp")).toBe(true);
+    expect(objects.has(remote + "/files/manifest.json")).toBe(false);
+    expect(objects.has(remote + "/_publication.json")).toBe(false);
+    const local = await fetch(base + path + "/outputs/preview.jpg");
+    expect(local.status).toBe(200);
+    const jpeg = Buffer.from(await local.arrayBuffer());
+
+    shutdown.abort();
+    await service;
+    broken = false;
+    await start({ s3Endpoint, manifest: true });
+    await vi.waitFor(
+      () =>
+        expect(objects.get(remote + "/_publication.json")?.toString("utf8")).toBe(
+          '{"version":1,"files":["image.webp","manifest.json","preview.jpg"]}',
+        ),
+      { timeout: 5000 },
+    );
+    expect(objects.get(remote + "/files/preview.jpg")).toEqual(jpeg);
+    const localPath = join(root, "output", id);
+    await rm(join(localPath, "image.webp"));
+    await rm(join(localPath, "preview.jpg"));
+    await rm(join(localPath, "manifest.json"));
+    await waitForStatus(path, {
+      status: "completed",
+      outputs: ["image.webp", "manifest.json", "preview.jpg"].map((name) => ({
+        name,
+        url: `${path}/outputs/${name}`,
+      })),
+    });
+    const downloaded = await fetch(base + path + "/outputs/preview.jpg");
+    expect(downloaded.status).toBe(200);
+    expect(Buffer.from(await downloaded.arrayBuffer())).toEqual(jpeg);
+
+    const form = batchForm([new File([photo], "photo.jpg", { type: "image/jpeg" })], {
+      version: 1,
+      mode: "normalize",
+      canvas: { width: 40, height: 50 },
+    });
+    const batch = await fetch(base + "/batches", { method: "POST", body: form });
+    expect(batch.status).toBe(202);
+    const batchPath = batch.headers.get("location") ?? "";
+    const batchId = batchPath.split("/").at(-1) ?? "";
+    await batch.text();
+    await waitForStatus(batchPath, { status: "completed" });
+    await vi.waitFor(
+      () =>
+        expect(objects.has(`/pixelflow-tests/pixelflow/batches/${batchId}/_publication.json`)).toBe(
+          true,
+        ),
+      { timeout: 5000 },
+    );
+    await rm(join(root, "data", "state", "batches", batchId, "output", "manifest.json"));
+    const manifest = await fetch(base + batchPath + "/outputs/manifest.json");
+    expect(manifest.status).toBe(200);
+    expect(await manifest.json()).toMatchObject({ version: 1, items: [{ status: "completed" }] });
+  } finally {
+    shutdown?.abort();
+    await service;
+    await new Promise<void>((resolve) => {
+      fake.closeAllConnections();
+      fake.close(() => resolve());
+    });
+  }
+}, 15_000);

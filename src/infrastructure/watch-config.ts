@@ -311,6 +311,34 @@ export const recipeStepSchemas = step.options;
 export const recipeSteps = v.pipe(v.array(step), v.minLength(1));
 
 const settings = v.strictObject({
+  s3: v.optional(
+    v.strictObject({
+      bucket: v.pipe(v.string(), v.regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/)),
+      region: v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/)),
+      prefix: v.optional(
+        v.pipe(v.string(), v.regex(/^(?:[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*)?$/i)),
+        "pixelflow",
+      ),
+      endpoint: v.optional(
+        v.pipe(
+          v.string(),
+          v.url(),
+          v.check((value) => {
+            const url = URL.parse(value);
+            return (
+              url !== null &&
+              ["https:", "http:"].includes(url.protocol) &&
+              !url.username &&
+              !url.password &&
+              !url.search &&
+              !url.hash
+            );
+          }, "Expected an HTTP or HTTPS endpoint without credentials, query or fragment."),
+        ),
+      ),
+      forcePathStyle: v.optional(v.boolean(), false),
+    }),
+  ),
   http: v.optional(
     v.strictObject({
       host: v.optional(v.picklist(["127.0.0.1", "::1", "0.0.0.0", "::"]), "127.0.0.1"),
@@ -516,7 +544,7 @@ export async function loadWatchConfig(file: string) {
     }
 
     const pipelineIds = new Set(Object.keys(result.output.pipelines));
-    
+
     const presets = Object.entries(result.output.presets).map(([id, { steps }]) => {
       const prefix = `presets.${id}`;
 
@@ -525,7 +553,7 @@ export async function loadWatchConfig(file: string) {
 
       return { id, steps: resolveRecipeImages(steps, base) };
     });
-    
+
     const stateDirectory = resolve(base, result.output.settings.stateDirectory);
 
     const directoriesSeen = [

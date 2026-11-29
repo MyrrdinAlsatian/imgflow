@@ -1,0 +1,22 @@
+version: 1
+settings:
+  stateDirectory: ../data/s3-example/state
+  http:
+    host: 127.0.0.1
+    port: 8082
+  s3:
+    bucket: pixelflow-exports
+    region: eu-west-3
+    prefix: pixelflow-example
+pipelines:
+  photos:
+    watch: ../data/s3-example/input
+    processing: ../data/s3-example/processing
+    output: ../data/s3-example/output
+    archive: ../data/s3-example/archive
+    failed: ../data/s3-example/failed
+    steps:
+      - type: export
+        manifest: true
+        variants:
+          - format: webp
