@@ -36,8 +36,12 @@ export async function openSharpImage(inputPath: string): Promise<Sharp> {
   return openImage(inputPath);
 }
 
-async function openImage(input: string | Buffer, expectedFormat?: string): Promise<Sharp> {
-  const image = sharp(input, { failOn: "warning", limitInputPixels: inputPixelLimit });
+async function openImage(
+  input: string | Buffer,
+  expectedFormat?: string,
+  limitInputPixels = inputPixelLimit,
+): Promise<Sharp> {
+  const image = sharp(input, { failOn: "warning", limitInputPixels });
   const source = Buffer.isBuffer(input) ? "upload" : `"${input}"`;
 
   const metadata = await image.metadata().catch((error: Error) => {
@@ -56,8 +60,12 @@ async function openImage(input: string | Buffer, expectedFormat?: string): Promi
 }
 
 /** Verifies the declared format and decodes all pixels before an upload is admitted. */
-export async function validateImageUpload(data: Buffer, format: string): Promise<void> {
-  const image = await openImage(data, format);
+export async function validateImageUpload(
+  data: Buffer,
+  format: string,
+  limitInputPixels?: number,
+): Promise<void> {
+  const image = await openImage(data, format, limitInputPixels);
   await image.stats();
 }
 

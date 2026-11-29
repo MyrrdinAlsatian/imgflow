@@ -10,6 +10,7 @@ import * as v from "valibot";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { PaletteFormat } from "../src/domain/color-palette.ts";
 import { runConfiguredWatch } from "../src/infrastructure/configured-watch.ts";
+import * as sharpImage from "../src/infrastructure/sharp-image.ts";
 import * as sharpPipeline from "../src/infrastructure/sharp-pipeline.ts";
 
 let root: string;
@@ -54,11 +55,20 @@ type ServiceOptions = {
   preview?: boolean;
   paletteColors?: number;
   paletteFormat?: PaletteFormat | undefined;
+  resourceColor?: string;
+  maxUploadBytes?: number;
 };
 
 async function start(options: ServiceOptions = {}) {
   shutdown = new AbortController();
   const config = join(root, "pixelflow.yaml");
+  const resources = options.resourceColor ? "resources:\n  logo: logo.png\n" : "";
+
+  if (options.resourceColor) {
+    await sharp({ create: { width: 4, height: 4, channels: 3, background: options.resourceColor } })
+      .png()
+      .toFile(join(root, "logo.png"));
+  }
 
   const responsive =
     options.responsiveBudget === undefined
@@ -86,8 +96,8 @@ settings:
   logLevel: silent
   http:
     port: ${port}
-    maxUploadBytes: ${options.responsiveBudget === undefined ? 8192 : 2000000}
-pipelines:
+    maxUploadBytes: ${options.maxUploadBytes ?? (options.responsiveBudget === undefined ? 8192 : 2000000)}
+${resources}pipelines:
   photos:
     watch: input
     output: output
@@ -331,6 +341,18 @@ async function upload(data: Uint8Array<ArrayBuffer> | string, type = "image/jpeg
   });
 }
 
+function multipart(image: Uint8Array<ArrayBuffer>, options: string, format = "image/jpeg") {
+  const form = new FormData();
+  form.append("image", new Blob([image], { type: format }), "photo.jpg");
+  form.append("options", options);
+
+  return form;
+}
+
+function submitForm(form: FormData) {
+  return fetch(base + "/pipelines/photos/jobs", { method: "POST", body: form });
+}
+
 type ExpectedStatus = {
   status: string;
   jobId?: string;
@@ -351,6 +373,110 @@ async function waitForStatus(path: string, expected: ExpectedStatus): Promise<vo
     { timeout: 4000 },
   );
 }
+
+test("admits concurrent preset overrides and inline recipes and recovers both after restart", async () => {
+  const source = new Uint8Array(
+    await readFile(new URL("./fixtures/oriented.jpg", import.meta.url)),
+  );
+
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const original = sharpPipeline.createPipelineRenderer;
+
+  const renderer = vi
+    .spyOn(sharpPipeline, "createPipelineRenderer")
+    .mockImplementationOnce((...args) => {
+      const render = original(...args);
+
+      return async (...input) => {
+        entered.resolve();
+        await release.promise;
+
+        return render(...input);
+      };
+    });
+
+  try {
+    await start({ resourceColor: "red" });
+    const plainForm = multipart(source, JSON.stringify({ preset: "photos" }));
+    plainForm.set(
+      "options",
+      new Blob(['{"preset":"photos"}'], { type: "application/json" }),
+      "options.json",
+    );
+    const plain = await submitForm(plainForm);
+    expect(plain.status).toBe(202);
+    const plainUrl = plain.headers.get("location") ?? "";
+    await plain.text();
+    await entered.promise;
+
+    const customized = JSON.stringify({
+      preset: "photos",
+      overrides: { variants: [{ format: "jpeg", name: "preview", quality: 15 }] },
+    });
+
+    const inline = JSON.stringify({
+      inline: {
+        version: 1,
+        steps: [
+          { type: "resize", width: 8, height: 8, fit: "cover" },
+          { type: "watermark", image: "logo", widthRatio: 1, opacity: 1, margin: 0 },
+          { type: "export", variants: [{ format: "png", name: "custom" }] },
+        ],
+      },
+    });
+
+    const [overridden, independent] = await Promise.all([
+      submitForm(multipart(source, customized)),
+      submitForm(multipart(source, inline)),
+    ]);
+
+    expect(overridden.status).toBe(202);
+    expect(independent.status).toBe(202);
+    const overrideUrl = overridden.headers.get("location") ?? "";
+    const inlineUrl = independent.headers.get("location") ?? "";
+    expect(await overridden.json()).toMatchObject({
+      outputs: [
+        { name: "image.webp", url: `${overrideUrl}/outputs/image.webp` },
+        { name: "preview.jpg", url: `${overrideUrl}/outputs/preview.jpg` },
+      ],
+    });
+    expect(await independent.json()).toMatchObject({
+      outputs: [{ name: "custom.png", url: `${inlineUrl}/outputs/custom.png` }],
+    });
+    await waitForStatus(overrideUrl, { status: "pending", attempts: 0 });
+    await waitForStatus(inlineUrl, { status: "pending", attempts: 0 });
+
+    shutdown.abort();
+    release.resolve();
+    await service;
+    await start({ resourceColor: "blue" });
+    await waitForStatus(overrideUrl, { status: "completed" });
+    await waitForStatus(inlineUrl, { status: "completed" });
+
+    const [standard, reduced, branded] = await Promise.all([
+      fetch(base + plainUrl + "/outputs/preview.jpg"),
+      fetch(base + overrideUrl + "/outputs/preview.jpg"),
+      fetch(base + inlineUrl + "/outputs/custom.png"),
+    ]);
+
+    expect([standard.status, reduced.status, branded.status]).toEqual([200, 200, 200]);
+    expect(
+      Buffer.from(await reduced.arrayBuffer()).equals(Buffer.from(await standard.arrayBuffer())),
+    ).toBe(false);
+
+    const pixel = await sharp(Buffer.from(await branded.arrayBuffer()))
+      .extract({ left: 0, top: 0, width: 1, height: 1 })
+      .removeAlpha()
+      .raw()
+      .toBuffer();
+
+    expect([...pixel]).toEqual([255, 0, 0]);
+  } finally {
+    release.resolve();
+    renderer.mockRestore();
+  }
+}, 15_000);
 
 test("reloads admissions and HTTP receipts while running and queued jobs keep their recipe", async () => {
   const source = new Uint8Array(
@@ -495,6 +621,147 @@ test("accepts an image, exposes its published variants and retains the job after
   const receipt: unknown = await next.json();
   expect(next.status).toBe(202);
   expect(receipt).toMatchObject({ estimatedProcessingMs: expect.any(Number) });
+});
+
+test("rejects unsafe or oversized multipart options without retaining any original", async () => {
+  await start({ responsiveBudget: 5000, maxUploadBytes: 8192 });
+  const image = new Uint8Array(await readFile(new URL("./fixtures/oriented.jpg", import.meta.url)));
+  const exportStep = { type: "export", variants: [{ format: "webp" }] };
+  const inline = (...steps: readonly unknown[]) => ({ inline: { version: 1, steps } });
+
+  const cases = [
+    [JSON.stringify({ preset: "unknown" }), 422, "unknown_preset"],
+    [JSON.stringify({ preset: "photos", ...inline(exportStep) }), 422, "invalid_recipe"],
+    [JSON.stringify({ overrides: { variants: [] } }), 422, "invalid_recipe"],
+    [
+      JSON.stringify({ preset: "photos", overrides: { output: "somewhere" } }),
+      422,
+      "invalid_recipe",
+    ],
+    [
+      JSON.stringify({
+        preset: "photos",
+        overrides: {
+          variants: [
+            { name: "hero", format: "webp", quality: 55 },
+            { name: "hero", format: "webp", quality: 75 },
+          ],
+        },
+      }),
+      422,
+      "invalid_recipe",
+    ],
+    [
+      JSON.stringify(inline({ type: "remove-background", model: "ben2" }, exportStep)),
+      422,
+      "invalid_recipe",
+    ],
+    [
+      JSON.stringify(inline({ type: "watermark", image: "../private.png" }, exportStep)),
+      422,
+      "invalid_recipe",
+    ],
+    [
+      JSON.stringify(
+        inline(
+          {
+            type: "compose-background",
+            background: { type: "image", image: "https://example.com/a.png" },
+          },
+          exportStep,
+        ),
+      ),
+      422,
+      "invalid_recipe",
+    ],
+    [
+      JSON.stringify(inline({ type: "resize", width: 4097, height: 10 }, exportStep)),
+      422,
+      "invalid_recipe",
+    ],
+    [
+      JSON.stringify(inline(...Array.from({ length: 12 }, () => ({ type: "trim" })), exportStep)),
+      422,
+      "invalid_recipe",
+    ],
+    [
+      JSON.stringify(
+        inline({
+          type: "export",
+          variants: Array.from({ length: 17 }, (_, i) => ({ format: "webp", name: `v${i}` })),
+        }),
+      ),
+      422,
+      "invalid_recipe",
+    ],
+    ["[".repeat(13) + "0" + "]".repeat(13), 422, "invalid_recipe"],
+    ["preset: &base photos\nother: *base", 400, "invalid_json"],
+    ["preset: !custom photos", 400, "invalid_json"],
+    [" ".repeat(16_385), 413, "options_too_large"],
+  ] as const;
+
+  for (const [options, status, code] of cases) {
+    const response = await submitForm(multipart(image, options));
+    expect(response.status, code).toBe(status);
+    expect(await response.json()).toMatchObject({ code, error: expect.any(String) });
+  }
+
+  const preset = JSON.stringify({ preset: "photos" });
+  const extra = multipart(image, preset);
+  extra.append("options", preset);
+  const wrongParts = await submitForm(extra);
+  expect(wrongParts.status).toBe(400);
+  expect(await wrongParts.json()).toMatchObject({ code: "invalid_multipart" });
+
+  const oversized = await submitForm(multipart(new Uint8Array(8193), preset));
+  expect(oversized.status).toBe(413);
+  expect(await oversized.json()).toMatchObject({ code: "image_too_large" });
+
+  const largeEnvelope = multipart(image, preset);
+  largeEnvelope.set("image", new Blob([image], { type: "image/jpeg" }), "a".repeat(4500));
+  const rejectedEnvelope = await submitForm(largeEnvelope);
+  expect(rejectedEnvelope.status).toBe(413);
+  expect(await rejectedEnvelope.json()).toMatchObject({ code: "multipart_too_large" });
+
+  expect(await readdir(join(root, "data", "processing", "photos"))).toEqual([]);
+  expect(await readdir(join(root, "output"))).toEqual([]);
+});
+
+test("rejects excessive inline pixels and requests whose admission deadline has elapsed", async () => {
+  await start({ maxUploadBytes: 1_000_000 });
+
+  const inline = JSON.stringify({
+    inline: { version: 1, steps: [{ type: "export", variants: [{ format: "png" }] }] },
+  });
+
+  const huge = new Uint8Array(
+    await sharp({ create: { width: 4097, height: 4097, channels: 3, background: "white" } })
+      .jpeg()
+      .toBuffer(),
+  );
+
+  const rejected = await submitForm(multipart(huge, inline));
+  expect(rejected.status).toBe(422);
+  expect(await rejected.json()).toMatchObject({ code: "invalid_image" });
+
+  const image = new Uint8Array(await readFile(new URL("./fixtures/oriented.jpg", import.meta.url)));
+  let elapsed = 0;
+  const clock = vi.spyOn(performance, "now").mockImplementation(() => elapsed);
+
+  const decode = vi.spyOn(sharpImage, "validateImageUpload").mockImplementationOnce(async () => {
+    elapsed = 30_001;
+  });
+
+  try {
+    const timedOut = await submitForm(multipart(image, inline));
+    expect(timedOut.status).toBe(408);
+    expect(await timedOut.json()).toMatchObject({ code: "admission_timeout" });
+  } finally {
+    decode.mockRestore();
+    clock.mockRestore();
+  }
+
+  expect(await readdir(join(root, "data", "processing", "photos"))).toEqual([]);
 });
 
 test("rejects invalid, mismatched, truncated and oversized uploads without retaining a job", async () => {

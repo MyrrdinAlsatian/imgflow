@@ -90,6 +90,18 @@ export type PipelineStep =
 /** Reserved filename for the optional, versioned export manifest. */
 export const exportManifestName = "manifest.json";
 
+/** Lists the predictable outputs of a recipe, including its optional manifest. */
+export function recipeOutputNames(steps: readonly PipelineStep[]): string[] {
+  return steps.flatMap((step) => {
+    if (step.type !== "export") return [];
+    const names = step.variants.map(variantOutputName);
+
+    if (step.manifest) names.push(exportManifestName);
+
+    return names;
+  });
+}
+
 /** Algorithm selected for an image placeholder in the export manifest. */
 export type ExportPreviewAlgorithm = "thumbhash";
 

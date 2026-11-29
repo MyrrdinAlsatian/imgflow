@@ -47,3 +47,6 @@ les sorties et relisent le même job après redémarrage. Ils couvrent aussi des
 images invalides, l’échec d’un pipeline et l’authentification. Retirer le bloc
 `settings.http` au redémarrage coupe l’écoute HTTP. Le journal et son répertoire
 de traitement permettent de reprendre les jobs déjà acceptés.
+
+L’[ADR 0031](0031-http-job-recipes.md) complète ce contrat avec le choix
+de recette par requête multipart.

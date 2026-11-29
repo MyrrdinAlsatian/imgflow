@@ -5,10 +5,14 @@ import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
+import PQueue from "p-queue";
 import type { Logger } from "pino";
 import { exportManifestName } from "../domain/image-pipeline.ts";
 import type { JobRecord } from "../domain/job.ts";
 import type { JobStatus } from "../domain/job.ts";
+import { JobOptionsError, maxInlinePixels } from "./http-job-recipe.ts";
+import type { JobRecipeSelection } from "./http-job-recipe.ts";
+import { multipartOverhead, readJobMultipart } from "./job-multipart.ts";
 import { validateImageUpload } from "./sharp-image.ts";
 import { readFileStamp } from "./watch-files.ts";
 
@@ -19,10 +23,10 @@ type HttpPipeline = Readonly<{
   id: string;
   scope: string;
   output: string;
-  submit(
-    name: string,
-    data: Buffer,
-  ): Promise<Readonly<{ job: JobRecord; outputNames: readonly string[] }>>;
+  select(
+    selection?: JobRecipeSelection,
+  ): Promise<Readonly<{ key: string; outputNames: readonly string[] }>>;
+  submit(name: string, data: Buffer, recipeKey: string): Promise<JobRecord>;
 }>;
 
 type JobResponse = Readonly<{
@@ -55,6 +59,17 @@ const variantName =
 
 const uploadRoute = /^\/pipelines\/([a-z0-9][a-z0-9_-]{0,63})\/jobs$/i;
 const jobRoute = /^\/jobs\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/outputs\/([^/]+))?$/;
+const uploadTimeoutMs = 30_000;
+
+const multipartErrorCodes = new Map([
+  [400, "invalid_request"],
+  [401, "unauthorized"],
+  [404, "not_found"],
+  [408, "admission_timeout"],
+  [413, "upload_too_large"],
+  [415, "unsupported_media_type"],
+  [503, "unavailable"],
+]);
 
 function isOutputName(name: string): boolean {
   return name === exportManifestName || variantName.test(name);
@@ -72,7 +87,7 @@ class HttpError extends Error {
 function json(
   response: ServerResponse,
   status: number,
-  value: JobResponse | { error: string },
+  value: JobResponse | { error: string; code?: string },
 ): void {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -90,7 +105,7 @@ function hash(value: string): Buffer {
 }
 
 /** Reads the encoded body up to the configured limit, including for chunked uploads. */
-async function readUpload(request: IncomingMessage, limit: number): Promise<Buffer> {
+async function readUpload(request: IncomingMessage, limit: number): Promise<Buffer<ArrayBuffer>> {
   if (Number(request.headers["content-length"] ?? 0) > limit) {
     throw new HttpError(413, "The image exceeds the upload size limit.");
   }
@@ -147,7 +162,7 @@ export async function startJobHttp(
   const authorization = token ? hash(`Bearer ${token}`) : undefined;
   const byId = new Map(pipelines.map((entry) => [entry.id, entry]));
   const byScope = new Map(pipelines.map((entry) => [entry.scope, entry]));
-  let uploading = false;
+  const admissions = new PQueue({ concurrency: 1 });
 
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     if (
@@ -166,37 +181,74 @@ export async function startJobHttp(
       const target = byId.get(upload[1] ?? "");
 
       if (!target) throw new HttpError(404, "Pipeline not found.");
-      const mediaType = request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase();
-      const input = inputs.get(mediaType ?? "");
+      const contentType = request.headers["content-type"] ?? "";
+      const mediaType = contentType.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+      const multipart = mediaType === "multipart/form-data";
+      const declared = inputs.get(mediaType);
 
-      if (!input || (request.headers["content-encoding"] ?? "identity") !== "identity") {
-        throw new HttpError(415, "Send an uncompressed JPEG, PNG or WebP image body.");
+      if (
+        (!declared && !multipart) ||
+        (request.headers["content-encoding"] ?? "identity") !== "identity"
+      ) {
+        throw new HttpError(
+          415,
+          "Send an uncompressed JPEG, PNG, WebP or multipart image request.",
+        );
       }
 
-      if (uploading) {
+      if (admissions.pending + admissions.size >= (multipart ? 2 : 1)) {
         response.setHeader("Retry-After", "1");
         throw new HttpError(503, "Another image upload is being validated.");
       }
 
-      uploading = true;
+      const deadline = performance.now() + uploadTimeoutMs;
 
-      try {
-        const data = await readUpload(request, settings.maxUploadBytes);
+      const checkAdmission = () => {
+        if (shutdown.aborted) throw new HttpError(503, "The service is stopping.");
 
-        try {
-          await validateImageUpload(data, input.format);
-        } catch {
-          throw new HttpError(
-            422,
-            "The image must decode as a supported single-frame image within the pixel limit.",
+        if (performance.now() >= deadline) throw new HttpError(408, "Image admission timed out.");
+      };
+
+      await admissions.add(async () => {
+        if (response.destroyed) return;
+        checkAdmission();
+        const limit = settings.maxUploadBytes;
+        const body = await readUpload(request, limit + (multipart ? multipartOverhead : 0));
+        const form = multipart ? await readJobMultipart(body, contentType, limit) : undefined;
+        const input = form ? inputs.get(form.image.type) : declared;
+
+        if (!input) {
+          throw new JobOptionsError(
+            415,
+            "image_media_type",
+            "The image must use JPEG, PNG or WebP.",
           );
         }
 
-        if (shutdown.aborted) throw new HttpError(503, "The service is stopping.");
+        const data = form ? Buffer.from(await form.image.arrayBuffer()) : body;
+
+        try {
+          await validateImageUpload(
+            data,
+            input.format,
+            form && "inline" in form.recipe ? maxInlinePixels : undefined,
+          );
+        } catch {
+          const message =
+            "The image must decode as a supported single-frame image within the pixel limit.";
+
+          if (form) throw new JobOptionsError(422, "invalid_image", message);
+          throw new HttpError(422, message);
+        }
 
         if (response.destroyed) return;
+        checkAdmission();
+        const { key, outputNames } = await target.select(form?.recipe);
+
+        if (response.destroyed) return;
+        checkAdmission();
         const estimate = estimateProcessingMs(target.scope);
-        const { job, outputNames } = await target.submit(input.name, data);
+        const job = await target.submit(input.name, data, key);
         const statusUrl = `/jobs/${job.id}`;
         response.setHeader("Location", statusUrl);
         json(response, 202, {
@@ -206,9 +258,7 @@ export async function startJobHttp(
           estimatedProcessingMs: estimate,
           outputs: links(job.id, outputNames),
         });
-      } finally {
-        uploading = false;
-      }
+      });
 
       return;
     }
@@ -275,8 +325,19 @@ export async function startJobHttp(
 
       if (!request.complete || !request.readableEnded) response.setHeader("Connection", "close");
 
-      if (error instanceof HttpError) {
-        json(response, error.statusCode, { error: error.message });
+      if (error instanceof JobOptionsError) {
+        json(response, error.statusCode, { error: error.message, code: error.code });
+      } else if (error instanceof HttpError) {
+        const multipart =
+          request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase() ===
+          "multipart/form-data";
+
+        const code = multipart ? multipartErrorCodes.get(error.statusCode) : undefined;
+        json(
+          response,
+          error.statusCode,
+          code ? { error: error.message, code } : { error: error.message },
+        );
       } else {
         logger.error({ err: error }, "Job API request failed");
         json(response, 500, { error: "The request could not be completed." });
@@ -287,7 +348,7 @@ export async function startJobHttp(
   const active = new Set<Promise<void>>();
 
   const server = createServer(
-    { headersTimeout: 10_000, requestTimeout: 30_000, connectionsCheckingInterval: 1000 },
+    { headersTimeout: 10_000, requestTimeout: uploadTimeoutMs, connectionsCheckingInterval: 1000 },
     (request, response) => {
       const task = respond(request, response).finally(() => active.delete(task));
       active.add(task);

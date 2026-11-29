@@ -3,9 +3,17 @@ import PQueue from "p-queue";
 import pino from "pino";
 import type { BackgroundRemover } from "../application/background-remover.ts";
 import type { FaceDetector } from "../application/face-detector.ts";
-import { exportManifestName, variantOutputName } from "../domain/image-pipeline.ts";
+import { recipeOutputNames } from "../domain/image-pipeline.ts";
 import { cacheBackgroundRemover } from "./foreground-mask-cache.ts";
 import type { MaskCacheLimits } from "./foreground-mask-cache.ts";
+import {
+  inlineRecipe,
+  JobOptionsError,
+  maxInlineDimension,
+  maxInlinePixels,
+  overrideRecipe,
+} from "./http-job-recipe.ts";
+import type { JobRecipeSelection } from "./http-job-recipe.ts";
 import { pipelineRecipes } from "./pipeline-recipes.ts";
 import { openSharpImage } from "./sharp-image.ts";
 import { createGraphPipelineRenderer, createPipelineRenderer } from "./sharp-pipeline.ts";
@@ -150,6 +158,23 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
     const store = pipelineRecipes(settings.stateDirectory, modelCache);
     const configured = new Map<string, ActiveWatchRecipe>();
     const validatedImages = new Set<string>();
+    const resources = new Map<string, string>();
+
+    for (const { id, path } of candidate.resources) {
+      if (signal.aborted) break;
+      const key = await store.captureImage(path);
+      const storedPath = await store.imagePath(key);
+      const image = await openSharpImage(storedPath);
+      const { width, height } = await image.metadata();
+
+      if (width * height > maxInlinePixels || Math.max(width, height) > maxInlineDimension) {
+        throw new Error(`Managed resource "${id}" exceeds the inline image limits.`);
+      }
+
+      await image.stats();
+      validatedImages.add(storedPath);
+      resources.set(id, key);
+    }
 
     for (const { id, steps } of candidate.pipelines) {
       if (signal.aborted) break;
@@ -188,19 +213,12 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
 
       configured.set(id, {
         key,
-        outputNames: recipe.steps.flatMap((step) => {
-          if (step.type !== "export") return [];
-          const names = step.variants.map(variantOutputName);
-
-          if (step.manifest) names.push(exportManifestName);
-
-          return names;
-        }),
+        outputNames: recipeOutputNames(recipe.steps),
         render: renderer(recipe, maskCache),
       });
     }
 
-    return { configured, maskCache };
+    return { configured, maskCache, resources, engine: pipelineEngine };
   }
 
   try {
@@ -209,6 +227,30 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
     if (signal.aborted) return;
 
     const restart = restartSettings(initial);
+
+    async function select(selection: JobRecipeSelection) {
+      const current = active;
+
+      if ("inline" in selection) {
+        const steps = inlineRecipe(selection.inline.steps, current.resources);
+        const key = await recipes.saveDefinition({ engine: current.engine, steps });
+
+        return { key, outputNames: recipeOutputNames(steps) };
+      }
+
+      const preset = current.configured.get(selection.preset);
+
+      if (!preset) throw new JobOptionsError(422, "unknown_preset", "Preset was not found.");
+
+      if (!selection.overrides) return preset;
+
+      const original = await recipes.definition(preset.key);
+      const steps = overrideRecipe(original.steps, selection.overrides);
+      const key = await recipes.saveDefinition({ ...original, steps });
+
+      return { key, outputNames: recipeOutputNames(steps) };
+    }
+
     reload = reloadWatchConfig(
       path,
       initialRevision,
@@ -234,6 +276,7 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
         id,
         directories,
         stabilityMs: settings.stabilityMs,
+        select,
         active() {
           const recipe = active.configured.get(id);
 

@@ -16,6 +16,7 @@ import {
   pixelBlockSizeRange,
 } from "../domain/image.ts";
 import { variantMetadataPolicies, variantOutputName } from "../domain/image-pipeline.ts";
+import type { PipelineStep } from "../domain/image-pipeline.ts";
 import { defaultPaletteColors, maxPaletteColors, paletteFormats } from "../domain/color-palette.ts";
 import { colorCorrectionRange } from "../domain/color-correction.ts";
 import { dropShadowDefaults } from "../domain/drop-shadow.ts";
@@ -38,6 +39,7 @@ const positive = v.pipe(v.number(), v.safeInteger(), v.minValue(1));
 const dimension = v.pipe(positive, v.maxValue(maxImageDimension));
 const quality = v.pipe(positive, v.maxValue(maxImageQuality));
 const proportion = v.pipe(v.number(), v.finite(), v.minValue(0), v.maxValue(1));
+
 const colorMultiplier = v.optional(
   v.pipe(
     v.number(),
@@ -338,6 +340,7 @@ const settings = v.strictObject({
 const schema = v.strictObject({
   version: v.literal(1),
   settings: v.optional(settings, {}),
+  resources: v.optional(v.record(nameSchema, pathSchema), {}),
   pipelines: v.pipe(
     v.record(
       nameSchema,
@@ -410,6 +413,66 @@ function includesPath(parent: string, child: string): boolean {
   );
 }
 
+/** Enforces step ordering and cross-option constraints for normalized recipes. */
+export function validateRecipeSteps(steps: readonly PipelineStep[], prefix: string): void {
+  for (const [index, current] of steps.entries()) {
+    const field = `${prefix}.steps[${index}]`;
+    const last = index === steps.length - 1;
+
+    if (last !== (current.type === "export")) {
+      throw new Error(`${field}.type: exactly one export step is required at the end.`);
+    }
+
+    if (current.type === "normalize" && index !== 0) {
+      throw new Error(`${field}.type: normalize can only be the first step.`);
+    }
+
+    if (
+      current.type === "resize" &&
+      current.fit !== "inside" &&
+      current.width * current.height > maxImagePixels
+    ) {
+      throw new Error(`${field}.width: the resize canvas must not exceed 64 million pixels.`);
+    }
+
+    if (current.type === "export") {
+      if (current.preview && !current.manifest) {
+        throw new Error(`${field}.preview: preview requires manifest: true.`);
+      }
+
+      if (current.palette && !current.manifest) {
+        throw new Error(`${field}.palette: palette requires manifest: true.`);
+      }
+
+      const names = new Set<string>();
+
+      for (const [variantIndex, variant] of current.variants.entries()) {
+        const variantField = `${field}.variants[${variantIndex}]`;
+
+        if (variant.widths && variant.resize) {
+          throw new Error(`${variantField}.widths: widths and resize are mutually exclusive.`);
+        }
+
+        if (
+          variant.format === "webp" &&
+          variant.budget &&
+          variant.budget.minQuality > variant.quality
+        ) {
+          throw new Error(`${variantField}.budget.minQuality: must not exceed quality.`);
+        }
+
+        const fileName = variantOutputName(variant).toLowerCase();
+
+        if (names.has(fileName))
+          throw new Error(
+            `${field}.variants[${variantIndex}].name: duplicate output filename "${fileName}".`,
+          );
+        names.add(fileName);
+      }
+    }
+  }
+}
+
 /**
  * Parses YAML, applies defaults and validates step order, output names and directory overlaps.
  *
@@ -449,62 +512,7 @@ export async function loadWatchConfig(file: string) {
       const prefix = `pipelines.${id}`;
       const steps = pipeline.steps;
 
-      for (const [index, current] of steps.entries()) {
-        const field = `${prefix}.steps[${index}]`;
-        const last = index === steps.length - 1;
-
-        if (last !== (current.type === "export")) {
-          throw new Error(`${field}.type: exactly one export step is required at the end.`);
-        }
-
-        if (current.type === "normalize" && index !== 0) {
-          throw new Error(`${field}.type: normalize can only be the first step.`);
-        }
-
-        if (
-          current.type === "resize" &&
-          current.fit !== "inside" &&
-          current.width * current.height > maxImagePixels
-        ) {
-          throw new Error(`${field}.width: the resize canvas must not exceed 64 million pixels.`);
-        }
-
-        if (current.type === "export") {
-          if (current.preview && !current.manifest) {
-            throw new Error(`${field}.preview: preview requires manifest: true.`);
-          }
-
-          if (current.palette && !current.manifest) {
-            throw new Error(`${field}.palette: palette requires manifest: true.`);
-          }
-
-          const names = new Set<string>();
-
-          for (const [variantIndex, variant] of current.variants.entries()) {
-            const variantField = `${field}.variants[${variantIndex}]`;
-
-            if (variant.widths && variant.resize) {
-              throw new Error(`${variantField}.widths: widths and resize are mutually exclusive.`);
-            }
-
-            if (
-              variant.format === "webp" &&
-              variant.budget &&
-              variant.budget.minQuality > variant.quality
-            ) {
-              throw new Error(`${variantField}.budget.minQuality: must not exceed quality.`);
-            }
-
-            const fileName = variantOutputName(variant).toLowerCase();
-
-            if (names.has(fileName))
-              throw new Error(
-                `${field}.variants[${variantIndex}].name: duplicate output filename "${fileName}".`,
-              );
-            names.add(fileName);
-          }
-        }
-      }
+      validateRecipeSteps(steps, prefix);
 
       const directoryFields = {
         watch: pipeline.watch,
@@ -565,6 +573,10 @@ export async function loadWatchConfig(file: string) {
         stateDirectory,
         modelCache: resolve(base, result.output.settings.modelCache),
       },
+      resources: Object.entries(result.output.resources).map(([id, path]) => ({
+        id,
+        path: resolve(base, path),
+      })),
       pipelines,
     };
   } catch (error) {

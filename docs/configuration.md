@@ -124,6 +124,94 @@ La valeur est `null` au premier envoi si le pipeline n’a aucun historique
 de réussite. Elle couvre le rendu et la publication du lot. L’attente
 en file, les nouvelles tentatives et l’archivage ont leurs propres délais.
 
+### Choisir la recette avec un envoi multipart
+
+La même route accepte `multipart/form-data` avec deux champs. `image`
+contient le fichier JPEG, PNG ou WebP. `options` contient l’un des objets
+JSON ci-dessous, sous forme de texte ou de fichier `application/json`.
+Le pipeline indiqué dans l’URL fixe les répertoires du job. Le preset
+peut désigner n’importe quel pipeline configuré dans la même instance.
+
+**Preset seul** pour utiliser sa recette actuelle.
+
+```json
+{ "preset": "photos" }
+```
+
+**Preset avec surcharges** pour modifier ses encodeurs. Chaque entrée
+désigne une variante par son `name` et son `format`. Fournis `quality`
+de 1 à 100 pour WebP, JPEG ou AVIF, ou `compressionLevel` de 0 à 9 pour
+PNG. Une variante se surcharge une seule fois et ses autres réglages
+sont hérités. Si une variante WebP a un budget, sa qualité doit rester
+au moins égale à `minQuality`.
+
+```json
+{
+  "preset": "photos",
+  "overrides": {
+    "variants": [{ "name": "preview", "format": "jpeg", "quality": 70 }]
+  }
+}
+```
+
+**Recette inline** pour fournir les étapes complètes du job. L’objet
+`inline` contient `version: 1` et `steps`. Les champs `preset` et
+`overrides` sont réservés aux deux modes précédents.
+
+```json
+{
+  "inline": {
+    "version": 1,
+    "steps": [
+      { "type": "resize", "width": 1200, "height": 1200 },
+      { "type": "watermark", "image": "logo" },
+      { "type": "export", "variants": [{ "format": "webp", "name": "card" }] }
+    ]
+  }
+}
+```
+
+Déclare `logo` dans le YAML du service, au même niveau que `pipelines`.
+Les chemins sont relatifs au YAML. Une recette inline référence ces
+identifiants pour le filigrane et le fond image. Le service capture les
+fichiers au démarrage et lors du rechargement du YAML. Un job conserve
+la version capturée lors de son admission.
+
+```yaml
+resources:
+  logo: ./assets/logo.png
+```
+
+Enregistre l’un des objets JSON dans `options.json`, puis envoie l’image.
+
+```sh
+curl -i http://127.0.0.1:8080/pipelines/photos/jobs \
+  -F 'image=@photo.jpg;type=image/jpeg' \
+  -F 'options=@options.json;type=application/json'
+```
+
+Le reçu `202`, le suivi et les téléchargements sont communs aux deux
+types d’envoi. La recette sélectionnée ou dérivée est persistée avant
+l’admission. L’estimation reste basée sur l’historique du pipeline
+d’accueil. Les erreurs du multipart retournent un champ `error` et,
+pour les refus de validation, un code tel que `invalid_recipe` ou
+`unknown_preset`.
+
+| Limite                            | Valeur                                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Image encodée                     | `settings.http.maxUploadBytes`, comme pour le POST binaire                                           |
+| Options et enveloppe              | 16 Kio de JSON, profondeur maximale de 12, et 4 Kio pour l’enveloppe multipart                       |
+| Recette inline ou avec surcharges | 12 étapes et 16 fichiers de sortie, manifeste et fichiers responsive compris                         |
+| Entrée et ressources inline       | 16 777 216 pixels. Les ressources et les dimensions demandées sont limitées à 4 096 pixels par côté. |
+| Réception et admission HTTP       | 30 s. Ce délai porte sur l’admission, le rendu se déroule ensuite dans la file.                      |
+
+Les étapes inline autorisées sont `normalize`, `trim`, `resize`,
+`color-correction`, `copyright`, `watermark`, `compose-background`
+et `export`. Les effets par variante et les budgets WebP restent
+configurables dans les presets administrés. Le service valide un envoi à
+la fois et peut garder un multipart en attente. Une requête au-delà de
+cette capacité reçoit `503` avec `Retry-After: 1`.
+
 ### Suivre le job et récupérer ses sorties
 
 ```sh
@@ -145,8 +233,8 @@ curl -f -o image.webp \
   répertoire de sortie configuré.
 - L’envoi renvoie `400` pour un corps vide, `413` si la taille est dépassée,
   `415` si le type ou l’encodage HTTP est refusé et `422` si l’image est
-  invalide ou ne correspond pas au type déclaré. L’admission valide une
-  image à la fois. Un envoi concurrent reçoit `503` avec `Retry-After: 1`.
+  invalide ou ne correspond pas au type déclaré. Un POST binaire reçu
+  pendant une admission retourne `503` avec `Retry-After: 1`.
 
 ## Exemples pour Docker Compose
 

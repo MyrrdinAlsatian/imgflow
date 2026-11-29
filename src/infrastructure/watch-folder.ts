@@ -14,6 +14,7 @@ import type { WebpSettings } from "../domain/image.ts";
 import { defaultMaxRetries, defaultScanIntervalSeconds } from "../domain/job.ts";
 import type { JobRecord } from "../domain/job.ts";
 import { startJobHttp } from "./job-http.ts";
+import type { JobRecipeSelection } from "./http-job-recipe.ts";
 import type { HttpSettings } from "./job-http.ts";
 import {
   fileSignature,
@@ -121,6 +122,9 @@ type WatchPipeline = Readonly<{
     | Readonly<{
         id: string;
         active(): ActiveWatchRecipe;
+        select(
+          selection: JobRecipeSelection,
+        ): Promise<Pick<ActiveWatchRecipe, "key" | "outputNames">>;
         resolve(key: string): Promise<JobRenderer>;
       }>
   );
@@ -188,8 +192,10 @@ export async function runWatchFolders(
                 id,
                 scope: directories.input,
                 output: directories.output,
-                async submit(name: string, data: Buffer) {
-                  const { key, outputNames } = pipeline.active();
+                async select(selection?: JobRecipeSelection) {
+                  return selection ? pipeline.select(selection) : pipeline.active();
+                },
+                async submit(name: string, data: Buffer, key: string) {
                   const job = { id: randomUUID(), name, scope: directories.input };
 
                   await storage.storeUpload(job, data, key);
@@ -201,7 +207,7 @@ export async function runWatchFolders(
 
                   schedules.get(job.scope)?.(job.id);
 
-                  return { job: admitted, outputNames };
+                  return admitted;
                 },
               },
             ];
@@ -235,6 +241,7 @@ export async function runWatchFolders(
           try {
             const pipelineLogger =
               "id" in pipeline ? logger.child({ pipeline: pipeline.id }) : logger;
+            
             await watchPipeline(
               pipeline,
               storage,

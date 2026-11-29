@@ -193,7 +193,61 @@ export function pipelineRecipes(stateDirectory: string, modelCache: string) {
     return captured;
   }
 
+  /**
+   * Persists a recipe whose image and model references already belong to this store.
+   * Used to derive new snapshots without recapturing a preset's resources.
+   */
+  async function saveDefinition({
+    engine,
+    steps,
+    ben2,
+    ultraFace,
+  }: Omit<Recipe, "version" | "steps"> & { steps: readonly PipelineStep[] }): Promise<string> {
+    // The existing option schema accepts aspect ratios in their canonical string form.
+    const serialized = steps.map((step) =>
+      "aspectRatio" in step
+        ? { ...step, aspectRatio: `${step.aspectRatio.width}:${step.aspectRatio.height}` }
+        : step,
+    );
+
+    const content = JSON.stringify({ version: 1, engine, steps: serialized, ben2, ultraFace });
+    const key = hashText(content);
+    await publish(definitions, key, (directory) =>
+      writeFile(join(directory, "recipe.json"), content, { flag: "wx", flush: true }),
+    );
+
+    if (process.platform !== "win32") {
+      if (await exists(resources)) await flush(resources);
+      await flush(definitions);
+      await flush(root);
+      await flush(stateDirectory);
+    }
+
+    return key;
+  }
+
+  /** Verifies and reads a definition with its original resource fingerprints. */
+  async function definition(key: string): Promise<Recipe> {
+    const path = join(definitions, v.parse(id, key), "recipe.json");
+    const content = await readFile(path, "utf8");
+
+    if (hashText(content) !== key) throw new Error(`Pipeline recipe checksum mismatch: "${key}".`);
+    const value: unknown = JSON.parse(content);
+
+    return v.parse(recipeSchema, value);
+  }
+
+  /** Captures an operator-managed image and returns its immutable reference. */
+  const captureImage = (source: string) => capture([{ source, name: "image" }]);
+
+  /** Verifies and resolves an image reference already held in the resource store. */
+  const imagePath = async (key: string) => join(await verify(key, ["image"]), "image");
+
   return {
+    definition,
+    saveDefinition,
+    captureImage,
+    imagePath,
     /** Verifies the captured files and returns the layout expected by the model adapter. */
     modelDirectory: (key: string, model: keyof typeof modelFiles) => verify(key, modelFiles[model]),
     /** Saves the fully defaulted steps, engine and resources before any job can use them. */
@@ -201,7 +255,7 @@ export function pipelineRecipes(stateDirectory: string, modelCache: string) {
       const frozen = [];
 
       for (const step of steps) {
-        frozen.push(await imageReferences(step, (source) => capture([{ source, name: "image" }])));
+        frozen.push(await imageReferences(step, captureImage));
       }
 
       const ben2 = steps.some(({ type }) => type === "remove-background")
@@ -212,43 +266,12 @@ export function pipelineRecipes(stateDirectory: string, modelCache: string) {
         ? await captureModel("UltraFace")
         : undefined;
 
-      // The existing option schema accepts aspect ratios in their canonical string form.
-      const serialized = frozen.map((step) =>
-        "aspectRatio" in step
-          ? { ...step, aspectRatio: `${step.aspectRatio.width}:${step.aspectRatio.height}` }
-          : step,
-      );
-
-      const content = JSON.stringify({ version: 1, engine, steps: serialized, ben2, ultraFace });
-      const key = hashText(content);
-      await publish(definitions, key, (directory) =>
-        writeFile(join(directory, "recipe.json"), content, { flag: "wx", flush: true }),
-      );
-
-      if (process.platform !== "win32") {
-        if (await exists(resources)) await flush(resources);
-        await flush(definitions);
-        await flush(root);
-        await flush(stateDirectory);
-      }
-
-      return key;
+      return saveDefinition({ engine, steps: frozen, ben2, ultraFace });
     },
     /** Checks the fingerprint and schema before resolving paths in the local resource store. */
     async load(key: string) {
-      const path = join(definitions, v.parse(id, key), "recipe.json");
-      const content = await readFile(path, "utf8");
-
-      if (hashText(content) !== key)
-        throw new Error(`Pipeline recipe checksum mismatch: "${key}".`);
-      const value: unknown = JSON.parse(content);
-      const recipe = v.parse(recipeSchema, value);
-
-      const steps = await Promise.all(
-        recipe.steps.map((step) =>
-          imageReferences(step, async (image) => join(await verify(image, ["image"]), "image")),
-        ),
-      );
+      const recipe = await definition(key);
+      const steps = await Promise.all(recipe.steps.map((step) => imageReferences(step, imagePath)));
 
       return { ...recipe, steps };
     },
