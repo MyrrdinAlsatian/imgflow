@@ -16,16 +16,17 @@ function malformed(): never {
   throw new JobOptionsError(
     400,
     "invalid_multipart",
-    "Send exactly one image part and one options part.",
+    "Send a valid multipart request with the expected parts.",
   );
 }
 
-/** Reads a bounded multipart payload using Node's FormData parser. */
-export async function readJobMultipart(
+/** Counts parts and bounds headers before invoking Node's FormData parser. */
+export async function readMultipartForm(
   body: Buffer<ArrayBuffer>,
   contentType: string,
-  imageLimit: number,
-) {
+  maxParts: number,
+  maxEnvelopeBytes = maxMultipartEnvelopeBytes,
+): Promise<FormData> {
   const match = multipartType.exec(contentType);
   const boundary = match?.[1] ?? match?.[2];
 
@@ -59,19 +60,23 @@ export async function readJobMultipart(
     payloadBytes += next - headers - headerEnd.length;
     parts++;
 
-    if (parts > 2) malformed();
+    if (parts > maxParts) malformed();
     partStart = cursor + 2;
 
     if (last) {
       const tail = body.subarray(cursor + 2);
 
-      if (parts !== 2 || (tail.length !== 0 && !tail.equals(lineBreak))) malformed();
+      if (tail.length !== 0 && !tail.equals(lineBreak)) malformed();
       break;
     }
   }
 
-  if (body.length - payloadBytes > maxMultipartEnvelopeBytes) {
-    throw new JobOptionsError(413, "multipart_too_large", "The multipart envelope exceeds 4 KiB.");
+  if (body.length - payloadBytes > maxEnvelopeBytes) {
+    throw new JobOptionsError(
+      413,
+      "multipart_too_large",
+      "The multipart envelope exceeds its size limit.",
+    );
   }
 
   let form: FormData;
@@ -82,17 +87,11 @@ export async function readJobMultipart(
     malformed();
   }
 
-  const image = form.get("image");
-  const options = form.get("options");
+  return form;
+}
 
-  if (!(image instanceof File) || options === null || [...form.keys()].length !== 2) malformed();
-
-  if (image.size > imageLimit) {
-    throw new JobOptionsError(413, "image_too_large", "The image exceeds the upload size limit.");
-  }
-
-  if (!image.size) malformed();
-
+/** Reads a text or JSON file part within the options byte limit. */
+export async function readMultipartOptions(options: File | string): Promise<string> {
   if (options instanceof File && options.type !== "application/json") {
     throw new JobOptionsError(
       415,
@@ -101,11 +100,31 @@ export async function readJobMultipart(
     );
   }
 
-  if (options instanceof File && options.size > maxJobOptionsBytes) {
+  const size = options instanceof File ? options.size : Buffer.byteLength(options);
+  if (size > maxJobOptionsBytes) {
     throw new JobOptionsError(413, "options_too_large", "Recipe JSON exceeds 16 KiB.");
   }
 
-  const recipe = parseJobRecipe(options instanceof File ? await options.text() : options);
+  return options instanceof File ? options.text() : options;
+}
+
+/** Reads the image and options for a single job. */
+export async function readJobMultipart(
+  body: Buffer<ArrayBuffer>,
+  contentType: string,
+  imageLimit: number,
+) {
+  const form = await readMultipartForm(body, contentType, 2);
+  const image = form.get("image");
+  const options = form.get("options");
+
+  if (!(image instanceof File) || options === null || [...form.keys()].length !== 2) malformed();
+  if (image.size > imageLimit) {
+    throw new JobOptionsError(413, "image_too_large", "The image exceeds the upload size limit.");
+  }
+  if (!image.size) malformed();
+
+  const recipe = parseJobRecipe(await readMultipartOptions(options));
 
   return { image, recipe };
 }

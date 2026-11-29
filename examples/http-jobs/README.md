@@ -94,3 +94,22 @@ utilise Ctrl+C dans le premier terminal. Le journal permet de retrouver
 les jobs au prochain démarrage.
 
 [Contrat HTTP et limites des recettes](../../docs/configuration.md#choisir-la-recette-avec-un-envoi-multipart)
+
+## Envoyer une série d’images
+
+Avec le même service et les variables PowerShell du bloc précédent,
+lance l’[exemple catalogue](batch-align.json).
+
+```powershell
+$receipt = curl.exe @curlOptions "$base/batches" `
+    -F 'images=@./tests/fixtures/oriented.jpg;type=image/jpeg' `
+    -F 'images=@./tests/fixtures/transparent.png;type=image/png' `
+    -F 'options=@./examples/http-jobs/batch-align.json;type=application/json'
+if ($LASTEXITCODE -ne 0) { throw "L’envoi du lot a échoué. $receipt" }
+$batch = $receipt | ConvertFrom-Json
+curl.exe @curlOptions "$base$($batch.statusUrl)"
+```
+
+Le suivi renvoie les liens vers `0001.webp`, `0002.webp` et
+`manifest.json` après publication.
+[Contrat HTTP des séries](../../docs/configuration.md#traiter-une-série-par-http)

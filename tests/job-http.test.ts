@@ -645,6 +645,134 @@ test("accepts an image, exposes its published variants and retains the job after
   expect(receipt).toMatchObject({ estimatedProcessingMs: expect.any(Number) });
 });
 
+function batchForm(images: readonly File[], options: unknown) {
+  const form = new FormData();
+  for (const image of images) form.append("images", image);
+  form.append("options", JSON.stringify(options));
+  return form;
+}
+
+test("recovers a queued HTTP catalog and publishes its ordered manifest with partial failures", async () => {
+  const source = await readFile(new URL("./fixtures/oriented.jpg", import.meta.url));
+  const blank = await sharp({
+    create: { width: 10, height: 10, channels: 4, background: "transparent" },
+  })
+    .png()
+    .toBuffer();
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const original = sharpPipeline.createPipelineRenderer;
+  const renderer = vi
+    .spyOn(sharpPipeline, "createPipelineRenderer")
+    .mockImplementationOnce((...args) => {
+      const render = original(...args);
+      return async (...input) => {
+        entered.resolve();
+        await release.promise;
+        return render(...input);
+      };
+    });
+
+  try {
+    await start();
+    const blocking = await upload(new Uint8Array(source));
+    expect(blocking.status).toBe(202);
+    await blocking.text();
+    await entered.promise;
+
+    const form = batchForm(
+      [
+        new File([source], "first.jpg", { type: "image/jpeg" }),
+        new File([blank], "empty.png", { type: "image/png" }),
+        new File([source], "last.jpg", { type: "image/jpeg" }),
+      ],
+      { version: 1, mode: "align", canvas: { width: 100, height: 80 }, padding: { bottom: 8 } },
+    );
+    const accepted = await fetch(base + "/batches", { method: "POST", body: form });
+    expect(accepted.status).toBe(202);
+    const path = accepted.headers.get("location") ?? "";
+    expect(await accepted.json()).toMatchObject({
+      status: "pending",
+      imageCount: 3,
+      statusUrl: path,
+    });
+    const pending = await fetch(base + path + "/outputs/manifest.json");
+    expect(pending.status).toBe(409);
+    await pending.text();
+
+    shutdown.abort();
+    release.resolve();
+    await service;
+    await start();
+    await waitForStatus(path, {
+      status: "completed",
+      outputs: ["0001.webp", "0003.webp", "manifest.json"].map((name) => ({
+        name,
+        url: `${path}/outputs/${name}`,
+      })),
+    });
+    expect(await (await fetch(base + path)).json()).toMatchObject({
+      counts: { completed: 2, failed: 1 },
+    });
+    const manifest = await fetch(base + path + "/outputs/manifest.json");
+    expect(await manifest.json()).toMatchObject({
+      catalog: { alignment: "bottom" },
+      items: [
+        { source: "0001.jpg", status: "completed", file: "0001.webp" },
+        { source: "0002.png", status: "failed", error: "No foreground was detected." },
+        { source: "0003.jpg", status: "completed", file: "0003.webp" },
+      ],
+    });
+    const output = await fetch(base + path + "/outputs/0001.webp");
+    expect(output.headers.get("content-type")).toBe("image/webp");
+    const dimensions = await sharp(Buffer.from(await output.arrayBuffer())).metadata();
+    expect([dimensions.width, dimensions.height]).toEqual([100, 80]);
+    const privateFile = await fetch(base + path + "/outputs/status.json");
+    expect(privateFile.status).toBe(404);
+    await privateFile.text();
+  } finally {
+    release.resolve();
+    renderer.mockRestore();
+  }
+}, 15_000);
+
+test("normalizes an HTTP batch and rejects paths, unknown face models and oversized uploads", async () => {
+  await start();
+  const photo = new File(
+    [await readFile(new URL("./fixtures/oriented.jpg", import.meta.url))],
+    "photo.jpg",
+    { type: "image/jpeg" },
+  );
+  const options = { version: 1, mode: "normalize", canvas: { width: 40, height: 50 } };
+  const send = (images: readonly File[], value: unknown) =>
+    fetch(base + "/batches", { method: "POST", body: batchForm(images, value) });
+
+  for (const [images, value, status, code] of [
+    [[photo], { ...options, output: "../elsewhere" }, 422, "invalid_batch_options"],
+    [[photo], { ...options, alignment: "face" }, 422, "face_model_unavailable"],
+    [
+      [new File([Buffer.alloc(8193)], "large.jpg", { type: "image/jpeg" })],
+      options,
+      413,
+      "batch_too_large",
+    ],
+  ] as const) {
+    const rejected = await send(images, value);
+    expect(rejected.status).toBe(status);
+    expect(await rejected.json()).toMatchObject({ code });
+  }
+
+  expect(await readdir(join(root, "data", "state", "batches"))).toEqual([]);
+  const accepted = await send([photo], options);
+  expect(accepted.status).toBe(202);
+  const path = accepted.headers.get("location") ?? "";
+  await accepted.text();
+  await waitForStatus(path, { status: "completed" });
+  const file = await fetch(base + path + "/outputs/0001.webp");
+  const info = await sharp(Buffer.from(await file.arrayBuffer())).metadata();
+  expect([info.width, info.height]).toEqual([40, 50]);
+});
+
 test("rejects unsafe or oversized multipart options without retaining any original", async () => {
   await start({ responsiveBudget: 5000, maxUploadBytes: 8192 });
   const image = new Uint8Array(await readFile(new URL("./fixtures/oriented.jpg", import.meta.url)));

@@ -40,6 +40,7 @@ préférence qui ne contraint pas la suite du projet.
 - [ADR 0028 · Annulation explicite des jobs](0028-job-cancellation.md)
 - [ADR 0032 · Normalisation d’une série](0032-series-normalization.md)
 - [ADR 0033 · Alignement d’un catalogue](0033-catalog-alignment.md)
+- [ADR 0034 · Dépôt HTTP des séries](0034-http-batches.md)
 
 ## Format
 

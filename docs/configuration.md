@@ -179,6 +179,47 @@ La valeur est `null` au premier envoi si le pipeline n’a aucun historique
 de réussite. Elle couvre le rendu et la publication du lot. L’attente
 en file, les nouvelles tentatives et l’archivage ont leurs propres délais.
 
+### Traiter une série par HTTP
+
+`POST /batches` reçoit un multipart avec un champ `images` par fichier
+JPEG, PNG ou WebP, dans l’ordre de la série, et un champ `options` avec
+un objet JSON. Utilise `mode: "normalize"` pour ajuster chaque sujet au
+cadre ou `mode: "align"` pour appliquer l’échelle commune du catalogue.
+Les deux modes acceptent `version: 1`, `canvas`, `padding`,
+`background`, `detectionMode`, `alignment` et `quality`. Le cadre
+`canvas` est obligatoire. Les autres options reprennent les valeurs
+par défaut de la [commande locale](#normaliser-une-série).
+
+```sh
+curl -i http://127.0.0.1:8080/batches \
+  -F 'images=@./tests/fixtures/oriented.jpg;type=image/jpeg' \
+  -F 'images=@./tests/fixtures/transparent.png;type=image/png' \
+  -F 'options=@./examples/http-jobs/batch-align.json;type=application/json'
+```
+
+Le reçu `202 Accepted` indique `batchId`, `imageCount`, `statusUrl`
+et les sorties prévues. `estimatedProcessingMs` vaut `null`.
+`GET /batches/{batchId}` indique l’état et, une fois le lot publié,
+les compteurs `counts.completed`, `counts.failed` et les sorties
+réelles. `GET /batches/{batchId}/outputs/{name}` télécharge un WebP
+ou `manifest.json`. Les noms reprennent le rang de l’image dans le
+multipart. Un lot avec une réussite est `completed`, même s’il
+contient des échecs individuels. Si toutes les images échouent pendant
+le rendu, le lot est `failed` et son manifeste reste téléchargeable.
+
+L’API accepte de 1 à 16 images, avec une limite totale de fichiers de
+`settings.http.maxUploadBytes`. Chaque image est limitée à
+16 777 216 pixels et le cadre à 4 096 px par côté. Une image illisible
+au contrôle initial empêche l’admission du lot. Pour `alignment: "face"`,
+le service doit avoir une recette active qui utilise UltraFace. Le modèle
+capturé à l’admission sert également en cas de reprise.
+
+Les séries partagent la concurrence des jobs photo. Elles utilisent
+la même authentification et leurs routes restent disponibles au
+redémarrage. Les fichiers admis et les sorties sont conservés dans
+`settings.stateDirectory/batches/`. Sauvegarde ce dossier avec l’état
+du service pour conserver la reprise et les téléchargements.
+
 ### Découvrir les étapes et la configuration disponibles
 
 `GET /capabilities` renvoie le catalogue des étapes et des options de
@@ -203,6 +244,7 @@ curl http://127.0.0.1:8080/capabilities
 - `modes`, `inputMediaTypes` et `limits` indiquent les modes multipart,
   les types de fichiers acceptés et les limites d’admission. `presetsUrl`
   pointe vers le catalogue des presets actuellement disponibles.
+- `batchUpload` indique la route, les modes et les limites d’un lot HTTP.
 
 ### Déclarer des presets dans le YAML
 

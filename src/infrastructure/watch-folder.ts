@@ -14,6 +14,8 @@ import type { WebpSettings } from "../domain/image.ts";
 import { defaultMaxRetries, defaultScanIntervalSeconds } from "../domain/job.ts";
 import type { JobRecord } from "../domain/job.ts";
 import { startJobHttp } from "./job-http.ts";
+import { openBatchJobs } from "./batch-jobs.ts";
+import type { BatchFaceModels } from "./batch-jobs.ts";
 import type { JobRecipeSelection } from "./http-job-recipe.ts";
 import type { HttpRecipeCatalog, HttpSettings } from "./job-http.ts";
 import {
@@ -145,6 +147,7 @@ type Reliability = Readonly<{
  * @param shutdown - Signal to stop claiming deposits and let in-flight jobs finish.
  * @param reliability - Journal location, retry budget and periodic scan interval.
  * @param readCatalog - Provides the active public configuration for the optional HTTP listener.
+ * @param batchFaceModels - Resolves versioned face models for HTTP batches.
  * @returns Resolves after all watchers have closed and job handling has settled.
  * @throws If storage setup fails or a watcher fails. A watcher failure stops the other watchers too.
  */
@@ -159,6 +162,7 @@ export async function runWatchFolders(
     imageResourceIds: [],
     presets: [],
   }),
+  batchFaceModels?: BatchFaceModels,
 ): Promise<void> {
   if (shutdown.aborted) return;
 
@@ -184,52 +188,58 @@ export async function runWatchFolders(
     const signal = AbortSignal.any([shutdown, failure.signal]);
     const queue = new PQueue({ concurrency });
     const schedules = new Map<string, (id: string) => void>();
-
-    const http = reliability.http
-      ? await startJobHttp(
-          reliability.http,
-          prepared.flatMap(({ pipeline, storage }) => {
-            if (!("active" in pipeline)) return [];
-
-            const { id, directories } = pipeline;
-
-            return [
-              {
-                id,
-                scope: directories.input,
-                output: directories.output,
-                active: pipeline.active,
-                select: pipeline.select,
-                async submit(name: string, data: Buffer, key: string) {
-                  const job = { id: randomUUID(), name, scope: directories.input };
-
-                  await storage.storeUpload(job, data, key);
-
-                  // The periodic scan can adopt the original as soon as its directory is visible.
-                  const admitted =
-                    journal.find(job.id) ??
-                    journal.add(job, JSON.stringify(directories), null, key);
-
-                  schedules.get(job.scope)?.(job.id);
-
-                  return admitted;
-                },
-              },
-            ];
-          }),
-          readCatalog,
-          journal.find,
-          estimateProcessingMs,
-          logger,
-          signal,
-        )
+    const batches = reliability.http
+      ? await openBatchJobs(reliability.stateDirectory, queue, logger, signal, batchFaceModels)
       : undefined;
+
+    const http =
+      reliability.http && batches
+        ? await startJobHttp(
+            reliability.http,
+            prepared.flatMap(({ pipeline, storage }) => {
+              if (!("active" in pipeline)) return [];
+
+              const { id, directories } = pipeline;
+
+              return [
+                {
+                  id,
+                  scope: directories.input,
+                  output: directories.output,
+                  active: pipeline.active,
+                  select: pipeline.select,
+                  async submit(name: string, data: Buffer, key: string) {
+                    const job = { id: randomUUID(), name, scope: directories.input };
+
+                    await storage.storeUpload(job, data, key);
+
+                    // The periodic scan can adopt the original as soon as its directory is visible.
+                    const admitted =
+                      journal.find(job.id) ??
+                      journal.add(job, JSON.stringify(directories), null, key);
+
+                    schedules.get(job.scope)?.(job.id);
+
+                    return admitted;
+                  },
+                },
+              ];
+            }),
+            readCatalog,
+            journal.find,
+            estimateProcessingMs,
+            batches,
+            logger,
+            signal,
+          )
+        : undefined;
 
     const healthFile = process.env.PIXELFLOW_HEALTH_FILE;
 
     let health: WatchHealth | undefined;
 
     try {
+      await batches?.recover();
       if (healthFile) {
         health = startWatchHealth({
           path: healthFile,
@@ -265,8 +275,15 @@ export async function runWatchFolders(
           }
         }),
       );
+    } catch (error) {
+      failure.abort(error);
+      throw error;
     } finally {
-      await Promise.all([health?.close(), http?.close()]);
+      try {
+        await Promise.all([health?.close(), http?.close()]);
+      } finally {
+        await batches?.close();
+      }
     }
 
     if (failure.signal.aborted) throw failure.signal.reason;

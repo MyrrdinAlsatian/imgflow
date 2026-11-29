@@ -10,9 +10,27 @@ import type { Logger } from "pino";
 import { exportManifestName } from "../domain/image-pipeline.ts";
 import type { JobRecord } from "../domain/job.ts";
 import type { JobStatus } from "../domain/job.ts";
-import { httpRecipeCapabilities, JobOptionsError, maxInlinePixels } from "./http-job-recipe.ts";
+import {
+  isBatchOutput,
+  maxBatchEnvelopeBytes,
+  maxBatchImages,
+  parseBatchOptions,
+} from "./batch-jobs.ts";
+import type { openBatchJobs } from "./batch-jobs.ts";
+import {
+  httpRecipeCapabilities,
+  JobOptionsError,
+  maxInlinePixels,
+  maxJobOptionsBytes,
+} from "./http-job-recipe.ts";
 import type { JobRecipeSelection } from "./http-job-recipe.ts";
-import { maxMultipartEnvelopeBytes, multipartOverhead, readJobMultipart } from "./job-multipart.ts";
+import {
+  maxMultipartEnvelopeBytes,
+  multipartOverhead,
+  readJobMultipart,
+  readMultipartForm,
+  readMultipartOptions,
+} from "./job-multipart.ts";
 import { validateImageUpload } from "./sharp-image.ts";
 import { readFileStamp } from "./watch-files.ts";
 
@@ -45,6 +63,17 @@ export type PresetSummary = Readonly<{ id: string; outputs: readonly string[] }>
 
 type PresetsResponse = Readonly<{ presets: readonly PresetSummary[] }>;
 
+type BatchResponse = Readonly<{
+  batchId: string;
+  status: "pending" | "running" | "completed" | "failed";
+  statusUrl?: string;
+  imageCount?: number;
+  estimatedProcessingMs?: null;
+  counts?: Readonly<{ completed: number; failed: number }> | undefined;
+  error?: string | undefined;
+  outputs: readonly { name: string; url: string }[];
+}>;
+
 /** Active configuration fields that are safe for authenticated clients to discover. */
 export type HttpRecipeCatalog = Readonly<{
   engine: "linear" | "graph";
@@ -58,6 +87,14 @@ type CapabilitiesResponse = typeof httpRecipeCapabilities &
     imageResourceIds: readonly string[];
     inputMediaTypes: readonly string[];
     presetsUrl: string;
+    batchUpload: Readonly<{
+      url: string;
+      maxImages: number;
+      maxBytes: number;
+      maxImagePixels: number;
+      maxCanvasDimension: number;
+      modes: readonly string[];
+    }>;
     limits: typeof httpRecipeCapabilities.limits &
       Readonly<{
         maxUploadBytes: number;
@@ -86,6 +123,8 @@ const variantName =
 
 const uploadRoute = /^\/pipelines\/([a-z0-9][a-z0-9_-]{0,63})\/jobs$/i;
 const jobRoute = /^\/jobs\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/outputs\/([^/]+))?$/;
+const batchRoute =
+  /^\/batches\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/outputs\/([^/]+))?$/;
 const uploadTimeoutMs = 30_000;
 
 const multipartErrorCodes = new Map([
@@ -114,7 +153,12 @@ class HttpError extends Error {
 function json(
   response: ServerResponse,
   status: number,
-  value: JobResponse | PresetsResponse | CapabilitiesResponse | { error: string; code?: string },
+  value:
+    | JobResponse
+    | BatchResponse
+    | PresetsResponse
+    | CapabilitiesResponse
+    | { error: string; code?: string },
 ): void {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -125,6 +169,18 @@ function json(
 
 function links(jobId: string, names: readonly string[]) {
   return names.map((name) => ({ name, url: `/jobs/${jobId}/outputs/${name}` }));
+}
+
+async function sendOutput(response: ServerResponse, file: string) {
+  const stamp = await readFileStamp(file);
+  if (!stamp) throw new HttpError(404, "Output not found.");
+  response.writeHead(200, {
+    "Content-Type": outputTypes.get(extname(file)) ?? "application/octet-stream",
+    "Content-Length": String(stamp.size),
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  await pipeline(createReadStream(file), response);
 }
 
 function hash(value: string): Buffer {
@@ -178,6 +234,7 @@ export async function startJobHttp(
   readCatalog: () => HttpRecipeCatalog,
   findJob: (id: string) => JobRecord | undefined,
   estimateProcessingMs: (scope: string) => number | null,
+  batches: Awaited<ReturnType<typeof openBatchJobs>>,
   logger: Logger,
   shutdown: AbortSignal,
 ): Promise<{ close(): Promise<void> }> {
@@ -221,6 +278,14 @@ export async function startJobHttp(
         imageResourceIds: imageResourceIds.toSorted(),
         inputMediaTypes: Array.from(inputs.keys()),
         presetsUrl: "/presets",
+        batchUpload: {
+          url: "/batches",
+          maxImages: maxBatchImages,
+          maxBytes: settings.maxUploadBytes,
+          maxImagePixels: maxInlinePixels,
+          maxCanvasDimension: httpRecipeCapabilities.limits.maxInlineDimension,
+          modes: ["normalize", "align"],
+        },
         limits: {
           ...httpRecipeCapabilities.limits,
           maxUploadBytes: settings.maxUploadBytes,
@@ -229,6 +294,140 @@ export async function startJobHttp(
         },
       });
 
+      return;
+    }
+
+    if (request.method === "POST" && path === "/batches") {
+      const contentType = request.headers["content-type"] ?? "";
+      if (
+        contentType.split(";", 1)[0]?.trim().toLowerCase() !== "multipart/form-data" ||
+        (request.headers["content-encoding"] ?? "identity") !== "identity"
+      ) {
+        throw new HttpError(415, "Send an uncompressed multipart batch.");
+      }
+      if (admissions.pending + admissions.size >= 2) {
+        response.setHeader("Retry-After", "1");
+        throw new HttpError(503, "Another image upload is being validated.");
+      }
+
+      const deadline = performance.now() + uploadTimeoutMs;
+      const check = () => {
+        if (shutdown.aborted) throw new HttpError(503, "The service is stopping.");
+        if (performance.now() >= deadline) throw new HttpError(408, "Batch admission timed out.");
+      };
+
+      await admissions.add(async () => {
+        if (response.destroyed) return;
+        check();
+        const limit = settings.maxUploadBytes;
+        const body = await readUpload(request, limit + maxBatchEnvelopeBytes + maxJobOptionsBytes);
+        const form = await readMultipartForm(
+          body,
+          contentType,
+          maxBatchImages + 1,
+          maxBatchEnvelopeBytes,
+        );
+        const fields = form.getAll("images");
+        const [options] = form.getAll("options");
+        if (
+          !fields.length ||
+          options === undefined ||
+          [...form.keys()].length !== fields.length + 1
+        ) {
+          throw new JobOptionsError(
+            400,
+            "invalid_multipart",
+            "Send one options part and one to sixteen images parts.",
+          );
+        }
+        const config = parseBatchOptions(await readMultipartOptions(options));
+        const images = [];
+        let bytes = 0;
+
+        for (const field of fields) {
+          check();
+          if (!(field instanceof File) || !field.size) {
+            throw new JobOptionsError(
+              400,
+              "invalid_multipart",
+              "Each images part must contain a file.",
+            );
+          }
+          const input = inputs.get(field.type);
+          if (!input) throw new JobOptionsError(415, "image_media_type", "Use JPEG, PNG or WebP.");
+          bytes += field.size;
+          if (bytes > limit)
+            throw new JobOptionsError(
+              413,
+              "batch_too_large",
+              "The images exceed the upload size limit.",
+            );
+          images.push({ file: field, ...input });
+        }
+        for (const [index, image] of images.entries()) {
+          check();
+          try {
+            await validateImageUpload(
+              Buffer.from(await image.file.arrayBuffer()),
+              image.format,
+              maxInlinePixels,
+            );
+          } catch {
+            throw new JobOptionsError(
+              422,
+              "invalid_image",
+              `Image ${index + 1} must decode as a supported single-frame image within the pixel limit.`,
+            );
+          }
+        }
+
+        if (response.destroyed) return;
+        check();
+        const id = await batches.submit(config, images);
+        const statusUrl = `/batches/${id}`;
+        const names = images.map((_, index) => `${String(index + 1).padStart(4, "0")}.webp`);
+        names.push("manifest.json");
+        response.setHeader("Location", statusUrl);
+        json(response, 202, {
+          batchId: id,
+          status: "pending",
+          statusUrl,
+          imageCount: images.length,
+          estimatedProcessingMs: null,
+          outputs: names.map((name) => ({ name, url: `${statusUrl}/outputs/${name}` })),
+        });
+      });
+      return;
+    }
+
+    const batch = batchRoute.exec(path);
+    if (request.method === "GET" && batch?.[1]) {
+      const id = batch[1];
+      const result = await batches.find(id);
+      if (!result) throw new HttpError(404, "Batch not found.");
+      const requested = batch[2];
+      if (!requested) {
+        json(response, 200, {
+          batchId: id,
+          status: result.status,
+          counts: "counts" in result ? result.counts : undefined,
+          error: "error" in result ? result.error : undefined,
+          outputs: result.outputs.map((name) => ({ name, url: `/batches/${id}/outputs/${name}` })),
+        });
+        return;
+      }
+      if (!isBatchOutput(requested)) throw new HttpError(404, "Output not found.");
+      if (result.status === "pending" || result.status === "running") {
+        throw new HttpError(409, "The batch outputs are not ready.");
+      }
+      if (
+        !("outputDirectory" in result) ||
+        !result.outputDirectory ||
+        !result.outputs.includes(requested)
+      ) {
+        throw new HttpError(404, "Output not found.");
+      }
+      await sendOutput(response, join(result.outputDirectory, requested));
       return;
     }
 
@@ -356,17 +555,7 @@ export async function startJobHttp(
       throw new HttpError(404, "Output not found.");
     }
 
-    const file = join(directory, requested);
-    const stamp = await readFileStamp(file);
-
-    if (!stamp) throw new HttpError(404, "Output not found.");
-    response.writeHead(200, {
-      "Content-Type": outputTypes.get(extname(requested)) ?? "application/octet-stream",
-      "Content-Length": String(stamp.size),
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
-    });
-    await pipeline(createReadStream(file), response);
+    await sendOutput(response, join(directory, requested));
   }
 
   async function respond(request: IncomingMessage, response: ServerResponse): Promise<void> {

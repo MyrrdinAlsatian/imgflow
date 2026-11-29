@@ -159,6 +159,7 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
     const configured = new Map<string, ActiveWatchRecipe>();
     const validatedImages = new Set<string>();
     const resources = new Map<string, string>();
+    let faceModelKey: string | undefined;
 
     for (const { id, path } of candidate.resources) {
       if (signal.aborted) break;
@@ -181,6 +182,7 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
 
       const key = await store.save(pipelineEngine, steps);
       const recipe = await store.load(key);
+      if (recipe.ultraFace) faceModelKey = recipe.ultraFace;
 
       for (const step of recipe.steps) {
         const path =
@@ -218,7 +220,7 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
       });
     }
 
-    return { configured, maskCache, resources, engine: pipelineEngine };
+    return { configured, maskCache, resources, engine: pipelineEngine, faceModelKey };
   }
 
   try {
@@ -300,6 +302,11 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
           outputs: recipe.outputNames,
         })),
       }),
+      {
+        active: () => active.faceModelKey,
+        detector: (key) => (image, threshold) =>
+          inference.add(async () => (await ultraFace.get(key)).detect(image, threshold)),
+      },
     );
   } finally {
     reloadStop.abort();

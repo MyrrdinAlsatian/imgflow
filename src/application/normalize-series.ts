@@ -15,6 +15,7 @@ export async function normalizeSeries(
   encode: SeriesEncoder,
   store: (file: string, data: Uint8Array) => Promise<void>,
   signal: AbortSignal,
+  reportError: (error: Error) => string = (error) => error.message,
 ): Promise<readonly SeriesItem[]> {
   const items: SeriesItem[] = [];
   const digits = Math.max(4, String(inputs.length).length);
@@ -30,7 +31,7 @@ export async function normalizeSeries(
       items.push({
         source,
         status: "failed",
-        error: error instanceof Error ? error.message : String(error),
+        error: reportError(error instanceof Error ? error : new Error(String(error))),
       });
       continue;
     }
