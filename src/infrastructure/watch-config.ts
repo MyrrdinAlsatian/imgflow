@@ -254,6 +254,14 @@ const step = v.variant("type", [
     saturation: colorMultiplier,
   }),
   v.strictObject({
+    type: v.literal("face-crop"),
+    aspectRatio: v.optional(aspectRatio, "4:5"),
+    padding: v.optional(proportion, 0.5),
+    threshold: v.optional(proportion, 0.7),
+    fallback: v.optional(v.picklist(["center", "keep"]), "center"),
+    background: v.optional(backgroundColor, "transparent"),
+  }),
+  v.strictObject({
     type: v.literal("trim"),
     padding: v.optional(proportion, 0),
   }),

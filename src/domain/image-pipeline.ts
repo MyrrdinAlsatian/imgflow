@@ -2,6 +2,7 @@ import type { AutoCropOptions } from "./auto-crop.ts";
 import type { ColorCorrection } from "./color-correction.ts";
 import type { PaletteOptions } from "./color-palette.ts";
 import type { DropShadowOptions } from "./drop-shadow.ts";
+import type { FaceCropOptions } from "./face-crop.ts";
 import type { ImageDimensions } from "./image.ts";
 
 /** Output-specific maximum dimensions. Resizing preserves aspect ratio and never enlarges. */
@@ -59,6 +60,7 @@ export type PipelineStep =
   | (Readonly<{ type: "drop-shadow" }> & DropShadowOptions)
   | Readonly<{ type: "compose-background"; background: CompositionBackground }>
   | (Readonly<{ type: "color-correction" }> & ColorCorrection)
+  | (Readonly<{ type: "face-crop" }> & FaceCropOptions)
   | Readonly<{ type: "copyright"; text: string }>
   | Readonly<{
       type: "watermark";

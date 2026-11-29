@@ -1,14 +1,15 @@
 import PQueue from "p-queue";
 import pino from "pino";
 import type { BackgroundRemover } from "../application/background-remover.ts";
+import type { FaceDetector } from "../application/face-detector.ts";
 import { exportManifestName, variantOutputName } from "../domain/image-pipeline.ts";
 import { createPipelineRenderer } from "./sharp-pipeline.ts";
 import { loadWatchConfig } from "./watch-config.ts";
 import { runWatchFolders } from "./watch-folder.ts";
 
 /**
- * Validates the YAML and starts every configured folder. Pipelines that remove backgrounds
- * share one local BEN2 session, with one inference at a time.
+ * Validates the YAML and starts every configured folder. Pipelines share the required local
+ * model sessions, with one inference at a time across BEN2 and UltraFace.
  *
  * @param file - YAML configuration file to load before starting any watchers.
  * @param shutdown - Signal to stop admissions and finish jobs already in progress.
@@ -28,12 +29,25 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
     ? await (await import("./ben2.ts")).openBen2(settings.modelCache)
     : undefined;
 
+  const needsFace = pipelines.some(({ steps }) => steps.some(({ type }) => type === "face-crop"));
+  let face: Awaited<ReturnType<typeof import("./ultraface.ts").openUltraFace>> | undefined;
+
   try {
+    face = needsFace
+      ? await (await import("./ultraface.ts")).openUltraFace(settings.modelCache)
+      : undefined;
+
     // Keep inference serial even if independent image jobs can run concurrently.
     const inference = new PQueue({ concurrency: 1 });
 
     const remove: BackgroundRemover | undefined = model
       ? (image) => inference.add(() => model.remove(image))
+      : undefined;
+
+    const detector = face?.detect;
+
+    const detect: FaceDetector | undefined = detector
+      ? (image, threshold) => inference.add(() => detector(image, threshold))
       : undefined;
 
     await runWatchFolders(
@@ -49,7 +63,7 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
           return names;
         }),
         stabilityMs: settings.stabilityMs,
-        render: createPipelineRenderer(steps, remove),
+        render: createPipelineRenderer(steps, remove, detect),
       })),
       settings.concurrency,
       pino({ level: settings.logLevel }),
@@ -57,6 +71,6 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
       settings,
     );
   } finally {
-    await model?.close();
+    await Promise.all([model?.close(), face?.close()]);
   }
 }

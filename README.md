@@ -191,6 +191,9 @@ Le détourage est activé par `--remove-background`. Le cache par défaut est `.
 
 Les mesures de temps et de mémoire se reproduisent avec `corepack pnpm bench:ben2 photo.jpg`. [Protocole et résultats](docs/benchmarks.md)
 
+Pour les recettes qui utilisent `face-crop`, prépare le cache UltraFace avec
+`corepack pnpm model:prepare:ultraface ./models`. [Configuration du cadrage](docs/configuration.md#cadrage-guidé-par-un-visage)
+
 ## Déployer avec Docker Compose
 
 Sur Linux, Compose construit l’image et démarre le service avec l’utilisateur `node`. Le YAML fourni détourne les dépôts de `data/input` avec BEN2, puis publie le WebP principal, une variante floue et pixelisée et des miniatures 256/512 px dans `data/output`. Préparer d’abord le cache BEN2 de 219 Mo. [Guide d’exploitation](docs/deployment.md)

@@ -14,12 +14,14 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "model:prepare": "node scripts/prepare-ben2.ts",
+    "model:prepare:ultraface": "node scripts/prepare-ultraface.ts",
     "bench:ben2": "node scripts/benchmark-ben2.ts",
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run build && pnpm run test && pnpm run start"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",
     "chokidar": "6.0.0",
+    "onnxruntime-node": "1.30.0",
     "p-queue": "10.0.0",
     "pino": "10.4.0",
     "sharp": "0.35.5",

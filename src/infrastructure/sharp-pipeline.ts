@@ -3,6 +3,7 @@ import { stat, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 import type { Sharp } from "sharp";
 import type { BackgroundRemover } from "../application/background-remover.ts";
+import type { FaceDetector } from "../application/face-detector.ts";
 import type { PaletteOptions } from "../domain/color-palette.ts";
 import {
   exportManifestName,
@@ -20,6 +21,7 @@ import { autoCrop } from "./sharp-auto-crop.ts";
 import { correctColor } from "./sharp-color-correction.ts";
 import { composeBackground } from "./sharp-compose-background.ts";
 import { applyDropShadow } from "./sharp-drop-shadow.ts";
+import { faceCrop } from "./sharp-face-crop.ts";
 import { analyzeExportImage } from "./sharp-export-analysis.ts";
 import { applyForeground, materialize, openSharpImage, readRgba } from "./sharp-image.ts";
 
@@ -347,18 +349,25 @@ function applyStep<Name extends keyof StepByType>(
  *
  * @param steps - Validated sequence ending with one export step.
  * @param remover - Foreground estimator used by a background removal step.
+ * @param detect - Face detector used by a face crop step.
  * @returns A renderer that reports every staged file and the encoded dimensions of images.
  * Source, transformation and encoder failures reject the render. Step errors include the step position.
  */
 export function createPipelineRenderer(
   steps: readonly PipelineStep[],
   remover?: BackgroundRemover,
+  detect?: FaceDetector,
 ): JobRenderer {
   const registry: StepRegistry = {
     watermark,
     "drop-shadow": applyDropShadow,
     "compose-background": (image, { background }) => composeBackground(image, background),
     "color-correction": correctColor,
+    "face-crop": (image, step) => {
+      if (!detect) throw new Error("The UltraFace session is not available.");
+
+      return faceCrop(image, step, detect);
+    },
     normalize: (image) => materialize(image.autoOrient()),
     "remove-background": (image) => {
       if (!remover) throw new Error("The BEN2 session is not available.");
