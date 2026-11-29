@@ -21,6 +21,8 @@ export type JobJournal = Readonly<{
   startAttempt(job: JobRecord): JobRecord;
   /** Persists a node's start or finish in the current render attempt. */
   recordNode(job: JobRecord, event: PipelineNodeEvent): void;
+  /** Whether an operator has requested cancellation for this job. */
+  cancellationRequested(id: string): boolean;
   /** Records the outcome and the next job state together, including any retry deadline. */
   finishAttempt(
     job: JobRecord,
@@ -28,5 +30,6 @@ export type JobJournal = Readonly<{
     status: JobStatus,
     error?: string,
     retryAt?: number,
+    resultPath?: string,
   ): void;
 }>;

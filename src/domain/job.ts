@@ -41,7 +41,7 @@ export type JobRecord = JobIdentity &
   }>;
 
 /** Result of an individual render attempt. Publication can precede archival. */
-export type JobOutcome = "published" | "error" | "interrupted";
+export type JobOutcome = "published" | "error" | "interrupted" | "cancelled";
 
 const maxRetryDelayMs = 30_000;
 

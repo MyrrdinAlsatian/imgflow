@@ -1,6 +1,6 @@
 import type { ImageDimensions } from "../domain/image.ts";
 import { canRetry, retryDelayMs } from "../domain/job.ts";
-import type { JobOutcome, JobRecord } from "../domain/job.ts";
+import type { JobRecord } from "../domain/job.ts";
 import type { JobJournal } from "./job-journal.ts";
 import type { PipelineNodeObserver } from "./pipeline-node-event.ts";
 
@@ -39,7 +39,11 @@ export type WatchJobStorage = Readonly<{
   /** Removes the job's private staging directory before a render or retry. */
   discardStaging(job: ClaimedImage): Promise<void>;
   /** Publishes the complete staging directory in one operation and returns the final variant paths. */
-  publish(job: ClaimedImage, render: JobRenderer): Promise<readonly PublishedVariant[]>;
+  publish(
+    job: ClaimedImage,
+    render: JobRenderer,
+    beforePublish?: () => void,
+  ): Promise<readonly PublishedVariant[]>;
   /** Moves the original after publication and returns its archive path. */
   archive(job: ClaimedImage): Promise<string>;
   /** Retains the original and writes a diagnostic, then returns the retained original's path. */
@@ -84,7 +88,7 @@ export async function processWatchJob(
     return { status: "failed", failedPath, error: message } as const;
   }
 
-  async function attemptFailed(outcome: Exclude<JobOutcome, "published">, error: string) {
+  async function attemptFailed(outcome: "error" | "interrupted", error: string) {
     if (canRetry(jobRecord.attempts, maxRetries)) {
       const retryAt = Date.now() + retryDelayMs(jobRecord.attempts);
       journal.finishAttempt(jobRecord, outcome, "retry", error, retryAt);
@@ -95,6 +99,32 @@ export async function processWatchJob(
     journal.finishAttempt(jobRecord, outcome, "failing", error);
 
     return quarantine(error);
+  }
+
+  const cancelledByOperator = "The job was cancelled by an operator.";
+
+  const checkCancellation = () => {
+    if (journal.cancellationRequested(job.id)) throw new Error(cancelledByOperator);
+  };
+
+  async function cancel() {
+    await storage.discardStaging(job);
+    const archivePath = await storage.archive(job);
+
+    if (jobRecord.status === "running") {
+      journal.finishAttempt(
+        jobRecord,
+        "cancelled",
+        "cancelled",
+        cancelledByOperator,
+        undefined,
+        archivePath,
+      );
+    } else {
+      journal.set(jobRecord, "cancelled", cancelledByOperator, archivePath);
+    }
+
+    return { status: "cancelled", archivePath } as const;
   }
 
   let jobRecord = record;
@@ -109,6 +139,8 @@ export async function processWatchJob(
   if (record.status === "published") {
     throw new Error(`Published batch for job "${job.id}" is missing.`);
   }
+
+  if (journal.cancellationRequested(job.id)) return cancel();
 
   if (
     record.status === "failing" ||
@@ -128,8 +160,18 @@ export async function processWatchJob(
   let output: readonly PublishedVariant[];
 
   try {
-    output = await storage.publish(job, (original, staging) =>
-      render(original, staging, (event) => journal.recordNode(jobRecord, event)),
+    output = await storage.publish(
+      job,
+      (original, staging) => {
+        checkCancellation();
+
+        return render(original, staging, (event) => {
+          if (event.state === "running") checkCancellation();
+
+          journal.recordNode(jobRecord, event);
+        });
+      },
+      checkCancellation,
     );
   } catch (error) {
     const publishedAfterError = await storage.published(job);
@@ -139,6 +181,8 @@ export async function processWatchJob(
 
       return archive(publishedAfterError);
     }
+
+    if (journal.cancellationRequested(job.id)) return cancel();
 
     return attemptFailed("error", error instanceof Error ? error.message : String(error));
   }

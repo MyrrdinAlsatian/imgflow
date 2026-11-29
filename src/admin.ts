@@ -11,6 +11,7 @@ const usage = [
   `  pixelflow admin jobs [--status <status>] [--limit <n>] [--offset <n>] ${journal}`,
   `  pixelflow admin job <id> ${journal}`,
   `  pixelflow admin retry <id> ${journal}`,
+  `  pixelflow admin cancel <id> ${journal}`,
   "  pixelflow admin validate <pipelines.yaml>",
   `  pixelflow admin metrics ${journal}`,
 ].join("\n");
@@ -54,7 +55,13 @@ export async function runAdmin(args: readonly string[]): Promise<void> {
     return;
   }
 
-  if (action !== "jobs" && action !== "job" && action !== "retry" && action !== "metrics") {
+  if (
+    action !== "jobs" &&
+    action !== "job" &&
+    action !== "retry" &&
+    action !== "cancel" &&
+    action !== "metrics"
+  ) {
     throw new Error(`Unknown admin command "${action}".\n${usage}`);
   }
 
@@ -76,7 +83,7 @@ export async function runAdmin(args: readonly string[]): Promise<void> {
     throw new Error("Choose either --state-directory or --config with a path.");
   }
 
-  const needsId = action === "job" || action === "retry";
+  const needsId = action === "job" || action === "retry" || action === "cancel";
   const [id] = positionals;
 
   if (
@@ -88,7 +95,7 @@ export async function runAdmin(args: readonly string[]): Promise<void> {
   const parsed = config === undefined ? undefined : await loadWatchConfig(config);
   const stateDirectory = resolve(state ?? parsed?.settings.stateDirectory ?? "data/state");
 
-  const { inspectJob, listJobs, queueManualRetry, readJobMetrics } =
+  const { inspectJob, listJobs, queueJobCancellation, queueManualRetry, readJobMetrics } =
     await import("./infrastructure/journal-admin.ts");
 
   let result: unknown;
@@ -114,6 +121,8 @@ export async function runAdmin(args: readonly string[]): Promise<void> {
     result = await readJobMetrics(stateDirectory);
   } else if (id && action === "job") {
     result = await inspectJob(stateDirectory, id);
+  } else if (id && action === "cancel") {
+    result = await queueJobCancellation(stateDirectory, id);
   } else if (id) {
     const layouts =
       parsed &&

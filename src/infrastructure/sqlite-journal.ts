@@ -104,6 +104,16 @@ export function ensureRetryTable(db: DatabaseSync): void {
   `);
 }
 
+/** Creates the durable operator requests without modifying existing job rows. */
+export function ensureCancellationTable(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS job_cancellations (
+      job_id TEXT PRIMARY KEY REFERENCES jobs(id),
+      requested_at INTEGER NOT NULL
+    ) STRICT;
+  `);
+}
+
 /**
  * Acquires the SQLite write lock before invoking a synchronous operation.
  *
@@ -154,6 +164,7 @@ function createJournal(db: DatabaseSync): JobJournal {
     ) STRICT;
   `);
   ensureRetryTable(db);
+  ensureCancellationTable(db);
 
   const insert = db.prepare(`INSERT INTO jobs
     (id, scope, name, layout, signature, status, created_at, updated_at)
@@ -208,8 +219,11 @@ function createJournal(db: DatabaseSync): JobJournal {
     WHERE job_id = ? AND attempt = ? AND state = 'running'
   `);
 
+  const cancellation = db.prepare("SELECT 1 FROM job_cancellations WHERE job_id = ?");
+
   const end = db.prepare(
-    `UPDATE jobs SET status = ?, last_error = ?, retry_at = ?, updated_at = ? WHERE id = ?`,
+    `UPDATE jobs SET status = ?, last_error = ?, retry_at = ?,
+     result_path = COALESCE(?, result_path), updated_at = ? WHERE id = ?`,
   );
 
   // The strict table and the shared SELECT projection define the record shape.
@@ -287,12 +301,13 @@ function createJournal(db: DatabaseSync): JobJournal {
         );
       }
     },
-    finishAttempt(job, outcome, status, error, retryAt) {
+    cancellationRequested: (id) => !!cancellation.get(id),
+    finishAttempt(job, outcome, status, error, retryAt, resultPath) {
       writeJournal(db, () => {
         const now = Date.now();
         interruptNodes.run(now, job.id, job.attempts);
         endAttempt.run(outcome, error ?? null, now, job.id, job.attempts);
-        end.run(status, error ?? null, retryAt ?? null, now, job.id);
+        end.run(status, error ?? null, retryAt ?? null, resultPath ?? null, now, job.id);
       });
     },
   };

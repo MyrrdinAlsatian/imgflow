@@ -300,7 +300,7 @@ export async function openWatchStorage({
     async discardStaging(job) {
       await rm(stagingPath(job.id), { recursive: true, force: true });
     },
-    async publish(job, render) {
+    async publish(job, render, beforePublish) {
       const staging = stagingPath(job.id);
       await mkdir(staging);
       const destination = join(output, job.id);
@@ -314,6 +314,7 @@ export async function openWatchStorage({
 
         if (process.platform !== "win32") await syncPath(staging, "r");
 
+        beforePublish?.();
         await rename(staging, destination);
 
         if (process.platform !== "win32") await syncPath(output, "r");

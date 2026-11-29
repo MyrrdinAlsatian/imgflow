@@ -30,6 +30,25 @@ nom prévu de sa variante. Les nœuds sont présentés dans leur ordre d’exéc
 
 Un job linéaire ou un ancien journal peut renvoyer `nodeHistory: []`.
 
+## Annuler un job
+
+```sh
+node dist/main.js admin cancel "$JOB_ID" --config ./pixelflow.yaml
+node dist/main.js admin job "$JOB_ID" --config ./pixelflow.yaml
+```
+
+`cancel` enregistre une demande pour un job `pending`, `running` ou `retry`.
+Le reçu indique `requestedAt` et `queued`. Une répétition renvoie la demande
+existante avec `queued: false`. Dans `admin job`, `cancellationRequestedAt`
+indique quand la demande a été enregistrée. Le statut `cancelled` confirme
+que le traitement a été arrêté et que l’original est dans l’archive.
+
+En mode `graph`, le nœud en cours se termine avant l’arrêt. En mode
+`linear`, le rendu en cours se termine avant le contrôle de publication.
+Le service supprime le lot temporaire et archive l’original. Si le lot
+est déjà publié au moment du contrôle, le service termine son archivage
+et le job passe à `completed`. Une demande reste valable après redémarrage.
+
 ## Relancer un job en échec
 
 Renseigner `JOB_ID` avec l’identifiant obtenu dans `jobs` ou `job`, puis lancer la commande suivante.

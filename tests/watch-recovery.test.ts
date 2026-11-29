@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { JobRenderer } from "../src/application/process-watch-job.ts";
 import { createGraphPipelineRenderer } from "../src/infrastructure/sharp-pipeline.ts";
 import { openJobJournal } from "../src/infrastructure/sqlite-journal.ts";
+import { queueJobCancellation } from "../src/infrastructure/journal-admin.ts";
 import {
   fileSignature,
   readFileStamp,
@@ -177,6 +178,8 @@ test("reconciles graph publication and archive checkpoints without duplicating b
   }
 
   const rendered: string[] = [];
+
+  await queueJobCancellation(stateDirectory, published.id);
   await start(async (input, staging) => {
     rendered.push(basename(input));
 
@@ -258,6 +261,55 @@ test("recovers a killed render, clears its staging directory and counts the inte
   const [jobId] = await readdir(directories.output);
   expect(jobId).toBeDefined();
   expect(await readdir(join(directories.output, jobId ?? ""))).toEqual(["image.webp"]);
+});
+
+test("honors a persisted cancellation after an interrupted node without another attempt", async () => {
+  const id = randomUUID();
+  const name = "cancelled.jpg";
+  const staging = join(directories.output, `.pixelflow-${id}`);
+  const working = join(directories.processing, id);
+
+  await mkdir(staging);
+  await mkdir(working);
+  await copyFile(fixture, join(working, name));
+  await copyFile(fixture, join(staging, "incomplete.webp"));
+  const { journal, close } = await openJobJournal(stateDirectory);
+
+  try {
+    const record = journal.add(
+      { id, name, scope: directories.input },
+      JSON.stringify(directories),
+      null,
+    );
+
+    const attempt = journal.startAttempt(record);
+    journal.recordNode(attempt, {
+      nodeId: "variant-1",
+      position: 0,
+      stepIndex: 1,
+      operation: "encode",
+      state: "running",
+    });
+  } finally {
+    close();
+  }
+
+  await queueJobCancellation(stateDirectory, id);
+  const render = vi.fn<JobRenderer>();
+  await start(render);
+  await vi.waitFor(
+    () => {
+      expect(query("SELECT status FROM jobs")).toEqual([{ status: "cancelled" }]);
+    },
+    { timeout: 4000 },
+  );
+  expect(render).not.toHaveBeenCalled();
+  expect(query("SELECT number, outcome FROM job_attempts")).toEqual([
+    { number: 1, outcome: "cancelled" },
+  ]);
+  expect(query("SELECT state FROM job_nodes")).toEqual([{ state: "interrupted" }]);
+  expect(await readdir(directories.output)).toEqual([]);
+  expect(await readFile(join(directories.archive, id, name))).toEqual(await readFile(fixture));
 });
 
 test("reconciles a late Phase 4 job in processing through the periodic scan", async () => {

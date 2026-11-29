@@ -338,7 +338,9 @@ async function watchPipeline(
       return true;
     }
 
-    if (result.status === "failed") {
+    if (result.status === "cancelled") {
+      logger.info({ jobId: job.id, archivePath: result.archivePath }, "Image cancelled");
+    } else if (result.status === "failed") {
       logger.warn(
         { jobId: job.id, failedPath: result.failedPath, err: result.error },
         "Image failed",
@@ -366,7 +368,9 @@ async function watchPipeline(
 
       if (!record) return;
 
-      if (record.retryAt && record.retryAt > Date.now()) await pause(record.retryAt - Date.now());
+      if (record.retryAt && record.retryAt > Date.now() && !journal.cancellationRequested(id)) {
+        await pause(record.retryAt - Date.now());
+      }
 
       if (
         signal.aborted ||

@@ -21,6 +21,7 @@ import sharp from "sharp";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { convertWithSharp } from "../src/infrastructure/sharp-webp.ts";
 import { runConfiguredWatch } from "../src/infrastructure/configured-watch.ts";
+import { createGraphPipelineRenderer } from "../src/infrastructure/sharp-pipeline.ts";
 import { openJobJournal } from "../src/infrastructure/sqlite-journal.ts";
 import { watchDirectories } from "../src/infrastructure/watch-files.ts";
 import { runWatchFolders } from "../src/infrastructure/watch-folder.ts";
@@ -124,6 +125,7 @@ test("shows graph node timings in the order they ran", async () => {
 
   const details = await admin("job", id, "--config", config);
 
+  await expect(admin("cancel", id, "--config", config)).rejects.toThrow("cannot be cancelled");
   expect(details).toMatchObject({
     nodeHistory: [
       {
@@ -150,6 +152,70 @@ test("shows graph node timings in the order they ran", async () => {
       { attempt: 1, nodeId: "output", operation: "export", state: "succeeded" },
     ],
   });
+});
+
+test("cancels an active graph after its current node and archives the original", async () => {
+  await mkdir(directories.input, { recursive: true });
+  await copyFile(fixture, join(directories.input, "photo.jpg"));
+  const active = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+
+  const render = createGraphPipelineRenderer(
+    [
+      { type: "remove-background", model: "ben2" },
+      { type: "export", variants: [{ format: "webp", quality: 85, name: "image" }] },
+    ],
+    async ({ width, height }) => {
+      active.resolve();
+      await release.promise;
+
+      return new Uint8Array(width * height).fill(255);
+    },
+  );
+
+  service = runWatchFolders(
+    [{ directories, stabilityMs: 20, render }],
+    1,
+    pino({ level: "silent" }),
+    shutdown.signal,
+    { stateDirectory, maxRetries: 3, scanIntervalSeconds: 60 },
+  );
+
+  try {
+    await active.promise;
+    const [id] = await readdir(directories.processing);
+
+    if (!id) throw new Error("Missing active job.");
+
+    const request = await admin("cancel", id);
+    expect(request).toMatchObject({ id, queued: true, requestedAt: expect.any(Number) });
+    expect(await admin("cancel", id)).toMatchObject({ id, queued: false });
+    expect(await admin("job", id)).toMatchObject({
+      status: "running",
+      nodeHistory: [{ nodeId: "step-1", state: "running" }],
+    });
+
+    release.resolve();
+
+    await vi.waitFor(
+      async () => {
+        expect(await admin("job", id)).toMatchObject({
+          status: "cancelled",
+          resultPath: join(directories.archive, id, "photo.jpg"),
+          attemptHistory: [{ outcome: "cancelled" }],
+          nodeHistory: [{ nodeId: "step-1", state: "succeeded" }],
+        });
+      },
+      { timeout: 4000 },
+    );
+    expect(await readdir(directories.output)).toEqual([]);
+    expect(await readdir(directories.processing)).toEqual([]);
+    expect(await readFile(join(directories.archive, id, "photo.jpg"))).toEqual(
+      await readFile(fixture),
+    );
+  } finally {
+    release.resolve();
+  }
 });
 
 test("inspects a live failure, queues one concurrent retry and reports the resulting metrics", async () => {

@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { jobStatuses } from "../domain/job.ts";
-import { ensureRetryTable, openJournalDatabase, writeJournal } from "./sqlite-journal.ts";
+import {
+  ensureCancellationTable,
+  ensureRetryTable,
+  openJournalDatabase,
+  writeJournal,
+} from "./sqlite-journal.ts";
 import { readFileStamp } from "./watch-files.ts";
 
 const jobFields = `
@@ -37,6 +42,17 @@ function hasRetryTable(db: DatabaseSync): boolean {
   return !!db
     .prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'manual_retries'")
     .get();
+}
+
+function cancellationTime(db: DatabaseSync, id: string) {
+  const table = db
+    .prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'job_cancellations'")
+    .get();
+
+  return table
+    ? (db.prepare("SELECT requested_at FROM job_cancellations WHERE job_id = ?").get(id)
+        ?.requested_at ?? null)
+    : null;
 }
 
 function retryParent(hasRetries: boolean): string {
@@ -110,8 +126,42 @@ export function inspectJob(directory: string, id: string) {
           .all(id)
       : [];
 
-    return { ...job, retryJobId: retryJobId ?? null, attemptHistory, nodeHistory };
+    return {
+      ...job,
+      retryJobId: retryJobId ?? null,
+      attemptHistory,
+      nodeHistory,
+      cancellationRequestedAt: cancellationTime(db, id),
+    };
   });
+}
+
+/** Stores an idempotent cancellation request for a claimed job that has yet to publish. */
+export function queueJobCancellation(directory: string, id: string) {
+  return withJournal(directory, false, (db) =>
+    writeJournal(db, () => {
+      const job = db.prepare("SELECT status FROM jobs WHERE id = ?").get(id);
+
+      if (!job) throw new Error(`Job "${id}" was not found.`);
+
+      const previous = cancellationTime(db, id);
+
+      if (previous !== null) return { id, requestedAt: previous, queued: false };
+
+      if (job.status !== "pending" && job.status !== "running" && job.status !== "retry") {
+        throw new Error(`Job "${id}" cannot be cancelled in its current state.`);
+      }
+
+      ensureCancellationTable(db);
+      const requestedAt = Date.now();
+      db.prepare("INSERT INTO job_cancellations (job_id, requested_at) VALUES (?, ?)").run(
+        id,
+        requestedAt,
+      );
+
+      return { id, requestedAt, queued: true };
+    }),
+  );
 }
 
 function findRetry(db: DatabaseSync, sourceId: string): string | undefined {
@@ -211,6 +261,7 @@ export function readJobMetrics(directory: string) {
       published: 0,
       error: 0,
       interrupted: 0,
+      cancelled: 0,
     };
 
     for (const row of db
