@@ -454,7 +454,7 @@ export function createGraphPipelineRenderer(
   const nodes = compilePipelineGraph(steps);
   const registry = createStepRegistry(remover, detect);
 
-  return async (inputPath, staging) =>
+  return async (inputPath, staging, observeNode) =>
     executePipelineGraph(
       nodes,
       { image: await openSharpImage(inputPath), xmp: defaultProcessingXmp },
@@ -467,5 +467,6 @@ export function createGraphPipelineRenderer(
         encode: ({ image, xmp }, variant) => stageVariant(image, variant, staging, xmp),
         finish: (rendered, step) => finishExport(staging, rendered, step),
       },
+      observeNode,
     );
 }

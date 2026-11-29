@@ -14,6 +14,22 @@ node dist/main.js admin job "$JOB_ID" --config ./pixelflow.yaml
 
 Les commandes d’historique, de relance et de métriques utilisent `./data/state` par défaut. Passer `--config <fichier>` pour lire le répertoire d’état du service ou `--state-directory <dossier>` pour viser directement un journal. `jobs` liste 50 entrées par défaut, avec `--status` pour filtrer, `--limit` pour ajuster la taille de page et `--offset` pour avancer dans la liste. `job` affiche le dernier diagnostic, les chemins et chaque tentative. Les dates sont exprimées en millisecondes depuis l’époque Unix.
 
+### Inspecter les nœuds du graphe
+
+Pour un job exécuté avec `pipelineEngine: graph`, le JSON de `admin job`
+contient aussi `nodeHistory`. Chaque entrée indique la tentative, l’identifiant
+du nœud, la position de l’étape YAML, l’opération et, pour un encodeur, le
+nom prévu de sa variante. Les nœuds sont présentés dans leur ordre d’exécution.
+
+- `running` indique un nœud démarré. Sa date de fin et sa durée sont nulles.
+- `succeeded` et `failed` donnent une durée en millisecondes.
+  Un nœud en échec contient son diagnostic dans `error`.
+- `interrupted` indique un nœud laissé actif lors d’un arrêt brutal.
+  Lors de la reprise, la date de fin correspond au constat d’interruption
+  et la durée est nulle. La tentative suivante a ses propres entrées.
+
+Un job linéaire ou un ancien journal peut renvoyer `nodeHistory: []`.
+
 ## Relancer un job en échec
 
 Renseigner `JOB_ID` avec l’identifiant obtenu dans `jobs` ou `job`, puis lancer la commande suivante.

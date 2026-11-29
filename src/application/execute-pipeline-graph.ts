@@ -1,6 +1,8 @@
 import { sourceNodeId } from "../domain/pipeline-graph.ts";
 import type { ExportStep, FrameStep, PipelineNode } from "../domain/pipeline-graph.ts";
+import { variantOutputName } from "../domain/image-pipeline.ts";
 import type { ImageVariant } from "../domain/image-pipeline.ts";
+import type { PipelineNodeObserver } from "./pipeline-node-event.ts";
 import type { RenderedVariant } from "./process-watch-job.ts";
 
 /** Operations the sequential executor delegates to the image adapter. */
@@ -15,6 +17,7 @@ export async function executePipelineGraph<Frame extends object>(
   nodes: readonly PipelineNode[],
   source: Frame,
   operations: GraphOperations<Frame>,
+  observeNode?: PipelineNodeObserver,
 ): Promise<readonly RenderedVariant[]> {
   const consumers = new Map<string, number>();
   const frames = new Map([[sourceNodeId, source]]);
@@ -28,7 +31,24 @@ export async function executePipelineGraph<Frame extends object>(
   }
 
   try {
-    for (const node of nodes) {
+    for (const [position, node] of nodes.entries()) {
+      const type = node.type === "frame" ? node.step.type : "export";
+
+      const location = {
+        nodeId: node.id,
+        position,
+        stepIndex: node.stepIndex,
+        operation: node.type === "variant" ? "encode" : type,
+      };
+
+
+      const details =
+        node.type === "variant"
+          ? { ...location, variant: variantOutputName(node.variant) }
+          : location;
+
+      observeNode?.({ ...details, state: "running" });
+
       try {
         if (node.type === "output") {
           const rendered = node.inputs.flatMap(({ nodeId }) => {
@@ -39,7 +59,10 @@ export async function executePipelineGraph<Frame extends object>(
             return files;
           });
 
-          return await operations.finish(rendered, node.step);
+          const files = await operations.finish(rendered, node.step);
+          observeNode?.({ ...details, state: "succeeded" });
+
+          return files;
         }
 
         const id = node.input.nodeId;
@@ -57,13 +80,13 @@ export async function executePipelineGraph<Frame extends object>(
 
         if (remaining === 0) frames.delete(id);
         else consumers.set(id, remaining);
-      } catch (error) {
-        const type = node.type === "frame" ? node.step.type : "export";
 
-        throw new Error(
-          `Step ${node.stepIndex} (${type}) failed: ${error instanceof Error ? error.message : String(error)}`,
-          { cause: error },
-        );
+        observeNode?.({ ...details, state: "succeeded" });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        observeNode?.({ ...details, state: "failed", error: message });
+
+        throw new Error(`Step ${node.stepIndex} (${type}) failed: ${message}`, { cause: error });
       }
     }
   } finally {

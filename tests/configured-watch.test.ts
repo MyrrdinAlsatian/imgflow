@@ -7,6 +7,7 @@ import pino from "pino";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { runConfiguredWatch } from "../src/infrastructure/configured-watch.ts";
+import { inspectJob } from "../src/infrastructure/journal-admin.ts";
 import {
   createGraphPipelineRenderer,
   createPipelineRenderer,
@@ -415,7 +416,7 @@ pipelines:
 test.each([
   { engine: "linear", createRenderer: createPipelineRenderer },
   { engine: "graph", createRenderer: createGraphPipelineRenderer },
-])("discards staging when the second $engine encode fails", async ({ createRenderer }) => {
+])("discards staging when the second $engine encode fails", async ({ engine, createRenderer }) => {
   const directories = watchDirectories(root);
   await mkdir(directories.input);
   await copyFile(fixture, join(directories.input, "photo.jpg"));
@@ -437,10 +438,10 @@ test.each([
       {
         directories,
         stabilityMs: 25,
-        async render(original, staging) {
+        async render(original, staging, observeNode) {
           await mkdir(join(staging, "image.jpg"));
           try {
-            return await render(original, staging);
+            return await render(original, staging, observeNode);
           } catch (error) {
             firstEncoded = (await stat(join(staging, "image.webp"))).isFile();
             lastEncoded = (await readdir(staging)).includes("detail.png");
@@ -472,4 +473,23 @@ test.each([
   expect(lastEncoded).toBe(false);
   expect(await readdir(directories.output)).toEqual([]);
   expect(await readdir(directories.archive)).toEqual([]);
+  const [id] = await readdir(directories.failed);
+
+  if (!id) throw new Error("Missing failed job.");
+
+  const { nodeHistory } = await inspectJob(join(root, "state"), id);
+
+  if (engine === "graph") {
+    expect(nodeHistory).toMatchObject([
+      { nodeId: "variant-1", state: "succeeded" },
+      {
+        nodeId: "variant-2",
+        state: "failed",
+        variant: "image.jpg",
+        error: expect.stringContaining("image.jpg"),
+      },
+    ]);
+  } else {
+    expect(nodeHistory).toEqual([]);
+  }
 });

@@ -2,6 +2,7 @@ import type { ImageDimensions } from "../domain/image.ts";
 import { canRetry, retryDelayMs } from "../domain/job.ts";
 import type { JobOutcome, JobRecord } from "../domain/job.ts";
 import type { JobJournal } from "./job-journal.ts";
+import type { PipelineNodeObserver } from "./pipeline-node-event.ts";
 
 /** An original in the service's processing directory. */
 export type ClaimedImage = Readonly<{
@@ -24,6 +25,7 @@ export type RenderedVariant = Readonly<{ name: string; dimensions?: ImageDimensi
 export type JobRenderer = (
   original: string,
   stagingDirectory: string,
+  observeNode?: PipelineNodeObserver,
 ) => Promise<readonly RenderedVariant[]>;
 
 type PublishedVariant = Readonly<{ path: string; dimensions?: ImageDimensions | undefined }>;
@@ -126,7 +128,9 @@ export async function processWatchJob(
   let output: readonly PublishedVariant[];
 
   try {
-    output = await storage.publish(job, render);
+    output = await storage.publish(job, (original, staging) =>
+      render(original, staging, (event) => journal.recordNode(jobRecord, event)),
+    );
   } catch (error) {
     const publishedAfterError = await storage.published(job);
 

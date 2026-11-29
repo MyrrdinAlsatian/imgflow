@@ -1,4 +1,5 @@
 import type { JobIdentity, JobOutcome, JobRecord, JobStatus } from "../domain/job.ts";
+import type { PipelineNodeEvent } from "./pipeline-node-event.ts";
 
 /** Durable transitions for a job and its individual render attempts. */
 export type JobJournal = Readonly<{
@@ -18,6 +19,8 @@ export type JobJournal = Readonly<{
   set(job: JobIdentity, status: JobStatus, error?: string, resultPath?: string): void;
   /** Increments the attempt count and records the start before rendering begins. */
   startAttempt(job: JobRecord): JobRecord;
+  /** Persists a node's start or finish in the current render attempt. */
+  recordNode(job: JobRecord, event: PipelineNodeEvent): void;
   /** Records the outcome and the next job state together, including any retry deadline. */
   finishAttempt(
     job: JobRecord,

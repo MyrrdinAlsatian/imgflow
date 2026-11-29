@@ -250,7 +250,6 @@ valeurs utilisent les mêmes étapes et les mêmes options d’export.
 Depuis la racine du projet, utilise la
 [recette d’exemple](../examples/pipeline-graph.yaml) après compilation.
 
-
 ### Cache des masques BEN2
 
 Ajoute `settings.maskCache` pour réutiliser le détourage d’un job à

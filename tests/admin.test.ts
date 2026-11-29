@@ -20,6 +20,7 @@ import pino from "pino";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { convertWithSharp } from "../src/infrastructure/sharp-webp.ts";
+import { runConfiguredWatch } from "../src/infrastructure/configured-watch.ts";
 import { openJobJournal } from "../src/infrastructure/sqlite-journal.ts";
 import { watchDirectories } from "../src/infrastructure/watch-files.ts";
 import { runWatchFolders } from "../src/infrastructure/watch-folder.ts";
@@ -90,6 +91,65 @@ test("validates the actual YAML schema without creating watch directories or ope
   );
   await expect(admin("jobs")).rejects.toThrow("Job journal not found");
   expect(await readdir(root)).toEqual(["pipelines.yaml"]);
+});
+
+test("shows graph node timings in the order they ran", async () => {
+  await writeFile(
+    config,
+    example
+      .replace(
+        "settings:",
+        "settings:\n  pipelineEngine: graph\n  stabilityMs: 20\n  logLevel: silent",
+      )
+      .replace("      - type: export", "      - type: normalize\n      - type: export")
+      .replace("variants: [{ format: webp }]", "variants: [{ format: webp }, { format: png }]"),
+  );
+  await mkdir(directories.input, { recursive: true });
+  await copyFile(fixture, join(directories.input, "photo.jpg"));
+  service = runConfiguredWatch(config, shutdown.signal);
+
+  const id = await vi.waitFor(
+    async () => {
+      const names = await readdir(directories.archive);
+      const [jobId] = names;
+
+      if (!jobId) throw new Error("Waiting for archived job.");
+
+      await stat(join(directories.archive, jobId, "photo.jpg"));
+
+      return jobId;
+    },
+    { timeout: 4000 },
+  );
+
+  const details = await admin("job", id, "--config", config);
+
+  expect(details).toMatchObject({
+    nodeHistory: [
+      {
+        attempt: 1,
+        nodeId: "step-1",
+        operation: "normalize",
+        state: "succeeded",
+        durationMs: expect.any(Number),
+      },
+      {
+        attempt: 1,
+        nodeId: "variant-1",
+        operation: "encode",
+        variant: "image.webp",
+        state: "succeeded",
+      },
+      {
+        attempt: 1,
+        nodeId: "variant-2",
+        operation: "encode",
+        variant: "image.png",
+        state: "succeeded",
+      },
+      { attempt: 1, nodeId: "output", operation: "export", state: "succeeded" },
+    ],
+  });
 });
 
 test("inspects a live failure, queues one concurrent retry and reports the resulting metrics", async () => {

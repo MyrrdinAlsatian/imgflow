@@ -144,6 +144,14 @@ function createJournal(db: DatabaseSync): JobJournal {
       started_at INTEGER NOT NULL, finished_at INTEGER, outcome TEXT, error TEXT,
       PRIMARY KEY (job_id, number)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS job_nodes (
+      job_id TEXT NOT NULL, attempt INTEGER NOT NULL, node_id TEXT NOT NULL,
+      position INTEGER NOT NULL, step_index INTEGER NOT NULL, operation TEXT NOT NULL, variant TEXT,
+      started_at INTEGER NOT NULL, finished_at INTEGER, error TEXT,
+      state TEXT NOT NULL CHECK (state IN ('running','succeeded','failed','interrupted')),
+      PRIMARY KEY (job_id, attempt, node_id),
+      FOREIGN KEY (job_id, attempt) REFERENCES job_attempts(job_id, number)
+    ) STRICT;
   `);
   ensureRetryTable(db);
 
@@ -184,6 +192,21 @@ function createJournal(db: DatabaseSync): JobJournal {
   const endAttempt = db.prepare(
     `UPDATE job_attempts SET outcome = ?, error = ?, finished_at = ? WHERE job_id = ? AND number = ?`,
   );
+
+  const startNode = db.prepare(`
+    INSERT INTO job_nodes (job_id, attempt, node_id, position, step_index, operation, variant, started_at, state)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'running')
+  `);
+
+  const endNode = db.prepare(`
+    UPDATE job_nodes SET state = ?, finished_at = ?, error = ?
+    WHERE job_id = ? AND attempt = ? AND node_id = ? AND state = 'running'
+  `);
+
+  const interruptNodes = db.prepare(`
+    UPDATE job_nodes SET state = 'interrupted', finished_at = ?
+    WHERE job_id = ? AND attempt = ? AND state = 'running'
+  `);
 
   const end = db.prepare(
     `UPDATE jobs SET status = ?, last_error = ?, retry_at = ?, updated_at = ? WHERE id = ?`,
@@ -239,9 +262,35 @@ function createJournal(db: DatabaseSync): JobJournal {
 
       return { ...job, attempts, status: "running", retryAt: null };
     },
+    recordNode(job, event) {
+      const now = Date.now();
+
+      if (event.state === "running") {
+        startNode.run(
+          job.id,
+          job.attempts,
+          event.nodeId,
+          event.position,
+          event.stepIndex,
+          event.operation,
+          event.variant ?? null,
+          now,
+        );
+      } else {
+        endNode.run(
+          event.state,
+          now,
+          event.state === "failed" ? event.error : null,
+          job.id,
+          job.attempts,
+          event.nodeId,
+        );
+      }
+    },
     finishAttempt(job, outcome, status, error, retryAt) {
       writeJournal(db, () => {
         const now = Date.now();
+        interruptNodes.run(now, job.id, job.attempts);
         endAttempt.run(outcome, error ?? null, now, job.id, job.attempts);
         end.run(status, error ?? null, retryAt ?? null, now, job.id);
       });

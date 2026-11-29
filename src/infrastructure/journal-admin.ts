@@ -67,7 +67,7 @@ export function listJobs(directory: string, limit: number, offset: number, statu
 }
 
 /**
- * Reads a job's latest checkpoint, retained paths, attempt history and manual retry links.
+ * Reads a job's latest checkpoint, retained paths, attempt and node history, and retry links.
  *
  * @param directory - Directory containing `jobs.sqlite`.
  * @param id - Exact job ID to look up.
@@ -94,7 +94,23 @@ export function inspectJob(directory: string, id: string) {
 
     const retryJobId = hasRetries ? findRetry(db, id) : undefined;
 
-    return { ...job, retryJobId: retryJobId ?? null, attemptHistory };
+    const hasNodes = db
+      .prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'job_nodes'")
+      .get();
+
+    const nodeHistory = hasNodes
+      ? db
+          .prepare(`
+        SELECT attempt, node_id AS nodeId, step_index AS stepIndex, operation, variant, state,
+          started_at AS startedAt, finished_at AS finishedAt,
+          CASE WHEN state IN ('succeeded', 'failed') THEN max(0, finished_at - started_at) END AS durationMs,
+          error
+        FROM job_nodes WHERE job_id = ? ORDER BY attempt, position, node_id
+      `)
+          .all(id)
+      : [];
+
+    return { ...job, retryJobId: retryJobId ?? null, attemptHistory, nodeHistory };
   });
 }
 

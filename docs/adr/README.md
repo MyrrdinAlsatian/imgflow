@@ -36,6 +36,7 @@ préférence qui ne contraint pas la suite du projet.
 - [ADR 0024 · Zone réservée au texte](0024-reserve-text-area.md)
 - [ADR 0025 · Cache des masques BEN2](0025-ben2-mask-cache.md)
 - [ADR 0026 · Exécution séquentielle du graphe v1](0026-sequential-pipeline-graph.md)
+- [ADR 0027 · Suivi des nœuds du graphe](0027-graph-node-history.md)
 
 ## Format
 
