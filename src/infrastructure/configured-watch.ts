@@ -1,8 +1,10 @@
+import { join } from "node:path";
 import PQueue from "p-queue";
 import pino from "pino";
 import type { BackgroundRemover } from "../application/background-remover.ts";
 import type { FaceDetector } from "../application/face-detector.ts";
 import { exportManifestName, variantOutputName } from "../domain/image-pipeline.ts";
+import { cacheBackgroundRemover } from "./foreground-mask-cache.ts";
 import { createPipelineRenderer } from "./sharp-pipeline.ts";
 import { loadWatchConfig } from "./watch-config.ts";
 import { runWatchFolders } from "./watch-folder.ts";
@@ -26,7 +28,9 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
   );
 
   const model = needsModel
-    ? await (await import("./ben2.ts")).openBen2(settings.modelCache)
+    ? await (
+        await import("./ben2.ts")
+      ).openBen2(settings.modelCache, settings.maskCache !== undefined)
     : undefined;
 
   const needsFace = pipelines.some(({ steps }) => steps.some(({ type }) => type === "face-crop"));
@@ -40,9 +44,21 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
     // Keep inference serial even if independent image jobs can run concurrently.
     const inference = new PQueue({ concurrency: 1 });
 
-    const remove: BackgroundRemover | undefined = model
+    const logger = pino({ level: settings.logLevel });
+
+    let remove: BackgroundRemover | undefined = model
       ? (image) => inference.add(() => model.remove(image))
       : undefined;
+
+    if (remove && model?.cacheIdentity && settings.maskCache) {
+      remove = cacheBackgroundRemover(
+        remove,
+        join(settings.stateDirectory, "cache", "ben2"),
+        model.cacheIdentity,
+        settings.maskCache,
+        logger,
+      );
+    }
 
     const detector = face?.detect;
 
@@ -66,7 +82,7 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
         render: createPipelineRenderer(steps, remove, detect),
       })),
       settings.concurrency,
-      pino({ level: settings.logLevel }),
+      logger,
       shutdown,
       settings,
     );

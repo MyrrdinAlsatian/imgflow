@@ -34,6 +34,7 @@ préférence qui ne contraint pas la suite du projet.
 - [ADR 0022 · Correction colorimétrique bornée](0022-color-correction.md)
 - [ADR 0023 · Cadrage guidé par un visage](0023-face-crop.md)
 - [ADR 0024 · Zone réservée au texte](0024-reserve-text-area.md)
+- [ADR 0025 · Cache des masques BEN2](0025-ben2-mask-cache.md)
 
 ## Format
 

@@ -1,8 +1,10 @@
-import { constants } from "node:fs";
+import { createHash } from "node:crypto";
+import { constants, createReadStream } from "node:fs";
 import { access } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { join, resolve } from "node:path";
 import { env, pipeline, RawImage } from "@huggingface/transformers";
+import { env as onnxEnv } from "onnxruntime-node";
 import type { BackgroundRemover } from "../application/background-remover.ts";
 
 /**
@@ -11,18 +13,29 @@ import type { BackgroundRemover } from "../application/background-remover.ts";
  *
  * @param cache - Directory containing `ben2/config.json`, `ben2/preprocessor_config.json`
  *   and `ben2/onnx/model_fp16.onnx`.
+ * @param identify - Whether to fingerprint the model and runtime for persistent mask reuse.
  * @returns A reusable alpha estimator and its `close` operation. Call `close` once all
  * inference calls have settled. A watch command shares one session across its jobs.
  * @throws If a required file is unavailable or ONNX Runtime cannot initialize the model.
  */
-export async function openBen2(cache: string) {
+export async function openBen2(cache: string, identify = false) {
   const directory = resolve(cache, "ben2");
+  const modelFiles: string[] = [];
+  const intraOpNumThreads = Math.min(4, availableParallelism());
 
   for (const name of ["config.json", "preprocessor_config.json", "onnx/model_fp16.onnx"]) {
     const path = join(directory, name);
 
     try {
       await access(path, constants.R_OK);
+
+      if (identify) {
+        const hash = createHash("sha256");
+
+        for await (const chunk of createReadStream(path)) hash.update(chunk);
+
+        modelFiles.push(hash.digest("hex"));
+      }
     } catch (error) {
       throw new Error(`BEN2 model file is unavailable: "${path}". Prepare the local cache first.`, {
         cause: error,
@@ -38,7 +51,7 @@ export async function openBen2(cache: string) {
     dtype: "fp16",
     local_files_only: true,
     session_options: {
-      intraOpNumThreads: Math.min(4, availableParallelism()),
+      intraOpNumThreads,
       interOpNumThreads: 1,
     },
   });
@@ -56,5 +69,20 @@ export async function openBen2(cache: string) {
     return new Uint8Array(mask.data.buffer, mask.data.byteOffset, mask.data.byteLength);
   };
 
-  return { remove, close: () => segment.dispose() };
+  const cacheIdentity = identify
+    ? JSON.stringify([
+        "ben2",
+        "cpu",
+        "fp16",
+        env.version,
+        onnxEnv.versions.node,
+        onnxEnv.versions.common,
+        process.platform,
+        process.arch,
+        intraOpNumThreads,
+        modelFiles,
+      ])
+    : undefined;
+
+  return { remove, cacheIdentity, close: () => segment.dispose() };
 }

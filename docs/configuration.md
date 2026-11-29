@@ -231,6 +231,31 @@ Pour une variante, les opérations s’appliquent après les étapes communes, d
 
 Une clé inconnue, une étape mal placée ou une valeur invalide interrompt le démarrage avec le chemin du champ concerné, par exemple `pipelines.photos.steps[1].width`. Si un encodeur échoue, le service retire les variantes temporaires puis réessaie selon le budget. Lorsque le budget est épuisé, il conserve l’original et son diagnostic dans `failed/`.
 
+### Cache des masques BEN2
+
+Ajoute `settings.maskCache` pour réutiliser le détourage d’un job à
+l’autre. Par exemple, la même image exportée en WebP à deux qualités
+différentes peut utiliser le même masque. Chaque job publie son lot.
+
+```yaml
+settings:
+  maskCache:
+    maxBytes: 268435456
+    maxAgeSeconds: 604800
+```
+
+`maskCache: {}` active les valeurs de l’exemple, soit 256 Mio et sept jours.
+Les masques sont stockés sous `cache/ben2/` dans `settings.stateDirectory`.
+Le cache accepte jusqu’à 4 096 entrées. Il supprime les entrées expirées à
+la première utilisation et lors des insertions. Les masques les plus
+anciens laissent la place aux nouveaux quand une limite est atteinte.
+L’âge est calculé depuis l’écriture.
+
+PixelFlow recalcule les entrées invalides. Un masque trop grand pour le
+budget est utilisé directement. Une erreur d’accès au cache est journalisée
+et le traitement reprend via BEN2. Remplace les fichiers du modèle service
+arrêté, puis redémarre pour charger la session et son empreinte.
+
 ### Ombre portée
 
 L’étape `drop-shadow` compose une ombre derrière l’image courante en

@@ -313,6 +313,12 @@ const settings = v.strictObject({
   concurrency: v.optional(positive, 1),
   stabilityMs: v.optional(v.pipe(positive, v.maxValue(2_147_483_647)), 2000),
   modelCache: v.optional(pathSchema, "models"),
+  maskCache: v.optional(
+    v.strictObject({
+      maxBytes: v.optional(positive, 256 * 1024 * 1024),
+      maxAgeSeconds: v.optional(v.pipe(positive, v.maxValue(31_536_000)), 7 * 24 * 60 * 60),
+    }),
+  ),
   stateDirectory: v.optional(pathSchema, join("data", "state")),
   logLevel: v.optional(
     v.picklist(["trace", "debug", "info", "warn", "error", "fatal", "silent"]),
