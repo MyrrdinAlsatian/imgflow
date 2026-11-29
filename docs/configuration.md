@@ -161,14 +161,35 @@ lisent les fichiers locaux disponibles et utilisent S3 en leur absence.
 settings:
   s3:
     bucket: pixelflow-exports
-    region: eu-west-3
+    endpoint: http://127.0.0.1:9000
     prefix: pixelflow
 ```
 
-Pour un service compatible S3, ajoute `endpoint` et active
-`forcePathStyle: true` si le fournisseur utilise l’adressage par chemin.
-La chaîne d’authentification du SDK AWS lit notamment le profil, les
-variables d’environnement ou le rôle du service. [Identifiants AWS sur Node.js](https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/setting-credentials-node.html)
+Pour un service compatible S3, renseigne l’adresse de son API dans
+`endpoint`. PixelFlow utilise l’adressage par chemin avec un endpoint
+personnalisé. Si ton fournisseur utilise le nom du bucket dans le
+domaine, configure `forcePathStyle: false`. `region` vaut `us-east-1`
+par défaut et peut être remplacée par la valeur attendue par le service.
+
+Renseigne les identifiants du fournisseur dans l’environnement du
+processus PixelFlow. Si tu utilises des identifiants temporaires,
+ajoute `PIXELFLOW_S3_SESSION_TOKEN`.
+
+```powershell
+$env:PIXELFLOW_S3_ACCESS_KEY_ID = '<identifiant>'
+$env:PIXELFLOW_S3_SECRET_ACCESS_KEY = '<clé-secrète>'
+```
+
+Ces variables sont prioritaires. En leur absence, le client résout
+les identifiants avec la chaîne standard du SDK. Si `endpoint` est
+omis, le client déduit celui d’Amazon S3 depuis `region`.
+[Chaîne d’identifiants du SDK](https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/setting-credentials-node.html)
+
+Les écritures conditionnelles sont désactivées par défaut avec un
+endpoint personnalisé. Configure `conditionalWrites: true` si ton
+fournisseur prend en charge ou exige l’en-tête `If-None-Match`.
+Sans endpoint personnalisé, elles sont activées par défaut.
+[Écritures conditionnelles S3](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObject.html)
 
 Le principal doit pouvoir lire et écrire les objets du préfixe avec
 `s3:GetObject` et `s3:PutObject`. Sur Amazon S3, la lecture d’un index

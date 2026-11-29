@@ -6,7 +6,7 @@ settings:
     port: 8082
   s3:
     bucket: pixelflow-exports
-    region: eu-west-3
+    endpoint: http://127.0.0.1:9000
     prefix: pixelflow-example
 pipelines:
   photos:

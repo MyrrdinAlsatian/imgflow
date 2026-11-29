@@ -314,7 +314,7 @@ const settings = v.strictObject({
   s3: v.optional(
     v.strictObject({
       bucket: v.pipe(v.string(), v.regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/)),
-      region: v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/)),
+      region: v.optional(v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/)), "us-east-1"),
       prefix: v.optional(
         v.pipe(v.string(), v.regex(/^(?:[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*)?$/i)),
         "pixelflow",
@@ -336,7 +336,8 @@ const settings = v.strictObject({
           }, "Expected an HTTP or HTTPS endpoint without credentials, query or fragment."),
         ),
       ),
-      forcePathStyle: v.optional(v.boolean(), false),
+      forcePathStyle: v.optional(v.boolean()),
+      conditionalWrites: v.optional(v.boolean()),
     }),
   ),
   http: v.optional(

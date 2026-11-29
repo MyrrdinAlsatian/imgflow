@@ -31,7 +31,8 @@ export type ArtifactTarget = Readonly<{
   region: string;
   prefix: string;
   endpoint?: string | undefined;
-  forcePathStyle: boolean;
+  forcePathStyle?: boolean | undefined;
+  conditionalWrites?: boolean | undefined;
 }>;
 
 const pending = ".pixelflow-s3-pending.json";
@@ -75,6 +76,7 @@ async function directories(root: string) {
 
 /** Persists upload intent inside the locally staged lot and retries pending work independently of rendering. */
 export function createArtifactMirror(archive: ArtifactArchive, target: ArtifactTarget) {
+  // Keep the destination of publications queued before custom endpoints defaulted to path style.
   const destination = createHash("sha256")
     .update(
       JSON.stringify([
@@ -82,7 +84,7 @@ export function createArtifactMirror(archive: ArtifactArchive, target: ArtifactT
         target.region,
         target.prefix,
         target.endpoint,
-        target.forcePathStyle,
+        target.forcePathStyle ?? false,
       ]),
     )
     .digest("hex");
