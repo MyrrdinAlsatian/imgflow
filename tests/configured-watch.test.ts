@@ -7,7 +7,10 @@ import pino from "pino";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { runConfiguredWatch } from "../src/infrastructure/configured-watch.ts";
-import { createPipelineRenderer } from "../src/infrastructure/sharp-pipeline.ts";
+import {
+  createGraphPipelineRenderer,
+  createPipelineRenderer,
+} from "../src/infrastructure/sharp-pipeline.ts";
 import { loadWatchConfig } from "../src/infrastructure/watch-config.ts";
 import { watchDirectories } from "../src/infrastructure/watch-files.ts";
 import { runWatchFolders } from "../src/infrastructure/watch-folder.ts";
@@ -34,12 +37,13 @@ afterEach(async () => {
   }
 });
 
-test("processes two YAML folders with different steps and publishes all four codecs", async () => {
+test.each(["linear", "graph"])("publishes two YAML pipelines with %s", async (engine) => {
   await writeFile(
     config,
     `
 version: 1
 settings:
+  pipelineEngine: ${engine}
   stabilityMs: 30
   logLevel: silent
 pipelines:
@@ -408,20 +412,26 @@ pipelines:
   await expect(loadWatchConfig(config)).rejects.toThrow("pipelines.gallery.steps[0].type");
 });
 
-test("cleans the whole staging batch when the second encoder fails", async () => {
+test.each([
+  { engine: "linear", createRenderer: createPipelineRenderer },
+  { engine: "graph", createRenderer: createGraphPipelineRenderer },
+])("discards staging when the second $engine encode fails", async ({ createRenderer }) => {
   const directories = watchDirectories(root);
   await mkdir(directories.input);
   await copyFile(fixture, join(directories.input, "photo.jpg"));
-  const render = createPipelineRenderer([
+
+  const render = createRenderer([
     {
       type: "export",
       variants: [
         { name: "image", format: "webp", quality: 85 },
         { name: "image", format: "jpeg", quality: 85, background: "#ffffff" },
+        { name: "detail", format: "png", compressionLevel: 6 },
       ],
     },
   ]);
   let firstEncoded = false;
+  let lastEncoded = false;
   service = runWatchFolders(
     [
       {
@@ -433,6 +443,7 @@ test("cleans the whole staging batch when the second encoder fails", async () =>
             return await render(original, staging);
           } catch (error) {
             firstEncoded = (await stat(join(staging, "image.webp"))).isFile();
+            lastEncoded = (await readdir(staging)).includes("detail.png");
             throw error;
           }
         },
@@ -458,6 +469,7 @@ test("cleans the whole staging batch when the second encoder fails", async () =>
     { timeout: 4000 },
   );
   expect(firstEncoded).toBe(true);
+  expect(lastEncoded).toBe(false);
   expect(await readdir(directories.output)).toEqual([]);
   expect(await readdir(directories.archive)).toEqual([]);
 });

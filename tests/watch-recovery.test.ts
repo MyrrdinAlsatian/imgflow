@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import pino from "pino";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { JobRenderer } from "../src/application/process-watch-job.ts";
+import { createGraphPipelineRenderer } from "../src/infrastructure/sharp-pipeline.ts";
 import { openJobJournal } from "../src/infrastructure/sqlite-journal.ts";
 import {
   fileSignature,
@@ -30,11 +31,13 @@ beforeEach(async () => {
   stateDirectory = join(root, "state");
   stop = new AbortController();
   service = undefined;
+  
   for (const path of Object.values(directories)) await mkdir(path);
 });
 
 afterEach(async () => {
   stop.abort();
+  
   try {
     await service;
   } finally {
@@ -44,11 +47,13 @@ afterEach(async () => {
 
 const render: JobRenderer = async (input, staging) => {
   await copyFile(input, join(staging, "image.webp"));
+  
   return [{ name: "image.webp", dimensions: { width: 30, height: 40 } }];
 };
 
 async function start(renderer: JobRenderer = render) {
   let ready = false;
+  
   const logger = pino(
     {},
     {
@@ -57,6 +62,7 @@ async function start(renderer: JobRenderer = render) {
       },
     },
   );
+  
   service = runWatchFolders(
     [{ directories, stabilityMs: 25, render: renderer }],
     1,
@@ -69,6 +75,7 @@ async function start(renderer: JobRenderer = render) {
 
 function query(sql: string) {
   const db = new DatabaseSync(join(stateDirectory, "jobs.sqlite"), { readOnly: true });
+  
   try {
     return db.prepare(sql).all();
   } finally {
@@ -82,7 +89,9 @@ async function completed(count: number) {
       const rows = query(
         "SELECT id, name, attempts FROM jobs WHERE status = 'completed' ORDER BY name",
       );
+  
       expect(rows).toHaveLength(count);
+  
       return rows;
     },
     { timeout: 4000 },
@@ -94,6 +103,7 @@ test("retries failed renders and persists the result and all attempts for one jo
   let attempts = 0;
   await start(async (input, staging) => {
     if (++attempts < 3) throw new Error("Temporary encoder failure");
+  
     return render(input, staging);
   });
   const [job] = await completed(1);
@@ -107,36 +117,60 @@ test("retries failed renders and persists the result and all attempts for one jo
   expect(await readdir(directories.output)).toHaveLength(1);
 });
 
-test("reconciles claim, atomic publication and archive checkpoints without duplicating batches", async () => {
+test("reconciles graph publication and archive checkpoints without duplicating batches", async () => {
   const { journal, close } = await openJobJournal(stateDirectory);
   const layout = JSON.stringify(directories);
+
+  const renderGraph = createGraphPipelineRenderer([
+    { type: "normalize" },
+    {
+      type: "export",
+      variants: [
+        { format: "webp", quality: 85, name: "image" },
+        { format: "png", compressionLevel: 6, name: "detail" },
+      ],
+    },
+  ]);
+  
   const job = (name: string) => ({ id: randomUUID(), scope: directories.input, name });
+  
   async function copyInto(parent: string, { id, name }: ReturnType<typeof job>) {
     await mkdir(join(parent, id));
     await copyFile(fixture, join(parent, id, name));
   }
+
+  async function publishCheckpoint(id: string) {
+    const output = join(directories.output, id);
+
+    await mkdir(output);
+    await renderGraph(fixture, output);
+  }
+  
   const before = job("claim-before.jpg");
   const duplicate = job("claim-cross-volume.jpg");
   const published = job("published.jpg");
   const archived = job("archived.jpg");
+  
   try {
     for (const entry of [before, duplicate]) {
       const input = join(directories.input, entry.name);
       await copyFile(fixture, input);
       const stamp = await readFileStamp(input);
+  
       if (!stamp) throw new Error("Input snapshot missing.");
       journal.add(entry, layout, fileSignature(stamp));
     }
+  
     await copyInto(directories.processing, duplicate);
 
     await copyInto(directories.processing, published);
     const publishing = journal.startAttempt(journal.add(published, layout, null));
     expect(publishing.status).toBe("running");
-    await copyInto(directories.output, { ...published, name: "image.webp" });
+    await publishCheckpoint(published.id);
 
     const archiving = journal.startAttempt(journal.add(archived, layout, null));
     journal.finishAttempt(archiving, "published", "published");
-    await copyInto(directories.output, { ...archived, name: "image.webp" });
+    await publishCheckpoint(archived.id);
     await copyInto(directories.archive, archived);
   } finally {
     close();
@@ -145,14 +179,20 @@ test("reconciles claim, atomic publication and archive checkpoints without dupli
   const rendered: string[] = [];
   await start(async (input, staging) => {
     rendered.push(basename(input));
-    return render(input, staging);
+
+    return renderGraph(input, staging);
   });
   expect((await completed(4)).map(({ attempts }) => attempts)).toEqual([1, 1, 1, 1]);
   expect(rendered.sort()).toEqual([before.name, duplicate.name].sort());
   expect(await readdir(directories.input)).toEqual([]);
   expect(await readdir(directories.processing)).toEqual([]);
   expect(await readdir(directories.output)).toHaveLength(4);
+  
   for (const entry of [before, duplicate, published, archived]) {
+    expect((await readdir(join(directories.output, entry.id))).sort()).toEqual([
+      "detail.png",
+      "image.webp",
+    ]);
     expect(await readFile(join(directories.archive, entry.id, entry.name))).toEqual(
       await readFile(fixture),
     );
@@ -163,6 +203,7 @@ test("recovers a killed render, clears its staging directory and counts the inte
   await copyFile(fixture, join(directories.input, "interrupted.jpg"));
   const watchUrl = new URL("../src/infrastructure/watch-folder.ts", import.meta.url).href;
   const filesUrl = new URL("../src/infrastructure/watch-files.ts", import.meta.url).href;
+  
   const worker = `
     import { writeFile } from "node:fs/promises";
     import { join } from "node:path";
@@ -180,6 +221,7 @@ test("recovers a killed render, clears its staging directory and counts the inte
     }], 1, pino({ level: "silent" }), new AbortController().signal,
     { stateDirectory: join(root, "state"), maxRetries: 2, scanIntervalSeconds: 1 });
   `;
+  
   const child = spawn(process.execPath, ["--input-type=module", "--eval", worker, root]);
   const exited = once(child, "exit");
   let output = "";
@@ -190,6 +232,7 @@ test("recovers a killed render, clears its staging directory and counts the inte
   child.stderr.on("data", (chunk: Buffer) => {
     stderr += chunk.toString();
   });
+  
   try {
     await vi.waitFor(() => expect(output, stderr).toContain("rendering"), { timeout: 3500 });
     expect(query("SELECT status, attempts FROM jobs")).toEqual([
@@ -228,6 +271,7 @@ test("reconciles a late Phase 4 job in processing through the periodic scan", as
 
 test("excludes a second service from the same journal until the owner closes", async () => {
   const first = await openJobJournal(stateDirectory);
+  
   try {
     await expect(openJobJournal(stateDirectory)).rejects.toThrow(
       "Cannot lock PixelFlow state directory",
@@ -235,6 +279,7 @@ test("excludes a second service from the same journal until the owner closes", a
   } finally {
     first.close();
   }
+  
   const reopened = await openJobJournal(stateDirectory);
   reopened.close();
 });

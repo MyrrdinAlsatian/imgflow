@@ -5,7 +5,7 @@ import type { BackgroundRemover } from "../application/background-remover.ts";
 import type { FaceDetector } from "../application/face-detector.ts";
 import { exportManifestName, variantOutputName } from "../domain/image-pipeline.ts";
 import { cacheBackgroundRemover } from "./foreground-mask-cache.ts";
-import { createPipelineRenderer } from "./sharp-pipeline.ts";
+import { createGraphPipelineRenderer, createPipelineRenderer } from "./sharp-pipeline.ts";
 import { loadWatchConfig } from "./watch-config.ts";
 import { runWatchFolders } from "./watch-folder.ts";
 
@@ -66,6 +66,9 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
       ? (image, threshold) => inference.add(() => detector(image, threshold))
       : undefined;
 
+    const createRenderer =
+      settings.pipelineEngine === "graph" ? createGraphPipelineRenderer : createPipelineRenderer;
+
     await runWatchFolders(
       pipelines.map(({ id, directories, steps }) => ({
         id,
@@ -79,7 +82,7 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
           return names;
         }),
         stabilityMs: settings.stabilityMs,
-        render: createPipelineRenderer(steps, remove, detect),
+        render: createRenderer(steps, remove, detect),
       })),
       settings.concurrency,
       logger,

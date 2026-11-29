@@ -4,6 +4,7 @@ import sharp from "sharp";
 import type { Sharp } from "sharp";
 import type { BackgroundRemover } from "../application/background-remover.ts";
 import type { FaceDetector } from "../application/face-detector.ts";
+import { executePipelineGraph } from "../application/execute-pipeline-graph.ts";
 import type { PaletteOptions } from "../domain/color-palette.ts";
 import {
   exportManifestName,
@@ -16,6 +17,8 @@ import type {
   ExportPreviewAlgorithm,
 } from "../domain/image-pipeline.ts";
 import type { ImageVariant, PipelineStep } from "../domain/image-pipeline.ts";
+import { compilePipelineGraph } from "../domain/pipeline-graph.ts";
+import type { ExportStep } from "../domain/pipeline-graph.ts";
 import type { JobRenderer, RenderedVariant } from "../application/process-watch-job.ts";
 import { autoCrop } from "./sharp-auto-crop.ts";
 import { correctColor } from "./sharp-color-correction.ts";
@@ -344,22 +347,8 @@ function applyStep<Name extends keyof StepByType>(
   return registry[step.type](image, step);
 }
 
-/**
- * Builds a renderer that completes each transformation in order, then encodes the variants
- * independently from the final frame.
- *
- * @param steps - Validated sequence ending with one export step.
- * @param remover - Foreground estimator used by a background removal step.
- * @param detect - Face detector used by a face crop step.
- * @returns A renderer that reports every staged file and the encoded dimensions of images.
- * Source, transformation and encoder failures reject the render. Step errors include the step position.
- */
-export function createPipelineRenderer(
-  steps: readonly PipelineStep[],
-  remover?: BackgroundRemover,
-  detect?: FaceDetector,
-): JobRenderer {
-  const registry: StepRegistry = {
+function createStepRegistry(remover?: BackgroundRemover, detect?: FaceDetector): StepRegistry {
+  return {
     watermark,
     "drop-shadow": applyDropShadow,
     "compose-background": (image, { background }) => composeBackground(image, background),
@@ -387,6 +376,36 @@ export function createPipelineRenderer(
         }),
       ),
   };
+}
+
+async function stageVariant(image: Sharp, variant: ImageVariant, staging: string, xmp: string) {
+  if (variant.widths) return renderResponsive(image, variant, variant.widths, staging, xmp);
+
+  return [await renderVariant(image, variant, staging, xmp)];
+}
+
+async function finishExport(
+  staging: string,
+  rendered: readonly RenderedVariant[],
+  step: ExportStep,
+) {
+  if (!step.manifest) return rendered;
+
+  const manifest = await writeExportManifest(staging, rendered, step.preview, step.palette);
+
+  return [...rendered, manifest];
+}
+
+/**
+ * Builds the linear reference renderer, with the shared transforms and independent export variants.
+ * Source, transformation and encoder failures reject the render. Step errors include the step position.
+ */
+export function createPipelineRenderer(
+  steps: readonly PipelineStep[],
+  remover?: BackgroundRemover,
+  detect?: FaceDetector,
+): JobRenderer {
+  const registry = createStepRegistry(remover, detect);
 
   return async (inputPath, staging) => {
     let image = await openSharpImage(inputPath);
@@ -407,19 +426,10 @@ export function createPipelineRenderer(
         const rendered: RenderedVariant[] = [];
 
         for (const variant of step.variants) {
-          if (variant.widths) {
-            rendered.push(
-              ...(await renderResponsive(image, variant, variant.widths, staging, xmp)),
-            );
-          } else {
-            rendered.push(await renderVariant(image, variant, staging, xmp));
-          }
+          rendered.push(...(await stageVariant(image, variant, staging, xmp)));
         }
 
-        if (step.manifest)
-          rendered.push(await writeExportManifest(staging, rendered, step.preview, step.palette));
-
-        return rendered;
+        return await finishExport(staging, rendered, step);
       } catch (error) {
         throw new Error(
           `Step ${index + 1} (${step.type}) failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -430,4 +440,32 @@ export function createPipelineRenderer(
 
     throw new Error("Pipeline did not export any variants.");
   };
+}
+
+/**
+ * Compiles once and executes the v1 graph for each job. Branches share the trunk frame and
+ * each encoder creates its own Sharp clone before applying variant settings.
+ */
+export function createGraphPipelineRenderer(
+  steps: readonly PipelineStep[],
+  remover?: BackgroundRemover,
+  detect?: FaceDetector,
+): JobRenderer {
+  const nodes = compilePipelineGraph(steps);
+  const registry = createStepRegistry(remover, detect);
+
+  return async (inputPath, staging) =>
+    executePipelineGraph(
+      nodes,
+      { image: await openSharpImage(inputPath), xmp: defaultProcessingXmp },
+      {
+        async transform({ image, xmp }, step) {
+          if (step.type === "copyright") return { image, xmp: exportXmp("rights", step.text) };
+
+          return { image: await applyStep(registry, image, step), xmp };
+        },
+        encode: ({ image, xmp }, variant) => stageVariant(image, variant, staging, xmp),
+        finish: (rendered, step) => finishExport(staging, rendered, step),
+      },
+    );
 }

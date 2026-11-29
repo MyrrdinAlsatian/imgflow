@@ -231,6 +231,22 @@ Pour une variante, les opérations s’appliquent après les étapes communes, d
 
 Une clé inconnue, une étape mal placée ou une valeur invalide interrompt le démarrage avec le chemin du champ concerné, par exemple `pipelines.photos.steps[1].width`. Si un encodeur échoue, le service retire les variantes temporaires puis réessaie selon le budget. Lorsque le budget est épuisé, il conserve l’original et son diagnostic dans `failed/`.
 
+### Moteur séquentiel à branches
+
+`watch --config` peut exécuter une recette YAML v1 sous forme de graphe
+interne pendant la qualification du moteur.
+
+```yaml
+settings:
+  pipelineEngine: graph
+```
+
+Le moteur calcule les étapes communes une fois puis exécute une branche
+par variante dans l’ordre déclaré. Les variantes responsive et le
+manifeste sont publiés avec le lot complet. La valeur par défaut
+`pipelineEngine: linear` sélectionne le moteur de référence. Les deux
+valeurs utilisent les mêmes étapes et les mêmes options d’export.
+
 ### Cache des masques BEN2
 
 Ajoute `settings.maskCache` pour réutiliser le détourage d’un job à

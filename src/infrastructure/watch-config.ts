@@ -311,6 +311,7 @@ const settings = v.strictObject({
     }),
   ),
   concurrency: v.optional(positive, 1),
+  pipelineEngine: v.optional(v.picklist(["linear", "graph"]), "linear"),
   stabilityMs: v.optional(v.pipe(positive, v.maxValue(2_147_483_647)), 2000),
   modelCache: v.optional(pathSchema, "models"),
   maskCache: v.optional(
