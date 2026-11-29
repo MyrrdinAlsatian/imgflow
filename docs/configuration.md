@@ -196,7 +196,7 @@ PixelFlow crée les sous-dossiers au démarrage. Si tu changes la configuration 
 | `version`                      | Version du schéma. La valeur actuelle est `1`.                                                                                                                     |
 | `settings.concurrency`         | Nombre de jobs simultanés, partagé entre tous les dossiers. Par défaut, `1`. Une seule inférence BEN2 s’exécute à la fois.                                         |
 | `settings.stabilityMs`         | Durée d’observation d’un dépôt, en millisecondes. Par défaut, `2000`.                                                                                              |
-| `settings.modelCache`          | Répertoire contenant les fichiers BEN2, par défaut `./models`. Le modèle est chargé au démarrage dès qu’un pipeline le demande.                                    |
+| `settings.modelCache`          | Répertoire des modèles BEN2 et UltraFace, par défaut `./models`. Chaque modèle demandé est chargé au démarrage.                                                    |
 | `settings.logLevel`            | Niveau des journaux. Valeurs acceptées `trace`, `debug`, `info`, `warn`, `error`, `fatal` et `silent`. Par défaut, `info`.                                         |
 | `settings.stateDirectory`      | Répertoire local qui contient `jobs.sqlite` et le verrou du service. Par défaut, `./data/state`. Il doit être disjoint des dossiers de pipeline.                   |
 | `settings.maxRetries`          | Nombre de nouvelles tentatives après le premier essai, par défaut `3`. Avec `0`, le premier échec termine le job. Une tentative interrompue compte dans ce budget. |
@@ -307,6 +307,49 @@ moyen, puis la luminosité. `saturation: 0` donne une image en niveaux de
 gris. Les dimensions et le canal alpha sont conservés. Place cette étape
 avant `compose-background` pour corriger le sujet seul, ou après pour
 corriger le rendu composé.
+
+### Cadrage guidé par un visage
+
+`face-crop` recadre l’image autour du visage détecté avec le meilleur score
+au-dessus du seuil. Place `normalize` avant le cadrage pour appliquer
+l’orientation EXIF de la source. Pour garder le ratio final, place les
+autres réglages de cadrage avant cette étape.
+
+```yaml
+- type: normalize
+- type: face-crop
+  aspectRatio: "4:5"
+  padding: 0.5
+  threshold: 0.7
+  fallback: center
+  background: transparent
+```
+
+Les valeurs montrées pour `face-crop` sont les valeurs par défaut. La marge
+`padding` est une proportion de la boîte du visage, appliquée de chaque côté.
+Le recadrage utilise les pixels à leur résolution d’origine. Si le cadrage
+dépasse l’image, la couleur `background` complète le cadre.
+
+Sans visage détecté, `fallback: center` prend le plus grand recadrage centré
+au ratio demandé qui tient dans l’image et respecte les limites du moteur.
+Si le ratio exige un cadre plus grand que l’image, le cadre est complété.
+`fallback: keep` garde le cadre d’origine.
+
+Avant le premier démarrage, prépare le modèle UltraFace RFB-320 sur une
+machine connectée.
+
+```sh
+corepack pnpm model:prepare:ultraface ./models
+```
+
+Passe à la commande le même répertoire que celui défini dans
+`settings.modelCache`. Le chemin de la commande est relatif au dossier
+courant. Dans le YAML, il est relatif au fichier de configuration.
+Le script vérifie le SHA-256 du fichier `ultraface/version-RFB-320.onnx`
+et télécharge le modèle s’il manque. Un fichier existant dont l’empreinte
+est incorrecte est signalé et conservé. Le service vérifie à nouveau le
+fichier au démarrage et l’inférence sur CPU fonctionne hors ligne.
+[Fiche UltraFace](https://github.com/onnx/models/tree/main/validated/vision/body_analysis/ultraface)
 
 ### Métadonnées des variantes
 
