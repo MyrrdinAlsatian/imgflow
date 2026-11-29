@@ -38,6 +38,7 @@ préférence qui ne contraint pas la suite du projet.
 - [ADR 0026 · Exécution séquentielle du graphe v1](0026-sequential-pipeline-graph.md)
 - [ADR 0027 · Suivi des nœuds du graphe](0027-graph-node-history.md)
 - [ADR 0028 · Annulation explicite des jobs](0028-job-cancellation.md)
+- [ADR 0032 · Normalisation d’une série](0032-series-normalization.md)
 
 ## Format
 

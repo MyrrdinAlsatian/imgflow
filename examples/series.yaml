@@ -1,0 +1,17 @@
+version: 1
+images:
+  - ../tests/fixtures/oriented.jpg
+  - ../tests/fixtures/transparent.png
+output: ../data/series-example
+canvas:
+  width: 320
+  height: 400
+padding:
+  top: 24
+  right: 32
+  bottom: 40
+  left: 32
+background: transparent
+detectionMode: auto
+alignment: center
+quality: 85

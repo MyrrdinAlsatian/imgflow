@@ -1,7 +1,7 @@
 /** @file CLI entry point for one-shot conversion and watch folder lifecycle management. */
 
 import { extname } from "node:path";
-import { parseArgs } from "node:util";
+import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { processImage } from "./application/process-image.ts";
 import { validateWebpSettings } from "./domain/image.ts";
 
@@ -13,6 +13,7 @@ const usage = [
   `  pixelflow process <input> <output.webp> ${webpOptions}`,
   `  pixelflow watch [data-directory] ${webpOptions} [--stability-ms 2000]`,
   "  pixelflow watch --config <pipelines.yaml>",
+  "  pixelflow batch normalize <series.yaml>",
   "  pixelflow admin --help",
 ].join("\n");
 
@@ -35,6 +36,28 @@ async function openConverter(cache: string | undefined) {
   const ben2 = await openBen2(cache);
 
   return { convert: createSharpWebpConverter(ben2.remove), close: ben2.close };
+}
+
+/** Parses the optional model-cache CLI value into a non-empty directory path. */
+function parseModelCache(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+
+  if (value.length === 0) {
+    throw new Error("--model-cache requires a directory and --remove-background.");
+  }
+
+  return value;
+}
+
+/** Parses the optional configured-watch path from CLI input. */
+function parseConfigFile(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+
+  if (value.length === 0) {
+    throw new Error("Usage: pixelflow watch --config <pipelines.yaml>");
+  }
+
+  return value;
 }
 
 /** Sends SIGINT and SIGTERM to the command's shared shutdown signal. */
@@ -60,20 +83,38 @@ try {
   } else if (command === "admin") {
     const { runAdmin } = await import("./admin.ts");
     await runAdmin(args);
+  } else if (command === "batch") {
+    const batchUsage = "Usage: pixelflow batch normalize <series.yaml>";
+    const [action, file] = args;
+
+    if (action === "--help" && args.length === 1) {
+      console.log(batchUsage);
+    } else {
+      if (action !== "normalize" || !file || args.length !== 2) throw new Error(batchUsage);
+
+      const { runSeriesCommand } = await import("./infrastructure/series-command.ts");
+      await withShutdown(async (signal) => {
+        const result = await runSeriesCommand(file, signal);
+        console.log(JSON.stringify(result));
+
+        if (result.failed) process.exitCode = 1;
+      });
+    }
   } else if (command === "process" || command === "watch") {
-    const options = {
+    const options: ParseArgsOptionsConfig = {
       width: { type: "string", default: "1600" },
       height: { type: "string", default: "1600" },
       quality: { type: "string", default: "85" },
       "remove-background": { type: "boolean" },
       "model-cache": { type: "string" },
-      ...(command === "watch"
-        ? ({
-            "stability-ms": { type: "string", default: "2000" },
-            config: { type: "string" },
-          } as const)
-        : {}),
-    } satisfies Record<string, { type: "string"; default?: string } | { type: "boolean" }>;
+    };
+
+    if (command === "watch") {
+      Object.assign(options, {
+        "stability-ms": { type: "string", default: "2000" },
+        config: { type: "string" },
+      });
+    }
 
     const { values, positionals, tokens } = parseArgs({
       args,
@@ -82,12 +123,11 @@ try {
       options,
     });
 
-    const file = values.config;
+    // SAFETY: The "config" option is declared with type "string", so parseArgs only supplies a string or undefined for this value.
+    const file = parseConfigFile(values.config as string | undefined);
 
     if (file !== undefined) {
       if (
-        typeof file !== "string" ||
-        !file ||
         positionals.length ||
         tokens.some((token) => token.kind === "option" && token.name !== "config")
       ) {
@@ -103,9 +143,10 @@ try {
         quality: Number(values.quality),
       };
 
-      const cache = values["model-cache"];
+      // SAFETY: The "model-cache" option is declared with type "string", so parseArgs only supplies a string or undefined for this value.
+      const cache = parseModelCache(values["model-cache"] as string | undefined);
 
-      if (cache !== undefined && (!cache || !values["remove-background"])) {
+      if (cache !== undefined && !values["remove-background"]) {
         throw new Error("--model-cache requires a directory and --remove-background.");
       }
 

@@ -4,12 +4,8 @@ import { faceDetectionSize, planFaceCrop } from "../domain/face-crop.ts";
 import type { FaceCropOptions } from "../domain/face-crop.ts";
 import { materialize } from "./sharp-image.ts";
 
-/** Runs detection on a small RGB view and crops the original-resolution frame. */
-export async function faceCrop(
-  image: Sharp,
-  options: FaceCropOptions,
-  detect: FaceDetector,
-): Promise<Sharp> {
+/** Detects a face in a small RGB view while keeping coordinates relative to the source. */
+export async function detectFace(image: Sharp, detect: FaceDetector, threshold: number) {
   const { width, height } = faceDetectionSize;
 
   const pixels = await image
@@ -20,7 +16,16 @@ export async function faceCrop(
     .raw()
     .toBuffer();
 
-  const face = await detect({ width, height, pixels }, options.threshold);
+  return detect({ width, height, pixels }, threshold);
+}
+
+/** Runs detection on a small RGB view and crops the original-resolution frame. */
+export async function faceCrop(
+  image: Sharp,
+  options: FaceCropOptions,
+  detect: FaceDetector,
+): Promise<Sharp> {
+  const face = await detectFace(image, detect, options.threshold);
   const crop = planFaceCrop(await image.metadata(), face, options);
 
   if (!crop) return image;

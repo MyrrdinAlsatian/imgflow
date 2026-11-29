@@ -58,6 +58,40 @@ pipelines:
           - format: png
 ```
 
+## Normaliser une série
+
+`node dist/main.js batch normalize ./examples/series.yaml` traite une
+liste d’images sur un cadre commun. L’[exemple YAML](../examples/series.yaml)
+utilise deux images du dépôt. Les chemins d’entrée, de sortie et de
+modèle sont relatifs au YAML.
+
+| Champ                             | Usage                                                                                                            |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `version`                         | Version du fichier, actuellement `1`.                                                                            |
+| `images`                          | Liste ordonnée de fichiers JPEG, PNG ou WebP à une seule image.                                                  |
+| `output`                          | Dossier dans lequel un sous-dossier par exécution est créé.                                                      |
+| `canvas.width` et `canvas.height` | Cadre final en pixels, limité à 16 383 px par côté et 64 millions de pixels.                                     |
+| `padding`                         | Marges minimales en pixels par côté (`top`, `right`, `bottom`, `left`). Valeur par défaut de 0 pour chaque côté. |
+| `background`                      | `transparent` par défaut, ou une couleur opaque `#RRGGBB`.                                                       |
+| `detectionMode`                   | `auto` par défaut, `alpha` pour une source transparente, `white` pour un sujet sur fond blanc.                   |
+| `alignment`                       | `center` par défaut. `face` utilise le repère UltraFace lorsqu’un visage est détecté.                            |
+| `modelCache`                      | Répertoire contenant le modèle UltraFace pour `alignment: face`. Valeur par défaut `models`.                     |
+| `quality`                         | Qualité WebP de 1 à 100, avec 85 par défaut.                                                                     |
+
+PixelFlow applique l’orientation EXIF, détecte le sujet et le met à
+l’échelle en conservant ses proportions. Le sujet entier reste dans les
+marges demandées. Avec `alignment: face`, le service rapproche le visage
+du centre autant que le permettent les marges. Il centre le sujet quand
+aucun visage n’est détecté. [Préparer UltraFace](#cadrage-guidé-par-un-visage)
+
+Chaque lot contient un `manifest.json` qui reprend l’ordre des sources.
+Les fichiers portent leur rang, par exemple `0001.webp`. Quand une image
+échoue ou qu’aucun sujet n’est détecté, l’entrée correspondante indique
+`status: "failed"` et un diagnostic. Les autres images continuent.
+Le lot et son manifeste sont publiés ensemble. Le code de sortie est
+`1` si au moins une image a échoué. Les originaux restent à leur emplacement.
+[Décision BAT-01](adr/0032-series-normalization.md)
+
 ## API HTTP des jobs
 
 Pour accepter des images par HTTP, ajoute ce bloc sous `settings` dans le YAML du

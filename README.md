@@ -182,6 +182,19 @@ L’[exemple avec plusieurs pipelines](docs/configuration.md#exécuter-plusieurs
 
 L’[exemple HTTP multipart](examples/http-jobs/README.md) montre comment choisir une recette par envoi, suivre le job et télécharger les variantes.
 
+## Normaliser une série d’images
+
+Depuis la racine du dépôt, compile le projet puis exécute l’exemple local.
+
+```powershell
+corepack pnpm build
+node dist/main.js batch normalize ./examples/series.yaml
+```
+
+La commande traite les images dans l’ordre du YAML et publie des WebP sur
+un cadre commun. Elle imprime le dossier du lot et le nombre d’images
+réussies ou en échec. [Configuration des séries](docs/configuration.md#normaliser-une-série)
+
 ## Détourer une image avec BEN2
 
 Préparer le cache une fois sur une machine connectée. Cette commande télécharge l’export BEN2 FP16 épinglé (219 Mo) et vérifie la somme SHA-256 de chaque fichier. On peut ensuite copier le dossier `models/ben2/` sur une autre machine.
