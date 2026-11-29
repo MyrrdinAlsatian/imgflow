@@ -254,13 +254,12 @@ Depuis la racine du projet, utilise la
 
 Au démarrage, PixelFlow fige les étapes YAML et leurs valeurs par défaut,
 le moteur choisi, ainsi que les fichiers utilisés pour le filigrane, le fond,
-BEN2 ou UltraFace. Les ressources référencées doivent être lisibles avant
+BEN2 ou UltraFace. Les ressources référencées doivent être valides avant
 l’ouverture des dossiers surveillés et de l’API HTTP.
 
 Chaque nouveau job conserve cette recette lors des reprises, y compris
 après un redémarrage avec un nouveau YAML. La commande `admin retry`
-reprend la recette du job d’origine. Les nouveaux dépôts utilisent la
-recette préparée au dernier démarrage.
+reprend la recette du job d’origine.
 
 Sauvegarde le répertoire `recipes/` avec le journal dans
 `settings.stateDirectory`. Plusieurs recettes peuvent partager une même
@@ -269,6 +268,27 @@ les relances. Avant la première activation, termine les anciens jobs
 avec leur configuration d’origine. Si un ancien job sans recette reste
 à traiter, PixelFlow signale que sa recette d’origine est inconnue et
 utilise celle du service.
+
+### Rechargement à chaud du YAML
+
+Enregistre le YAML pendant que le service tourne pour modifier les étapes,
+le moteur, le répertoire source des modèles ou le cache BEN2. Par exemple,
+supprime `settings.maskCache` pour désactiver le cache des masques. Une fois
+le fichier stabilisé, PixelFlow prépare les recettes et leurs ressources,
+puis les active ensemble. Les nouveaux dépôts et envois HTTP utilisent les
+recettes activées. Les dossiers et envois déjà admis gardent leur recette et
+leurs sorties prévues.
+
+Pour remplacer le fichier en une seule opération, écris le nouveau YAML dans
+le même dossier, puis renomme-le sur le fichier surveillé. Si le fichier est
+illisible ou qu’une recette ne peut pas être préparée, PixelFlow journalise
+l’erreur et garde la configuration active. Enregistre à nouveau le YAML
+après avoir corrigé l’erreur ou remplacé un modèle, un fond ou un filigrane.
+
+Un redémarrage est requis pour ajouter, supprimer ou renommer un pipeline,
+modifier les dossiers, le répertoire d’état, les réglages HTTP, la concurrence,
+la stabilité des dépôts, le budget de relances, l’intervalle de scan ou le
+niveau de journalisation.
 
 ### Cache des masques BEN2
 
@@ -292,8 +312,9 @@ L’âge est calculé depuis l’écriture.
 
 PixelFlow recalcule les entrées invalides. Un masque trop grand pour le
 budget est utilisé directement. Une erreur d’accès au cache est journalisée
-et le traitement reprend via BEN2. Remplace les fichiers du modèle service
-arrêté, puis redémarre pour charger la session et son empreinte.
+et le traitement reprend via BEN2. Après avoir préparé une nouvelle version
+du modèle, enregistre le YAML pour qu’il soit relu. La version du modèle
+et son empreinte sont conservées pour les jobs déjà admis.
 
 ### Ombre portée
 
@@ -582,7 +603,7 @@ combinée à `preview: thumbhash` dans le même export.
   `.srcset`. Après publication, le suivi liste aussi les images effectivement
   produites. Le fichier `.srcset` et ses images sont publiés ensemble.
 
-Conserver le même répertoire d’état et les mêmes chemins de pipeline tant que des jobs sont en cours. Lors d’une reprise, les nouvelles tentatives utilisent les étapes configurées au redémarrage. Exécuter un seul service par arborescence de données et par répertoire d’état. [Décision de persistance](adr/0007-durable-watch-jobs.md)
+Conserver le même répertoire d’état et les mêmes chemins de pipeline tant que des jobs sont en cours. Les tentatives reprises utilisent la recette associée à leur admission. Exécuter un seul service par arborescence de données et par répertoire d’état. [Décision de persistance](adr/0007-durable-watch-jobs.md) · [Recettes persistantes](adr/0029-durable-job-recipes.md)
 
 ## Copyright et filigrane
 

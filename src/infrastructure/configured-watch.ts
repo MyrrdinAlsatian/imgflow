@@ -1,14 +1,48 @@
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import PQueue from "p-queue";
 import pino from "pino";
 import type { BackgroundRemover } from "../application/background-remover.ts";
 import type { FaceDetector } from "../application/face-detector.ts";
 import { exportManifestName, variantOutputName } from "../domain/image-pipeline.ts";
 import { cacheBackgroundRemover } from "./foreground-mask-cache.ts";
+import type { MaskCacheLimits } from "./foreground-mask-cache.ts";
 import { pipelineRecipes } from "./pipeline-recipes.ts";
+import { openSharpImage } from "./sharp-image.ts";
 import { createGraphPipelineRenderer, createPipelineRenderer } from "./sharp-pipeline.ts";
 import { loadWatchConfig } from "./watch-config.ts";
+import { configRevision, reloadWatchConfig } from "./watch-config-reload.ts";
 import { runWatchFolders } from "./watch-folder.ts";
+import type { ActiveWatchRecipe } from "./watch-folder.ts";
+
+type WatchConfig = Awaited<ReturnType<typeof loadWatchConfig>>;
+
+/** Captures the listener, journal, topology and controls bound for the life of the service. */
+function restartSettings({ settings, pipelines }: WatchConfig) {
+  const {
+    stateDirectory,
+    http,
+    concurrency,
+    stabilityMs,
+    maxRetries,
+    scanIntervalSeconds,
+    logLevel,
+  } = settings;
+
+  const directories = pipelines
+    .map(({ id, directories }) => ({ id, directories }))
+    .sort((left, right) => left.id.localeCompare(right.id));
+
+  return JSON.stringify({
+    stateDirectory,
+    http,
+    concurrency,
+    stabilityMs,
+    maxRetries,
+    scanIntervalSeconds,
+    logLevel,
+    directories,
+  });
+}
 
 /** Holds at most one generation of a model. Callers serialize initialization and inference. */
 function modelSlot<T extends { close: () => Promise<void> }>(open: (key: string) => Promise<T>) {
@@ -34,15 +68,18 @@ function modelSlot<T extends { close: () => Promise<void> }>(open: (key: string)
 }
 
 /**
- * Validates YAML, saves immutable recipes and starts all configured watch folders.
+ * Starts the configured watch folders and replaces their active recipes after validated YAML edits.
  *
  * @param file - YAML configuration file to load before accepting jobs.
  * @param shutdown - Signal to stop admissions and finish jobs already in progress.
- * @returns Resolves after watcher shutdown and release of loaded model sessions.
- * @throws On invalid configuration, snapshot or model preparation failure, or a watch service error.
+ * @returns Resolves after the watchers, reload task and model sessions have closed.
+ * @throws On invalid initial configuration, snapshot or model preparation failure, or a watch service error.
  */
 export async function runConfiguredWatch(file: string, shutdown: AbortSignal): Promise<void> {
-  const { settings, pipelines } = await loadWatchConfig(file);
+  const path = resolve(file);
+  const initialRevision = await configRevision(path).catch(() => undefined);
+  const initial = await loadWatchConfig(path);
+  const { settings, pipelines } = initial;
 
   if (shutdown.aborted) return;
 
@@ -53,20 +90,8 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
   const ben2 = modelSlot(async (key) => {
     const directory = await recipes.modelDirectory(key, "BEN2");
     const { openBen2 } = await import("./ben2.ts");
-    const model = await openBen2(directory, settings.maskCache !== undefined);
 
-    const remove =
-      model.cacheIdentity && settings.maskCache
-        ? cacheBackgroundRemover(
-            model.remove,
-            join(settings.stateDirectory, "cache", "ben2"),
-            model.cacheIdentity,
-            settings.maskCache,
-            logger,
-          )
-        : model.remove;
-
-    return { remove, close: model.close };
+    return openBen2(directory, true);
   });
 
   const ultraFace = modelSlot(async (key) => {
@@ -75,12 +100,33 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
     return (await import("./ultraface.ts")).openUltraFace(directory);
   });
 
-  function renderer(recipe: Awaited<ReturnType<typeof recipes.load>>) {
+  function renderer(
+    recipe: Awaited<ReturnType<typeof recipes.load>>,
+    maskCache: MaskCacheLimits | undefined,
+  ) {
     const ben2Key = recipe.ben2;
     const ultraFaceKey = recipe.ultraFace;
+    let previousModel: Awaited<ReturnType<typeof ben2.get>> | undefined;
+    let cachedRemoval: BackgroundRemover | undefined;
 
     const remove: BackgroundRemover | undefined = ben2Key
-      ? (image) => inference.add(async () => (await ben2.get(ben2Key)).remove(image))
+      ? (image) =>
+          inference.add(async () => {
+            const model = await ben2.get(ben2Key);
+
+            if (maskCache && model.cacheIdentity && model !== previousModel) {
+              cachedRemoval = cacheBackgroundRemover(
+                model.remove,
+                join(settings.stateDirectory, "cache", "ben2"),
+                model.cacheIdentity,
+                maskCache,
+                logger,
+              );
+              previousModel = model;
+            }
+
+            return (cachedRemoval ?? model.remove)(image);
+          })
       : undefined;
 
     const detect: FaceDetector | undefined = ultraFaceKey
@@ -94,24 +140,55 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
     return createRenderer(recipe.steps, remove, detect);
   }
 
-  const resolve = async (key: string) => renderer(await recipes.load(key));
+  const validatedModels = new Set<string>();
+  const reloadStop = new AbortController();
+  const signal = AbortSignal.any([shutdown, reloadStop.signal]);
+  let reload: Promise<void> | undefined;
 
-  try {
-    const configured = [];
+  async function prepare(candidate: WatchConfig) {
+    const { pipelineEngine, modelCache, maskCache } = candidate.settings;
+    const store = pipelineRecipes(settings.stateDirectory, modelCache);
+    const configured = new Map<string, ActiveWatchRecipe>();
+    const validatedImages = new Set<string>();
 
-    for (const { id, directories, steps } of pipelines) {
-      const key = await recipes.save(settings.pipelineEngine, steps);
-      const recipe = await recipes.load(key);
+    for (const { id, steps } of candidate.pipelines) {
+      if (signal.aborted) break;
 
-      if (shutdown.aborted) return;
+      const key = await store.save(pipelineEngine, steps);
+      const recipe = await store.load(key);
 
-      if (recipe.ben2) await ben2.get(recipe.ben2);
+      for (const step of recipe.steps) {
+        const path =
+          step.type === "watermark"
+            ? step.image
+            : step.type === "compose-background" && step.background.type === "image"
+              ? step.background.image
+              : undefined;
 
-      if (recipe.ultraFace) await ultraFace.get(recipe.ultraFace);
-      configured.push({
-        id,
-        directories,
-        outputNames: steps.flatMap((step) => {
+        if (!path || validatedImages.has(path)) continue;
+
+        const image = await openSharpImage(path);
+        await image.stats();
+        validatedImages.add(path);
+      }
+
+      // Untested generations may be initialized only between inference calls.
+      for (const [generation, slot] of [
+        [recipe.ben2, ben2],
+        [recipe.ultraFace, ultraFace],
+      ] as const) {
+        if (!generation || validatedModels.has(generation) || signal.aborted) continue;
+
+        await inference.add(async () => {
+          if (signal.aborted) return;
+          await slot.get(generation);
+          validatedModels.add(generation);
+        });
+      }
+
+      configured.set(id, {
+        key,
+        outputNames: recipe.steps.flatMap((step) => {
           if (step.type !== "export") return [];
           const names = step.variants.map(variantOutputName);
 
@@ -119,14 +196,67 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
 
           return names;
         }),
-        stabilityMs: settings.stabilityMs,
-        render: renderer(recipe),
-        recipe: { id: key, resolve },
+        render: renderer(recipe, maskCache),
       });
     }
 
-    await runWatchFolders(configured, settings.concurrency, logger, shutdown, settings);
+    return { configured, maskCache };
+  }
+
+  try {
+    let active = await prepare(initial);
+
+    if (signal.aborted) return;
+
+    const restart = restartSettings(initial);
+    reload = reloadWatchConfig(
+      path,
+      initialRevision,
+      async () => {
+        const candidate = await loadWatchConfig(path);
+
+        if (restartSettings(candidate) !== restart) {
+          throw new Error("Changing the directory layout or service settings requires a restart.");
+        }
+
+        const replacement = await prepare(candidate);
+
+        return () => {
+          active = replacement;
+        };
+      },
+      logger,
+      signal,
+    );
+
+    await runWatchFolders(
+      pipelines.map(({ id, directories }) => ({
+        id,
+        directories,
+        stabilityMs: settings.stabilityMs,
+        active() {
+          const recipe = active.configured.get(id);
+
+          if (!recipe) throw new Error(`No active recipe for pipeline "${id}".`);
+
+          return recipe;
+        },
+        async resolve(key: string) {
+          return renderer(await recipes.load(key), active.maskCache);
+        },
+      })),
+      settings.concurrency,
+      logger,
+      signal,
+      settings,
+    );
   } finally {
-    await Promise.all([ben2.close(), ultraFace.close()]);
+    reloadStop.abort();
+
+    try {
+      await reload;
+    } finally {
+      await Promise.all([ben2.close(), ultraFace.close()]);
+    }
   }
 }

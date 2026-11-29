@@ -19,8 +19,10 @@ type HttpPipeline = Readonly<{
   id: string;
   scope: string;
   output: string;
-  outputNames: readonly string[];
-  submit(name: string, data: Buffer): Promise<JobRecord>;
+  submit(
+    name: string,
+    data: Buffer,
+  ): Promise<Readonly<{ job: JobRecord; outputNames: readonly string[] }>>;
 }>;
 
 type JobResponse = Readonly<{
@@ -194,7 +196,7 @@ export async function startJobHttp(
 
         if (response.destroyed) return;
         const estimate = estimateProcessingMs(target.scope);
-        const job = await target.submit(input.name, data);
+        const { job, outputNames } = await target.submit(input.name, data);
         const statusUrl = `/jobs/${job.id}`;
         response.setHeader("Location", statusUrl);
         json(response, 202, {
@@ -202,7 +204,7 @@ export async function startJobHttp(
           status: job.status,
           statusUrl,
           estimatedProcessingMs: estimate,
-          outputs: links(job.id, target.outputNames),
+          outputs: links(job.id, outputNames),
         });
       } finally {
         uploading = false;

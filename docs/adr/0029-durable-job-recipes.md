@@ -33,6 +33,5 @@ Les ressources copiées occupent de l’espace supplémentaire dès la première
 utilisation et à chaque nouvelle version du fichier. La sauvegarde doit
 inclure les recettes avec le journal.
 
-Les modifications de configuration prennent effet au redémarrage.
-Le rechargement à chaud et les mesures de concurrence restent couverts
-par leurs étapes respectives.
+Le premier incrément demandait un redémarrage pour toute modification.
+L’[ADR 0030](0030-watch-config-reload.md) décrit la bascule des recettes à chaud.

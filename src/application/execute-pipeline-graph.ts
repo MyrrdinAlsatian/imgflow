@@ -24,6 +24,7 @@ export async function executePipelineGraph<Frame extends object>(
   const outputs = new Map<string, readonly RenderedVariant[]>();
 
   for (const node of nodes) {
+
     if (node.type === "output") continue;
 
     const id = node.input.nodeId;
@@ -31,6 +32,7 @@ export async function executePipelineGraph<Frame extends object>(
   }
 
   try {
+    
     for (const [position, node] of nodes.entries()) {
       const type = node.type === "frame" ? node.step.type : "export";
 
@@ -50,6 +52,7 @@ export async function executePipelineGraph<Frame extends object>(
       observeNode?.({ ...details, state: "running" });
 
       try {
+
         if (node.type === "output") {
           const rendered = node.inputs.flatMap(({ nodeId }) => {
             const files = outputs.get(nodeId);

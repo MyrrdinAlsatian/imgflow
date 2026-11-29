@@ -1,4 +1,4 @@
-import { readFile, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { readFile, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import { createHash } from "node:crypto";
 import { createServer } from "node:net";
@@ -10,6 +10,7 @@ import * as v from "valibot";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { PaletteFormat } from "../src/domain/color-palette.ts";
 import { runConfiguredWatch } from "../src/infrastructure/configured-watch.ts";
+import * as sharpPipeline from "../src/infrastructure/sharp-pipeline.ts";
 
 let root: string;
 let port: number;
@@ -48,7 +49,6 @@ afterEach(async () => {
 
 type ServiceOptions = {
   token?: string;
-  invalidPipeline?: boolean;
   responsiveBudget?: number;
   manifest?: boolean;
   preview?: boolean;
@@ -59,12 +59,6 @@ type ServiceOptions = {
 async function start(options: ServiceOptions = {}) {
   shutdown = new AbortController();
   const config = join(root, "pixelflow.yaml");
-
-  const watermark = options.invalidPipeline
-    ? "      - type: watermark\n        image: invalid.png\n"
-    : "";
-
-  if (options.invalidPipeline) await writeFile(join(root, "invalid.png"), "invalid image");
 
   const responsive =
     options.responsiveBudget === undefined
@@ -100,7 +94,7 @@ pipelines:
     archive: archive
     failed: failed
     steps:
-${watermark}      - type: export
+      - type: export
         manifest: ${options.manifest ?? false}${preview}${palette}
         variants:
           - format: webp
@@ -358,6 +352,98 @@ async function waitForStatus(path: string, expected: ExpectedStatus): Promise<vo
   );
 }
 
+test("reloads admissions and HTTP receipts while running and queued jobs keep their recipe", async () => {
+  const source = new Uint8Array(
+    await readFile(new URL("./fixtures/oriented.jpg", import.meta.url)),
+  );
+
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const original = sharpPipeline.createPipelineRenderer;
+
+  const renderer = vi
+    .spyOn(sharpPipeline, "createPipelineRenderer")
+    .mockImplementationOnce((...args) => {
+      const render = original(...args);
+
+      return async (...input) => {
+        entered.resolve();
+        await release.promise;
+
+        return render(...input);
+      };
+    });
+
+  try {
+    await start();
+    const path = join(root, "pixelflow.yaml");
+    const initial = await readFile(path, "utf8");
+    const candidate = initial.replace("name: preview", "name: updated");
+
+    const expected = (statusUrl: string, name: string) =>
+      ["image.webp", name].map((file) => ({ name: file, url: `${statusUrl}/outputs/${file}` }));
+
+    async function submit(name: string) {
+      const response = await upload(source);
+      const statusUrl = response.headers.get("location") ?? "";
+      const body: unknown = await response.json();
+      expect(response.status).toBe(202);
+      expect(body).toMatchObject({ outputs: expected(statusUrl, name) });
+
+      return statusUrl;
+    }
+
+    const running = await submit("preview.jpg");
+    await entered.promise;
+    const queued = await submit("preview.jpg");
+    await waitForStatus(queued, { status: "pending", attempts: 0 });
+
+    await writeFile(path, "pipelines: [");
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    const duringEdit = await submit("preview.jpg");
+
+    await writeFile(path, candidate.replace("output: output", "output: other"));
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    const afterRejectedLayout = await submit("preview.jpg");
+
+    const temporary = join(root, "pixelflow.tmp");
+    await writeFile(temporary, candidate);
+    await rename(temporary, path);
+    await vi.waitFor(() => expect(renderer).toHaveBeenCalledTimes(2), { timeout: 4000 });
+    const admittedAfterReload = await submit("updated.jpg");
+    await writeFile(join(root, "input", "deposited.jpg"), source);
+    await waitForStatus(running, { status: "running", attempts: 1 });
+    release.resolve();
+
+    await Promise.all(
+      [running, queued, duringEdit, afterRejectedLayout].map((statusUrl) =>
+        waitForStatus(statusUrl, {
+          status: "completed",
+          outputs: expected(statusUrl, "preview.jpg"),
+        }),
+      ),
+    );
+    await waitForStatus(admittedAfterReload, {
+      status: "completed",
+      outputs: expected(admittedAfterReload, "updated.jpg"),
+    });
+    await vi.waitFor(
+      async () => {
+        const ids = await readdir(join(root, "archive"));
+        const httpJobs = [running, queued, duringEdit, afterRejectedLayout, admittedAfterReload];
+        const deposit = ids.find((id) => !httpJobs.includes(`/jobs/${id}`));
+
+        if (!deposit) throw new Error("Waiting for the watched deposit.");
+        expect(await readdir(join(root, "output", deposit))).toContain("updated.jpg");
+      },
+      { timeout: 4000 },
+    );
+  } finally {
+    release.resolve();
+    renderer.mockRestore();
+  }
+}, 15_000);
+
 test("accepts an image, exposes its published variants and retains the job after restart", async () => {
   const source = await readFile(new URL("./fixtures/oriented.jpg", import.meta.url));
   await start();
@@ -455,7 +541,7 @@ test("rejects invalid, mismatched, truncated and oversized uploads without retai
 });
 
 test("reports failed jobs without a downloadable output", async () => {
-  await start({ invalidPipeline: true });
+  await start({ responsiveBudget: 1 });
   const source = await readFile(new URL("./fixtures/oriented.jpg", import.meta.url));
   const accepted = await upload(new Uint8Array(source));
   expect(accepted.status).toBe(202);

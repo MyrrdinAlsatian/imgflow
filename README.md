@@ -89,9 +89,12 @@ docker inspect --format '{{json .State.Health}}' "$(docker compose ps -q pixelfl
 docker compose stop
 docker compose start
 
-# Recréer après une modification de configuration
+# Recréer après un changement qui exige un redémarrage
 docker compose up -d --force-recreate
 ```
+
+Les recettes YAML peuvent être [rechargées à chaud](docs/configuration.md#rechargement-à-chaud-du-yaml).
+Compose monte le fichier YAML individuellement. Si un remplacement par renommage n’est pas visible dans le conteneur, recrée le service avec la commande ci-dessus.
 
 Pour arrêter le service sans supprimer les données, utiliser `docker compose stop`. Ne pas supprimer `data/` ni `models/` : ils contiennent respectivement le journal SQLite, les originaux et le modèle.
 

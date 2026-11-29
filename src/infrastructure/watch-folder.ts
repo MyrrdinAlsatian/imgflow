@@ -104,15 +104,26 @@ export function runWatchFolder(
   );
 }
 
-/** A non-recursive input folder, its work directories and its renderer. */
+/** The renderer and output names captured together when a job is admitted. */
+export type ActiveWatchRecipe = Readonly<{
+  key: string;
+  outputNames: readonly string[];
+  render: JobRenderer;
+}>;
+
+/** A non-recursive input folder with either a configured recipe selector or a fixed renderer. */
 type WatchPipeline = Readonly<{
-  id?: string;
-  outputNames?: readonly string[];
   directories: WatchDirectories;
   stabilityMs: number;
-  render: JobRenderer;
-  recipe?: Readonly<{ id: string; resolve: (id: string) => Promise<JobRenderer> }>;
-}>;
+}> &
+  (
+    | Readonly<{ render: JobRenderer }>
+    | Readonly<{
+        id: string;
+        active(): ActiveWatchRecipe;
+        resolve(key: string): Promise<JobRenderer>;
+      }>
+  );
 
 type Reliability = Readonly<{
   stateDirectory: string;
@@ -168,29 +179,29 @@ export async function runWatchFolders(
       ? await startJobHttp(
           reliability.http,
           prepared.flatMap(({ pipeline, storage }) => {
-            const { id, outputNames, directories, recipe } = pipeline;
+            if (!("active" in pipeline)) return [];
 
-            if (!id || !outputNames) return [];
+            const { id, directories } = pipeline;
 
             return [
               {
                 id,
                 scope: directories.input,
                 output: directories.output,
-                outputNames,
-                async submit(name: string, data: Buffer): Promise<JobRecord> {
+                async submit(name: string, data: Buffer) {
+                  const { key, outputNames } = pipeline.active();
                   const job = { id: randomUUID(), name, scope: directories.input };
 
-                  await storage.storeUpload(job, data, recipe?.id);
+                  await storage.storeUpload(job, data, key);
 
                   // The periodic scan can adopt the original as soon as its directory is visible.
-                  const record =
+                  const admitted =
                     journal.find(job.id) ??
-                    journal.add(job, JSON.stringify(directories), null, recipe?.id);
+                    journal.add(job, JSON.stringify(directories), null, key);
 
                   schedules.get(job.scope)?.(job.id);
 
-                  return record;
+                  return { job: admitted, outputNames };
                 },
               },
             ];
@@ -222,7 +233,8 @@ export async function runWatchFolders(
       await Promise.all(
         prepared.map(async ({ pipeline, storage }) => {
           try {
-            const pipelineLogger = pipeline.id ? logger.child({ pipeline: pipeline.id }) : logger;
+            const pipelineLogger =
+              "id" in pipeline ? logger.child({ pipeline: pipeline.id }) : logger;
             await watchPipeline(
               pipeline,
               storage,
@@ -251,7 +263,7 @@ export async function runWatchFolders(
 }
 
 async function watchPipeline(
-  { directories, stabilityMs, render, recipe }: WatchPipeline,
+  pipeline: WatchPipeline,
   {
     input,
     storage,
@@ -270,6 +282,7 @@ async function watchPipeline(
   health: WatchHealth | undefined,
   schedules: Map<string, (id: string) => void>,
 ): Promise<void> {
+  const { directories, stabilityMs } = pipeline;
   const inputs = new Map<string, Promise<void>>();
   const jobs = new Map<string, Promise<void>>();
   const changed = new Set<string>();
@@ -328,18 +341,23 @@ async function watchPipeline(
     const renderJob: JobRenderer = async (...args) => {
       const recipeId = journal.recipe(job.id);
 
-      if (recipeId !== undefined) {
-        if (!recipe) throw new Error("This job requires a configured pipeline recipe.");
-        const jobRenderer = recipeId === recipe.id ? render : await recipe.resolve(recipeId);
+      if ("render" in pipeline) {
+        if (recipeId !== undefined)
+          throw new Error("This job requires a configured pipeline recipe.");
 
-        return jobRenderer(...args);
+        return pipeline.render(...args);
       }
 
-      if (recipe) {
+      const { key, render } = pipeline.active();
+
+      if (recipeId === undefined) {
         logger.warn({ jobId: job.id }, "Original recipe is unknown; using the current recipe");
       }
 
-      return render(...args);
+      const jobRenderer =
+        recipeId === undefined || recipeId === key ? render : await pipeline.resolve(recipeId);
+
+      return jobRenderer(...args);
     };
 
     const result = await processWatchJob(record, job, renderJob, storage, journal, maxRetries);
@@ -424,7 +442,7 @@ async function watchPipeline(
         { id: randomUUID(), name, scope: input },
         layout,
         fileSignature(stamp),
-        recipe?.id,
+        "active" in pipeline ? pipeline.active().key : undefined,
       );
 
     scheduleJob(record.id);
