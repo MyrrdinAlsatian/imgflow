@@ -30,6 +30,7 @@ préférence qui ne contraint pas la suite du projet.
 - [ADR 0018 · Palette des couleurs dominantes](0018-export-color-palette.md)
 - [ADR 0019 · Métadonnées des variantes](0019-export-metadata.md)
 - [ADR 0020 · Ombre portée sur le canal alpha](0020-drop-shadow.md)
+- [ADR 0021 · Composition du fond](0021-compose-background.md)
 
 ## Format
 

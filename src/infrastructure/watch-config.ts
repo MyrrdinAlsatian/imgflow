@@ -227,6 +227,17 @@ const step = v.variant("type", [
     color: v.optional(color, dropShadowDefaults.color),
   }),
   v.strictObject({
+    type: v.literal("compose-background"),
+    background: v.variant("type", [
+      v.strictObject({ type: v.literal("color"), color }),
+      v.strictObject({
+        type: v.literal("image"),
+        image: pathSchema,
+        fit: v.optional(v.picklist(["cover", "contain"]), "cover"),
+      }),
+    ]),
+  }),
+  v.strictObject({
     type: v.literal("trim"),
     padding: v.optional(proportion, 0),
   }),
@@ -480,11 +491,20 @@ export async function loadWatchConfig(file: string) {
 
       pipelines.push({
         id,
-        steps: steps.map((current) =>
-          current.type === "watermark"
-            ? { ...current, image: resolve(base, current.image) }
-            : current,
-        ),
+        steps: steps.map((current) => {
+          if (current.type === "watermark") {
+            return { ...current, image: resolve(base, current.image) };
+          }
+
+          if (current.type === "compose-background" && current.background.type === "image") {
+            return {
+              ...current,
+              background: { ...current.background, image: resolve(base, current.background.image) },
+            };
+          }
+
+          return current;
+        }),
         directories,
       });
     }

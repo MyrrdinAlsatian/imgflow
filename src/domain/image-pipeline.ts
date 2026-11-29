@@ -39,6 +39,11 @@ export type ImageVariant =
   | (Readonly<{ format: "jpeg"; name: string; quality: number; background: string }> &
       VariantOptions);
 
+/** A solid color or local image placed behind the current frame. */
+export type CompositionBackground =
+  | Readonly<{ type: "color"; color: string }>
+  | Readonly<{ type: "image"; image: string; fit: "cover" | "contain" }>;
+
 /**
  * A validated step in a pipeline's execution order, discriminated by `type`.
  * Normalization, when present, comes first. The final export encodes every variant from the
@@ -51,6 +56,7 @@ export type PipelineStep =
   | (Readonly<{ type: "auto-crop" }> & AutoCropOptions)
   | Readonly<{ type: "trim"; padding: number }>
   | (Readonly<{ type: "drop-shadow" }> & DropShadowOptions)
+  | Readonly<{ type: "compose-background"; background: CompositionBackground }>
   | Readonly<{ type: "copyright"; text: string }>
   | Readonly<{
       type: "watermark";

@@ -261,6 +261,34 @@ Le cadre s’agrandit pour accueillir le décalage et le halo. Le pipeline
 signale une erreur si le résultat dépasse 16 383 px sur un côté ou
 64 millions de pixels.
 
+### Composition du fond
+
+L’étape `compose-background` place un fond derrière l’image courante et
+conserve la taille du cadre. Place-la après le détourage et le recadrage,
+ainsi qu’après `drop-shadow` si l’ombre doit apparaître sur le fond.
+
+```yaml
+- type: compose-background
+  background: { type: color, color: "#F4F1EB" }
+```
+
+Pour utiliser une image de fond, indique le chemin d’un JPEG, PNG ou WebP
+relatif au fichier YAML.
+
+```yaml
+- type: compose-background
+  background:
+    type: image
+    image: ./fonds/studio.jpg
+    fit: cover
+```
+
+`cover`, le réglage par défaut, remplit le cadre en recadrant l’image de
+fond au centre si nécessaire. `contain` centre l’image de fond entière
+et laisse les marges libres transparentes. Les deux modes conservent les
+proportions du fond et appliquent son orientation EXIF. Le fond reste
+visible à travers les pixels semi-transparents du sujet.
+
 ### Métadonnées des variantes
 
 Les exports WebP, AVIF, PNG et JPEG retirent les métadonnées de la source,
