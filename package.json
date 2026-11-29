@@ -16,6 +16,7 @@
     "model:prepare": "node scripts/prepare-ben2.ts",
     "model:prepare:ultraface": "node scripts/prepare-ultraface.ts",
     "bench:ben2": "node scripts/benchmark-ben2.ts",
+    "bench:watch": "node scripts/benchmark-watch.ts",
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run build && pnpm run test && pnpm run start"
   },
   "dependencies": {

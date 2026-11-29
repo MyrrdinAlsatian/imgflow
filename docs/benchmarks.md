@@ -56,6 +56,59 @@ Le dossier surveillé compilé a produit un WebP RGBA 512 × 512 et une archive 
 2. Constituer un corpus réutilisable avec droits documentés. Enregistrer format, dimensions, taille et somme de contrôle de chaque image. Inclure images orientées par EXIF, grands fichiers, portraits aux contours fins et fonds proches du sujet. Réserver les entrées corrompues à la mesure des échecs.
 3. Préparer le modèle localement, désactiver tout accès distant et travailler sur des copies. Faire une série à froid après redémarrage du processus. Distinguer ouverture de session, chargement du modèle et première image. Puis préchauffer sur une image exclue des mesures et réutiliser la session.
 
+## Mesurer la concurrence du watcher pour ENG-01
+
+`bench:watch` lance le service dans un répertoire temporaire avec un lot
+de copies de la même image présentes au démarrage. Le scénario `ben2`
+exécute le détourage à concurrence un. Le scénario `sharp` applique une
+correction colorimétrique à la résolution source. Tous deux exportent
+un WebP et un aperçu JPEG. Utilise `--engine linear` ou `--engine graph`
+pour comparer les moteurs sur le même lot.
+
+Sur Linux avec systemd et le contrôleur mémoire cgroup v2, prépare le
+modèle local et lance chaque lot sous une limite de 6 Gio sans swap.
+[Unités temporaires systemd](https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html) · [Limites mémoire systemd](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html#MemoryMax=bytes)
+
+```sh
+corepack pnpm model:prepare ./models
+
+systemd-run --user --scope --quiet --unit=pixelflow-bench-ben2 \
+  -p MemoryMax=6G -p MemorySwapMax=0 \
+  corepack pnpm --silent bench:watch --scenario ben2 --model-cache ./models \
+  --engine graph --concurrency 1 --jobs 4 --input ./corpus/portrait.jpg > ben2-graph-1.json
+
+systemd-run --user --scope --quiet --unit=pixelflow-bench-sharp \
+  -p MemoryMax=6G -p MemorySwapMax=0 \
+  corepack pnpm --silent bench:watch --scenario sharp \
+  --engine graph --concurrency 1 --jobs 4 --input ./corpus/large-63mp.png > sharp-graph-1.json
+```
+
+Choisis une image proche de 64 Mpx pour `sharp`. Répète chaque
+configuration au moins trois fois, en changeant le nom du rapport.
+Augmente progressivement la concurrence du scénario `sharp` et
+applique le seuil de 4,5 Gio RSS du plan mémoire. Conserve le même
+nombre de jobs et le même fichier pour comparer les moteurs.
+
+Le rapport JSON indique le matériel, les versions, le scénario,
+l’empreinte de l’image, le pic RSS du processus et les temps par job.
+`queueMs` commence à l’admission dans SQLite. `processingMs` couvre
+la tentative et la publication. `toPublicationMs` part du lot de
+dépôts disponible et inclut le démarrage du service. Conserve aussi
+le code de sortie et les événements OOM du cgroup en cas d’interruption.
+Le chemin temporaire est écrit sur stderr avant le lancement du watcher.
+Vérifie la limite effective pendant l’essai avec
+`systemctl --user show pixelflow-bench-sharp.scope -p EffectiveMemoryMax`
+ou avec l’unité BEN2 correspondante.
+Les mesures de ce protocole sur Linux restent à consigner.
+
+Essais de fonctionnement sous Windows x64, Node 24.14.0, Ryzen 7 3700X,
+avec le moteur `graph` et une concurrence de 1.
+
+| Scénario | Lot                                          | Pic RSS       |
+| -------- | -------------------------------------------- | ------------- |
+| Sharp    | Un PNG synthétique de 7 900 × 8 000 px       | 1 081 992 Kio |
+| BEN2     | Deux copies de `tests/fixtures/oriented.jpg` | 4 598 904 Kio |
+
 ## Exécution et compte rendu
 
 - Commencer avec un seul job. Rejouer le même corpus avec les mêmes temps d’arrivée et la même concurrence pour chaque configuration. Répéter au moins trois fois et publier le nombre d’images et de répétitions. Mesurer séparément une montée en charge destinée à estimer le débit maximal.
