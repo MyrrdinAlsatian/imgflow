@@ -1,4 +1,5 @@
 import type { AutoCropOptions } from "./auto-crop.ts";
+import type { PaletteOptions } from "./color-palette.ts";
 import type { ImageDimensions } from "./image.ts";
 
 /** Output-specific maximum dimensions. Resizing preserves aspect ratio and never enlarges. */
@@ -63,7 +64,7 @@ export type PipelineStep =
       variants: readonly ImageVariant[];
       manifest?: boolean | undefined;
       preview?: ExportPreviewAlgorithm | undefined;
-      palette?: Readonly<{ colors: number }> | undefined;
+      palette?: PaletteOptions | undefined;
     }>;
 
 /** Reserved filename for the optional, versioned export manifest. */

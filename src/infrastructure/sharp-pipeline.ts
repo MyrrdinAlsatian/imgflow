@@ -3,6 +3,7 @@ import { stat, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 import type { Sharp } from "sharp";
 import type { BackgroundRemover } from "../application/background-remover.ts";
+import type { PaletteOptions } from "../domain/color-palette.ts";
 import {
   exportManifestName,
   variantFileName,
@@ -234,7 +235,7 @@ async function writeExportManifest(
   staging: string,
   rendered: readonly RenderedVariant[],
   preview: ExportPreviewAlgorithm | undefined,
-  colors: number | undefined,
+  palette: PaletteOptions | undefined,
 ): Promise<RenderedVariant> {
   const files: ExportManifestFile[] = [];
 
@@ -250,7 +251,7 @@ async function writeExportManifest(
     const image = { kind: "image" as const, name, bytes, ...dimensions };
 
     try {
-      files.push({ ...image, ...(await analyzeExportImage(path, preview, colors)) });
+      files.push({ ...image, ...(await analyzeExportImage(path, preview, palette)) });
     } catch (error) {
       throw new Error(`Could not analyze export "${name}".`, { cause: error });
     }
@@ -386,9 +387,7 @@ export function createPipelineRenderer(
         }
 
         if (step.manifest)
-          rendered.push(
-            await writeExportManifest(staging, rendered, step.preview, step.palette?.colors),
-          );
+          rendered.push(await writeExportManifest(staging, rendered, step.preview, step.palette));
 
         return rendered;
       } catch (error) {

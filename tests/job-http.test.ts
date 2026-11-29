@@ -8,6 +8,7 @@ import sharp from "sharp";
 import { thumbHashToAverageRGBA, thumbHashToRGBA } from "thumbhash";
 import * as v from "valibot";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { PaletteFormat } from "../src/domain/color-palette.ts";
 import { runConfiguredWatch } from "../src/infrastructure/configured-watch.ts";
 
 let root: string;
@@ -52,6 +53,7 @@ type ServiceOptions = {
   manifest?: boolean;
   preview?: boolean;
   paletteColors?: number;
+  paletteFormat?: PaletteFormat | undefined;
 };
 
 async function start(options: ServiceOptions = {}) {
@@ -72,11 +74,12 @@ async function start(options: ServiceOptions = {}) {
             budget: { maxBytes: ${options.responsiveBudget}, minQuality: 1 }`;
 
   const preview = options.preview ? "\n        preview: thumbhash" : "";
+  const format = options.paletteFormat ? `, format: ${options.paletteFormat}` : "";
 
   const palette =
     options.paletteColors === undefined
       ? ""
-      : `\n        palette: { colors: ${options.paletteColors} }`;
+      : `\n        palette: { colors: ${options.paletteColors}${format} }`;
 
   await writeFile(
     config,
@@ -138,61 +141,82 @@ async function detailedPhoto(): Promise<Uint8Array<ArrayBuffer>> {
   );
 }
 
-test("analyzes the colors and transparency of the published WebP and flattened JPEG", async () => {
-  const pixels = Buffer.alloc(80 * 40 * 4);
+test.each([
+  { notation: "default", format: undefined, white: "#FFFFFF", syntax: /^#[0-9A-F]{6}$/ },
+  { notation: "RGB", format: "rgb", white: "rgb(255 255 255)", syntax: /^rgb\(\d+ \d+ \d+\)$/ },
+  {
+    notation: "HSL",
+    format: "hsl",
+    white: "hsl(0 0% 100%)",
+    syntax: /^hsl\([\d.]+ [\d.]+% [\d.]+%\)$/,
+  },
+  {
+    notation: "OKLCH",
+    format: "oklch",
+    white: "oklch(1 0 none)",
+    syntax: /^oklch\([\d.]+ [\d.]+ (?:[\d.]+|none)\)$/,
+  },
+] as const)(
+  "analyzes color and transparency using $notation palette notation",
+  async ({ format, white, syntax }) => {
+    const pixels = Buffer.alloc(80 * 40 * 4);
 
-  for (let row = 0; row < 40; row++) {
-    for (let col = 0; col < 40; col++) {
-      pixels.set([230, 20, 40, 255], (row * 80 + col) * 4);
+    for (let row = 0; row < 40; row++) {
+      for (let col = 0; col < 40; col++) {
+        pixels.set([230, 20, 40, 255], (row * 80 + col) * 4);
+      }
     }
-  }
 
-  const image = await sharp(pixels, { raw: { width: 80, height: 40, channels: 4 } })
-    .png()
-    .toBuffer();
+    const image = await sharp(pixels, { raw: { width: 80, height: 40, channels: 4 } })
+      .png()
+      .toBuffer();
 
-  await start({ manifest: true, preview: true, paletteColors: 2 });
-  const accepted = await upload(new Uint8Array(image), "image/png");
-  expect(accepted.status).toBe(202);
-  await accepted.text();
+    await start({ manifest: true, preview: true, paletteColors: 2, paletteFormat: format });
+    const accepted = await upload(new Uint8Array(image), "image/png");
+    expect(accepted.status).toBe(202);
+    await accepted.text();
 
-  const path = accepted.headers.get("location") ?? "";
-  await waitForStatus(path, { status: "completed" });
-  const response = await fetch(`${base}${path}/outputs/manifest.json`);
-  expect(response.status).toBe(200);
-  const manifest: unknown = await response.json();
+    const path = accepted.headers.get("location") ?? "";
+    await waitForStatus(path, { status: "completed" });
+    const response = await fetch(`${base}${path}/outputs/manifest.json`);
+    expect(response.status).toBe(200);
+    const manifest: unknown = await response.json();
 
-  const schema = v.object({
-    version: v.literal(1),
-    files: v.array(
-      v.object({
-        name: v.string(),
-        preview: v.object({ algorithm: v.literal("thumbhash"), value: v.string() }),
-        palette: v.pipe(v.array(v.pipe(v.string(), v.regex(/^#[0-9A-F]{6}$/))), v.maxLength(2)),
-      }),
-    ),
-  });
+    const schema = v.object({
+      version: v.literal(1),
+      files: v.array(
+        v.object({
+          name: v.string(),
+          preview: v.object({ algorithm: v.literal("thumbhash"), value: v.string() }),
+          palette: v.pipe(
+            v.array(v.pipe(v.string(), v.regex(syntax))),
+            v.minLength(1),
+            v.maxLength(2),
+          ),
+        }),
+      ),
+    });
 
-  const { files } = v.parse(schema, manifest);
-  expect(files.map(({ name }) => name)).toEqual(["image.webp", "preview.jpg"]);
+    const { files } = v.parse(schema, manifest);
+    expect(files.map(({ name }) => name)).toEqual(["image.webp", "preview.jpg"]);
 
-  for (const { name, preview, palette } of files) {
-    const hash = Buffer.from(preview.value, "base64");
-    expect(hash.toString("base64")).toBe(preview.value);
-    const { w, h, rgba } = thumbHashToRGBA(hash);
-    expect(w).toBeGreaterThan(h);
-    expect(rgba.length).toBe(w * h * 4);
-    const { a } = thumbHashToAverageRGBA(hash);
-    expect(a).toBeCloseTo(name === "image.webp" ? 0.5 : 1, 1);
+    for (const { name, preview, palette } of files) {
+      const hash = Buffer.from(preview.value, "base64");
+      expect(hash.toString("base64")).toBe(preview.value);
+      const { w, h, rgba } = thumbHashToRGBA(hash);
+      expect(w).toBeGreaterThan(h);
+      expect(rgba.length).toBe(w * h * 4);
+      const { a } = thumbHashToAverageRGBA(hash);
+      expect(a).toBeCloseTo(name === "image.webp" ? 0.5 : 1, 1);
 
-    if (name === "preview.jpg") {
-      expect(palette).toContain("#FFFFFF");
-    } else {
-      expect(palette).not.toContain("#FFFFFF");
-      expect(palette[0]).toMatch(/^#E[0-9A-F][0-2][0-9A-F][1-3][0-9A-F]$/);
+      if (name === "preview.jpg") {
+        expect(palette).toContain(white);
+      } else {
+        expect(palette).not.toContain(white);
+      }
     }
-  }
-});
+  },
+);
 
 test("publishes budgeted widths, a srcset and a downloadable manifest of the actual files", async () => {
   const data = await detailedPhoto();

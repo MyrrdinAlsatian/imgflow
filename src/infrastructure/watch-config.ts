@@ -16,7 +16,7 @@ import {
   pixelBlockSizeRange,
 } from "../domain/image.ts";
 import { variantOutputName } from "../domain/image-pipeline.ts";
-import { defaultPaletteColors, maxPaletteColors } from "../domain/color-palette.ts";
+import { defaultPaletteColors, maxPaletteColors, paletteFormats } from "../domain/color-palette.ts";
 import { defaultMaxRetries, defaultScanIntervalSeconds } from "../domain/job.ts";
 import type { WatchDirectories } from "./watch-files.ts";
 
@@ -216,6 +216,7 @@ const step = v.variant("type", [
     palette: v.optional(
       v.strictObject({
         colors: v.optional(v.pipe(positive, v.maxValue(maxPaletteColors)), defaultPaletteColors),
+        format: v.optional(v.picklist(paletteFormats), "hex"),
       }),
     ),
   }),
@@ -427,7 +428,6 @@ export async function loadWatchConfig(file: string) {
         const field = `${prefix}.${key}`;
 
         const canonical = await physicalPath(resolve(base, location)).catch((error: Error) => {
-
           throw new Error(`${field}: ${error.message}`, {
             cause: error,
           });

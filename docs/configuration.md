@@ -295,17 +295,29 @@ nombre maximal de couleurs entre 1 et 16. Avec `palette: {}`, la limite est de 5
 ```yaml
 - type: export
   manifest: true
-  palette: { colors: 4 }
+  palette: { colors: 4, format: oklch }
   variants:
     - { format: webp, name: hero, widths: [320, 640] }
 ```
 
-Chaque entrée `image` reçoit un tableau `palette` de couleurs sRGB au format
-`#RRGGBB`, classées de la plus à la moins présente. L’analyse part du fichier
-encodé. Elle groupe les couleurs proches, ignore les pixels entièrement
-transparents et pondère les autres par leur opacité. Une image entièrement
-transparente donne un tableau vide. L’option peut être combinée à
-`preview: thumbhash` dans le même export.
+Chaque entrée `image` reçoit un tableau `palette` de couleurs sRGB classées de
+la plus à la moins présente. `format` choisit la notation CSS dans le
+manifeste. Le classement des couleurs reste le même dans chaque format.
+
+| `format`           | Exemple                        |
+| ------------------ | ------------------------------ |
+| `hex` (par défaut) | `#FF0000`                      |
+| `rgb`              | `rgb(255 0 0)`                 |
+| `hsl`              | `hsl(0 100% 50%)`              |
+| `oklch`            | `oklch(0.62796 0.25768 29.23)` |
+
+En `oklch`, les couleurs neutres utilisent une chroma de `0` et une teinte
+`none`. [CSS Color 4](https://www.w3.org/TR/css-color-4/#specifying-oklab-oklch)
+
+L’analyse part du fichier encodé. Elle groupe les couleurs proches, ignore les
+pixels entièrement transparents et pondère les autres par leur opacité. Une
+image entièrement transparente donne un tableau vide. L’option peut être
+combinée à `preview: thumbhash` dans le même export.
 
 ### Budget WebP et variantes responsive
 

@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import { rgbaToThumbHash } from "thumbhash";
 import { dominantColors } from "../domain/color-palette.ts";
+import type { PaletteOptions } from "../domain/color-palette.ts";
 import { maxImagePixels } from "../domain/image.ts";
 import type {
   ExportImageAnalysis,
@@ -15,9 +16,9 @@ const maxSampleEdge = 100;
 export async function analyzeExportImage(
   path: string,
   preview: ExportPreviewAlgorithm | undefined,
-  colors: number | undefined,
+  paletteOptions: PaletteOptions | undefined,
 ): Promise<ExportImageAnalysis> {
-  if (!preview && colors === undefined) return {};
+  if (!preview && !paletteOptions) return {};
 
   const sample = sharp(path, { failOn: "warning", limitInputPixels: maxImagePixels }).resize({
     width: maxSampleEdge,
@@ -28,7 +29,10 @@ export async function analyzeExportImage(
 
   const { data, raw } = await readRgba(sample);
   const hash = preview === "thumbhash" ? rgbaToThumbHash(raw.width, raw.height, data) : undefined;
-  const palette = colors === undefined ? undefined : dominantColors(data, colors);
+
+  const palette = paletteOptions
+    ? dominantColors(data, paletteOptions.colors, paletteOptions.format)
+    : undefined;
 
   const placeholder: ExportPreview | undefined = hash
     ? { algorithm: "thumbhash", value: Buffer.from(hash).toString("base64") }

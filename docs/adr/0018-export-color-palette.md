@@ -23,6 +23,12 @@ pondérée pour restituer chaque couleur. En cas d’égalité, l’ordre croiss
 des groupes RVB départage les couleurs. Le nombre de couleurs est borné et
 les pixels entièrement transparents sont ignorés.
 
+`palette.format` sélectionne la notation CSS du tableau. La conversion vers
+`rgb`, `hsl` ou `oklch` intervient après le calcul et le classement en sRGB.
+L’hexadécimal reste la valeur par défaut des recettes YAML v1.
+La sortie OKLCH repose sur les matrices Oklab pour le sRGB linéaire.
+[Matrices Oklab](https://bottosson.github.io/posts/oklab/#converting-from-linear-srgb-to-oklab)
+
 ## Conséquences
 
 Le calcul reste déterministe et borné par la taille de l’échantillon. Les

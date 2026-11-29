@@ -346,8 +346,12 @@ pipelines:
   );
   await writeFile(config, yaml + "        manifest: true\n        palette: {}\n");
   expect(await loadWatchConfig(config)).toMatchObject({
-    pipelines: [{ steps: [{ type: "export", palette: { colors: 5 } }] }],
+    pipelines: [{ steps: [{ type: "export", palette: { colors: 5, format: "hex" } }] }],
   });
+  await writeFile(config, yaml + "        manifest: true\n        palette: { format: lab }\n");
+  await expect(loadWatchConfig(config)).rejects.toThrow(
+    "pipelines.gallery.steps[0].palette.format",
+  );
 });
 
 test("rejects an invalid field from the normal CLI before creating watcher directories", async () => {
