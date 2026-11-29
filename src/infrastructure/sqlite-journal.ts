@@ -114,6 +114,16 @@ export function ensureCancellationTable(db: DatabaseSync): void {
   `);
 }
 
+/** Adds the recipe association without assigning a recipe to historical jobs. */
+export function ensureRecipeTable(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS job_recipes (
+      job_id TEXT PRIMARY KEY REFERENCES jobs(id),
+      recipe_id TEXT NOT NULL
+    ) STRICT;
+  `);
+}
+
 /**
  * Acquires the SQLite write lock before invoking a synchronous operation.
  *
@@ -165,12 +175,15 @@ function createJournal(db: DatabaseSync): JobJournal {
   `);
   ensureRetryTable(db);
   ensureCancellationTable(db);
+  ensureRecipeTable(db);
 
   const insert = db.prepare(`INSERT INTO jobs
     (id, scope, name, layout, signature, status, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
 
   const find = db.prepare(`SELECT ${fields} FROM jobs WHERE id = ?`);
+  const insertRecipe = db.prepare("INSERT INTO job_recipes (job_id, recipe_id) VALUES (?, ?)");
+  const findRecipe = db.prepare("SELECT recipe_id FROM job_recipes WHERE job_id = ?");
 
   const retrySource = db.prepare(`
     SELECT source.id, source.name, source.scope
@@ -231,14 +244,20 @@ function createJournal(db: DatabaseSync): JobJournal {
   const read = (id: string) => find.get(id) as JobRecord | undefined;
 
   return {
-    add(job, layout, signature) {
+    add(job, layout, signature, recipeId) {
       const status = signature === null ? "pending" : "claiming";
       const now = Date.now();
-      insert.run(job.id, job.scope, job.name, layout, signature, status, now, now);
+      writeJournal(db, () => {
+        insert.run(job.id, job.scope, job.name, layout, signature, status, now, now);
+
+        if (recipeId !== undefined) insertRecipe.run(job.id, recipeId);
+      });
 
       return { ...job, signature, status, attempts: 0, retryAt: null, error: null };
     },
     find: read,
+    recipe: (id) =>
+      v.parse(v.optional(v.object({ recipe_id: v.string() })), findRecipe.get(id))?.recipe_id,
     // SAFETY: The join selects the source job's id, name, and scope, and a source_job_id lookup yields at most one retry lineage row.
     retrySource: (id) => retrySource.get(id) as ReturnType<JobJournal["retrySource"]>,
     // SAFETY: The claim query filters by scope and name and returns only one row; shared fields match JobRecord.

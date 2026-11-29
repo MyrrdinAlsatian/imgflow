@@ -111,6 +111,7 @@ type WatchPipeline = Readonly<{
   directories: WatchDirectories;
   stabilityMs: number;
   render: JobRenderer;
+  recipe?: Readonly<{ id: string; resolve: (id: string) => Promise<JobRenderer> }>;
 }>;
 
 type Reliability = Readonly<{
@@ -167,7 +168,7 @@ export async function runWatchFolders(
       ? await startJobHttp(
           reliability.http,
           prepared.flatMap(({ pipeline, storage }) => {
-            const { id, outputNames, directories } = pipeline;
+            const { id, outputNames, directories, recipe } = pipeline;
 
             if (!id || !outputNames) return [];
 
@@ -180,11 +181,12 @@ export async function runWatchFolders(
                 async submit(name: string, data: Buffer): Promise<JobRecord> {
                   const job = { id: randomUUID(), name, scope: directories.input };
 
-                  await storage.storeUpload(job, data);
+                  await storage.storeUpload(job, data, recipe?.id);
 
                   // The periodic scan can adopt the original as soon as its directory is visible.
                   const record =
-                    journal.find(job.id) ?? journal.add(job, JSON.stringify(directories), null);
+                    journal.find(job.id) ??
+                    journal.add(job, JSON.stringify(directories), null, recipe?.id);
 
                   schedules.get(job.scope)?.(job.id);
 
@@ -249,13 +251,14 @@ export async function runWatchFolders(
 }
 
 async function watchPipeline(
-  { directories, stabilityMs, render }: WatchPipeline,
+  { directories, stabilityMs, render, recipe }: WatchPipeline,
   {
     input,
     storage,
     claim,
     claimed,
     recoverableJobs,
+    uploadRecipe,
     restoreRetry,
   }: Awaited<ReturnType<typeof openWatchStorage>>,
   queue: PQueue,
@@ -322,7 +325,24 @@ async function watchPipeline(
       }
     }
 
-    const result = await processWatchJob(record, job, render, storage, journal, maxRetries);
+    const renderJob: JobRenderer = async (...args) => {
+      const recipeId = journal.recipe(job.id);
+
+      if (recipeId !== undefined) {
+        if (!recipe) throw new Error("This job requires a configured pipeline recipe.");
+        const jobRenderer = recipeId === recipe.id ? render : await recipe.resolve(recipeId);
+
+        return jobRenderer(...args);
+      }
+
+      if (recipe) {
+        logger.warn({ jobId: job.id }, "Original recipe is unknown; using the current recipe");
+      }
+
+      return render(...args);
+    };
+
+    const result = await processWatchJob(record, job, renderJob, storage, journal, maxRetries);
 
     if (result.status === "retry") {
       logger.warn(
@@ -400,7 +420,12 @@ async function watchPipeline(
 
     const record =
       journal.claiming(input, name) ??
-      journal.add({ id: randomUUID(), name, scope: input }, layout, fileSignature(stamp));
+      journal.add(
+        { id: randomUUID(), name, scope: input },
+        layout,
+        fileSignature(stamp),
+        recipe?.id,
+      );
 
     scheduleJob(record.id);
   }
@@ -439,7 +464,11 @@ async function watchPipeline(
         for (const job of await recoverableJobs()) {
           if (signal.aborted) return;
 
-          if (!journal.find(job.id)) journal.add(job, layout, null);
+          if (journal.find(job.id)) continue;
+          const recipeId = await uploadRecipe(job);
+          // HTTP may have committed while recovery was reading the sidecar.
+
+          if (!journal.find(job.id)) journal.add(job, layout, null, recipeId);
         }
 
         for (const job of journal.unfinished(input)) scheduleJob(job.id);

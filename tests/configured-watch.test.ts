@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,13 +8,14 @@ import pino from "pino";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { runConfiguredWatch } from "../src/infrastructure/configured-watch.ts";
-import { inspectJob } from "../src/infrastructure/journal-admin.ts";
+import { inspectJob, queueManualRetry } from "../src/infrastructure/journal-admin.ts";
+import { openJobJournal } from "../src/infrastructure/sqlite-journal.ts";
 import {
   createGraphPipelineRenderer,
   createPipelineRenderer,
 } from "../src/infrastructure/sharp-pipeline.ts";
 import { loadWatchConfig } from "../src/infrastructure/watch-config.ts";
-import { watchDirectories } from "../src/infrastructure/watch-files.ts";
+import { openWatchStorage, watchDirectories } from "../src/infrastructure/watch-files.ts";
 import { runWatchFolders } from "../src/infrastructure/watch-folder.ts";
 
 const fixture = fileURLToPath(new URL("./fixtures/oriented.jpg", import.meta.url));
@@ -36,6 +38,134 @@ afterEach(async () => {
   } finally {
     await rm(root, { recursive: true, force: true, maxRetries: 3 });
   }
+});
+
+test("retains the original recipe for queued jobs, HTTP orphans and manual retries", async () => {
+  const writeConfig = (engine: string, output: string) =>
+    writeFile(
+      config,
+      `version: 1
+settings:
+  stateDirectory: state
+  pipelineEngine: ${engine}
+  stabilityMs: 20
+  logLevel: silent
+pipelines:
+  photos:
+    watch: input
+    processing: processing
+    output: output
+    archive: archive
+    failed: failed
+    steps:
+      - type: reserve-text-area
+        aspectRatio: '8:10'
+      - type: watermark
+        image: logo.png
+        widthRatio: 1
+        opacity: 1
+        margin: 0
+      - type: export
+        variants:
+          - format: png
+            name: ${output}
+`,
+    );
+
+  const logo = (background: string) =>
+    sharp({ create: { width: 2, height: 2, channels: 3, background } })
+      .png()
+      .toFile(join(root, "logo.png"));
+
+  const state = join(root, "state");
+  await writeConfig("graph", "old");
+  const { pipelines } = await loadWatchConfig(config);
+  const [pipeline] = pipelines;
+
+  if (!pipeline) throw new Error("Missing photos pipeline.");
+  const { directories } = pipeline;
+  await logo("#ff0000");
+  await mkdir(directories.input);
+  await copyFile(fixture, join(directories.input, "seed.jpg"));
+  service = runConfiguredWatch(config, shutdown.signal);
+
+  const seed = await vi.waitFor(async () => {
+    const [id] = await readdir(directories.archive);
+
+    if (!id) throw new Error("Waiting for the seed job.");
+    await stat(join(directories.archive, id, "seed.jpg"));
+
+    return id;
+  });
+
+  shutdown.abort();
+  await service;
+  service = undefined;
+
+  const source = await readFile(fixture);
+  const { journal, close } = await openJobJournal(state);
+  const pending = { id: randomUUID(), name: "queued.jpg", scope: directories.input };
+  const orphan = { id: randomUUID(), name: "image.jpg", scope: directories.input };
+  const failure = { id: randomUUID(), name: "failed.jpg", scope: directories.input };
+
+  try {
+    const recipeId = journal.recipe(seed);
+
+    if (!recipeId) throw new Error("Missing seed recipe.");
+    const storage = await openWatchStorage(directories);
+    await storage.storeUpload(pending, source);
+    journal.add(pending, JSON.stringify(directories), null, recipeId);
+    await storage.storeUpload(orphan, source, recipeId);
+
+    const retained = join(directories.failed, failure.id, "original");
+
+    await mkdir(retained, { recursive: true });
+    await writeFile(join(retained, failure.name), source);
+    journal.add(failure, JSON.stringify(directories), null, recipeId);
+    journal.set(failure, "failed", "Interrupted test render", join(retained, failure.name));
+  } finally {
+    await close();
+  }
+
+  await writeConfig("linear", "new");
+  await logo("#0000ff");
+  await copyFile(fixture, join(directories.input, "new.jpg"));
+
+  const retry = await queueManualRetry(state, failure.id);
+
+  shutdown = new AbortController();
+  service = runConfiguredWatch(config, shutdown.signal);
+
+  await vi.waitFor(
+    async () => {
+      const archived = await readdir(directories.archive);
+      expect(archived).toHaveLength(5);
+
+      const fresh = archived.find((id) => ![seed, pending.id, orphan.id, retry.id].includes(id));
+
+      if (!fresh) throw new Error("Missing new deposit.");
+
+      for (const job of [pending, orphan, retry]) {
+        const oldOutput = join(directories.output, job.id, "old.png");
+        expect(await readFile(oldOutput)).toEqual(
+          await readFile(join(directories.output, seed, "old.png")),
+        );
+        expect((await inspectJob(state, job.id)).nodeHistory.length).toBeGreaterThan(0);
+      }
+
+      const output = sharp(join(directories.output, fresh, "new.png"));
+      const { width, height } = await output.metadata();
+
+      const blue = await output
+        .extract({ left: width - 1, top: height - 1, width: 1, height: 1 })
+        .raw()
+        .toBuffer();
+
+      expect([...blue.subarray(0, 3)]).toEqual([0, 0, 255]);
+      expect(await readdir(directories.processing)).toEqual([]);
+    },
+    { timeout: 4000 },
+  );
 });
 
 test.each(["linear", "graph"])("publishes two YAML pipelines with %s", async (engine) => {

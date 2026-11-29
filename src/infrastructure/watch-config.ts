@@ -302,6 +302,9 @@ const step = v.variant("type", [
   }),
 ]);
 
+/** Validates serialized recipe steps using the same option schema as YAML. */
+export const recipeSteps = v.pipe(v.array(step), v.minLength(1));
+
 const settings = v.strictObject({
   http: v.optional(
     v.strictObject({
@@ -344,7 +347,7 @@ const schema = v.strictObject({
         archive: pathSchema,
         failed: pathSchema,
         processing: v.optional(pathSchema),
-        steps: v.pipe(v.array(step), v.minLength(1)),
+        steps: recipeSteps,
       }),
     ),
     v.check((pipelines) => Object.keys(pipelines).length > 0, "Define at least one pipeline."),

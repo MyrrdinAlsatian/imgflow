@@ -61,8 +61,10 @@ async function start(options: ServiceOptions = {}) {
   const config = join(root, "pixelflow.yaml");
 
   const watermark = options.invalidPipeline
-    ? "      - type: watermark\n        image: missing.png\n"
+    ? "      - type: watermark\n        image: invalid.png\n"
     : "";
+
+  if (options.invalidPipeline) await writeFile(join(root, "invalid.png"), "invalid image");
 
   const responsive =
     options.responsiveBudget === undefined

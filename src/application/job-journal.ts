@@ -4,7 +4,9 @@ import type { PipelineNodeEvent } from "./pipeline-node-event.ts";
 /** Durable transitions for a job and its individual render attempts. */
 export type JobJournal = Readonly<{
   /** Records a claim before moving an input, or adopts an already claimed original without a signature. */
-  add(job: JobIdentity, layout: string, signature: string | null): JobRecord;
+  add(job: JobIdentity, layout: string, signature: string | null, recipeId?: string): JobRecord;
+  /** Returns the immutable recipe associated with the job at admission, when recorded. */
+  recipe(id: string): string | undefined;
   /** Reads the latest checkpoint for a job, including terminal states. */
   find(id: string): JobRecord | undefined;
   /** Returns the source job for a manual retry, or undefined for an ordinary deposit. */

@@ -4,6 +4,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { jobStatuses } from "../domain/job.ts";
 import {
   ensureCancellationTable,
+  ensureRecipeTable,
   ensureRetryTable,
   openJournalDatabase,
   writeJournal,
@@ -222,6 +223,7 @@ export function queueManualRetry(
 
     return writeJournal(db, () => {
       ensureRetryTable(db);
+      ensureRecipeTable(db);
       const existing = findRetry(db, id);
 
       if (existing) return { id: existing, retryOf: id, queued: false };
@@ -230,6 +232,8 @@ export function queueManualRetry(
       db.prepare(`INSERT INTO jobs (id, scope, name, layout, status, created_at, updated_at)
         VALUES (?, ?, ?, ?, 'pending', ?, ?)`).run(retry, scope, name, layout, now, now);
       db.prepare("INSERT INTO manual_retries (job_id, source_job_id) VALUES (?, ?)").run(retry, id);
+      db.prepare(`INSERT INTO job_recipes (job_id, recipe_id)
+        SELECT ?, recipe_id FROM job_recipes WHERE job_id = ?`).run(retry, id);
 
       return { id: retry, retryOf: id, queued: true };
     });

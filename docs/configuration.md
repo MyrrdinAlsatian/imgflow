@@ -250,6 +250,26 @@ valeurs utilisent les mêmes étapes et les mêmes options d’export.
 Depuis la racine du projet, utilise la
 [recette d’exemple](../examples/pipeline-graph.yaml) après compilation.
 
+### Recette conservée par job
+
+Au démarrage, PixelFlow fige les étapes YAML et leurs valeurs par défaut,
+le moteur choisi, ainsi que les fichiers utilisés pour le filigrane, le fond,
+BEN2 ou UltraFace. Les ressources référencées doivent être lisibles avant
+l’ouverture des dossiers surveillés et de l’API HTTP.
+
+Chaque nouveau job conserve cette recette lors des reprises, y compris
+après un redémarrage avec un nouveau YAML. La commande `admin retry`
+reprend la recette du job d’origine. Les nouveaux dépôts utilisent la
+recette préparée au dernier démarrage.
+
+Sauvegarde le répertoire `recipes/` avec le journal dans
+`settings.stateDirectory`. Plusieurs recettes peuvent partager une même
+copie de ressource. Les copies sont conservées sur disque pour permettre
+les relances. Avant la première activation, termine les anciens jobs
+avec leur configuration d’origine. Si un ancien job sans recette reste
+à traiter, PixelFlow signale que sa recette d’origine est inconnue et
+utilise celle du service.
+
 ### Cache des masques BEN2
 
 Ajoute `settings.maskCache` pour réutiliser le détourage d’un job à

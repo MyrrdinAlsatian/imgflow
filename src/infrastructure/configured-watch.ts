@@ -5,72 +5,110 @@ import type { BackgroundRemover } from "../application/background-remover.ts";
 import type { FaceDetector } from "../application/face-detector.ts";
 import { exportManifestName, variantOutputName } from "../domain/image-pipeline.ts";
 import { cacheBackgroundRemover } from "./foreground-mask-cache.ts";
+import { pipelineRecipes } from "./pipeline-recipes.ts";
 import { createGraphPipelineRenderer, createPipelineRenderer } from "./sharp-pipeline.ts";
 import { loadWatchConfig } from "./watch-config.ts";
 import { runWatchFolders } from "./watch-folder.ts";
 
+/** Holds at most one generation of a model. Callers serialize initialization and inference. */
+function modelSlot<T extends { close: () => Promise<void> }>(open: (key: string) => Promise<T>) {
+  let current: Readonly<{ key: string; adapter: T }> | undefined;
+
+  async function close() {
+    const previous = current;
+    current = undefined;
+    await previous?.adapter.close();
+  }
+
+  return {
+    async get(key: string) {
+      if (current?.key === key) return current.adapter;
+      await close();
+      const adapter = await open(key);
+      current = { key, adapter };
+
+      return adapter;
+    },
+    close,
+  };
+}
+
 /**
- * Validates the YAML and starts every configured folder. Pipelines share the required local
- * model sessions, with one inference at a time across BEN2 and UltraFace.
+ * Validates YAML, saves immutable recipes and starts all configured watch folders.
  *
- * @param file - YAML configuration file to load before starting any watchers.
+ * @param file - YAML configuration file to load before accepting jobs.
  * @param shutdown - Signal to stop admissions and finish jobs already in progress.
- * @returns Resolves after watcher shutdown and release of the model session, when loaded.
- * @throws On invalid configuration, model initialization failure or a watch service error.
+ * @returns Resolves after watcher shutdown and release of loaded model sessions.
+ * @throws On invalid configuration, snapshot or model preparation failure, or a watch service error.
  */
 export async function runConfiguredWatch(file: string, shutdown: AbortSignal): Promise<void> {
   const { settings, pipelines } = await loadWatchConfig(file);
 
   if (shutdown.aborted) return;
 
-  const needsModel = pipelines.some(({ steps }) =>
-    steps.some((step) => step.type === "remove-background"),
-  );
+  const recipes = pipelineRecipes(settings.stateDirectory, settings.modelCache);
+  const logger = pino({ level: settings.logLevel });
+  const inference = new PQueue({ concurrency: 1 });
 
-  const model = needsModel
-    ? await (
-        await import("./ben2.ts")
-      ).openBen2(settings.modelCache, settings.maskCache !== undefined)
-    : undefined;
+  const ben2 = modelSlot(async (key) => {
+    const directory = await recipes.modelDirectory(key, "BEN2");
+    const { openBen2 } = await import("./ben2.ts");
+    const model = await openBen2(directory, settings.maskCache !== undefined);
 
-  const needsFace = pipelines.some(({ steps }) => steps.some(({ type }) => type === "face-crop"));
-  let face: Awaited<ReturnType<typeof import("./ultraface.ts").openUltraFace>> | undefined;
+    const remove =
+      model.cacheIdentity && settings.maskCache
+        ? cacheBackgroundRemover(
+            model.remove,
+            join(settings.stateDirectory, "cache", "ben2"),
+            model.cacheIdentity,
+            settings.maskCache,
+            logger,
+          )
+        : model.remove;
 
-  try {
-    face = needsFace
-      ? await (await import("./ultraface.ts")).openUltraFace(settings.modelCache)
+    return { remove, close: model.close };
+  });
+
+  const ultraFace = modelSlot(async (key) => {
+    const directory = await recipes.modelDirectory(key, "UltraFace");
+
+    return (await import("./ultraface.ts")).openUltraFace(directory);
+  });
+
+  function renderer(recipe: Awaited<ReturnType<typeof recipes.load>>) {
+    const ben2Key = recipe.ben2;
+    const ultraFaceKey = recipe.ultraFace;
+
+    const remove: BackgroundRemover | undefined = ben2Key
+      ? (image) => inference.add(async () => (await ben2.get(ben2Key)).remove(image))
       : undefined;
 
-    // Keep inference serial even if independent image jobs can run concurrently.
-    const inference = new PQueue({ concurrency: 1 });
-
-    const logger = pino({ level: settings.logLevel });
-
-    let remove: BackgroundRemover | undefined = model
-      ? (image) => inference.add(() => model.remove(image))
-      : undefined;
-
-    if (remove && model?.cacheIdentity && settings.maskCache) {
-      remove = cacheBackgroundRemover(
-        remove,
-        join(settings.stateDirectory, "cache", "ben2"),
-        model.cacheIdentity,
-        settings.maskCache,
-        logger,
-      );
-    }
-
-    const detector = face?.detect;
-
-    const detect: FaceDetector | undefined = detector
-      ? (image, threshold) => inference.add(() => detector(image, threshold))
+    const detect: FaceDetector | undefined = ultraFaceKey
+      ? (image, threshold) =>
+          inference.add(async () => (await ultraFace.get(ultraFaceKey)).detect(image, threshold))
       : undefined;
 
     const createRenderer =
-      settings.pipelineEngine === "graph" ? createGraphPipelineRenderer : createPipelineRenderer;
+      recipe.engine === "graph" ? createGraphPipelineRenderer : createPipelineRenderer;
 
-    await runWatchFolders(
-      pipelines.map(({ id, directories, steps }) => ({
+    return createRenderer(recipe.steps, remove, detect);
+  }
+
+  const resolve = async (key: string) => renderer(await recipes.load(key));
+
+  try {
+    const configured = [];
+
+    for (const { id, directories, steps } of pipelines) {
+      const key = await recipes.save(settings.pipelineEngine, steps);
+      const recipe = await recipes.load(key);
+
+      if (shutdown.aborted) return;
+
+      if (recipe.ben2) await ben2.get(recipe.ben2);
+
+      if (recipe.ultraFace) await ultraFace.get(recipe.ultraFace);
+      configured.push({
         id,
         directories,
         outputNames: steps.flatMap((step) => {
@@ -82,14 +120,13 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
           return names;
         }),
         stabilityMs: settings.stabilityMs,
-        render: createRenderer(steps, remove, detect),
-      })),
-      settings.concurrency,
-      logger,
-      shutdown,
-      settings,
-    );
+        render: renderer(recipe),
+        recipe: { id: key, resolve },
+      });
+    }
+
+    await runWatchFolders(configured, settings.concurrency, logger, shutdown, settings);
   } finally {
-    await Promise.all([model?.close(), face?.close()]);
+    await Promise.all([ben2.close(), ultraFace.close()]);
   }
 }

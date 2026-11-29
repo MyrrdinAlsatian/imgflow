@@ -7,6 +7,7 @@ import {
   lstat,
   mkdir,
   open,
+  readFile,
   readdir,
   rename,
   rm,
@@ -20,6 +21,7 @@ import type { ClaimedImage, WatchJobStorage } from "../application/process-watch
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const transfer = /^\.transfer-[0-9a-f-]{36}$/;
+const uploadRecipeName = ".pixelflow-upload-recipe";
 
 function hasCode(error: unknown, code: string): boolean {
   return error instanceof Error && "code" in error && error.code === code;
@@ -264,6 +266,10 @@ export async function openWatchStorage({
     }
 
     const directory = dirname(job.path);
+
+    if (job.name !== uploadRecipeName) {
+      await rm(join(directory, uploadRecipeName), { force: true });
+    }
     await cleanTransfers(directory);
     await rmdir(directory).catch((error: unknown) => {
       if (!hasCode(error, "ENOENT") && !hasCode(error, "ENOTEMPTY")) throw error;
@@ -354,8 +360,8 @@ export async function openWatchStorage({
     input,
     storage,
     claimed,
-    /** Flushes an HTTP original before making its complete job directory visible to recovery. */
-    async storeUpload(job: JobIdentity, data: Buffer): Promise<void> {
+    /** Publishes a flushed HTTP original and recipe reference together for recovery. */
+    async storeUpload(job: JobIdentity, data: Buffer, recipeId?: string): Promise<void> {
       const target = claimed(job);
       const staging = join(processing, `.upload-${job.id}`);
 
@@ -371,6 +377,13 @@ export async function openWatchStorage({
           await file.close();
         }
 
+        if (recipeId !== undefined) {
+          await writeFile(join(staging, uploadRecipeName), recipeId, {
+            flag: "wx",
+            mode: 0o600,
+            flush: true,
+          });
+        }
         if (process.platform !== "win32") await syncPath(staging, "r");
 
         await rename(staging, dirname(target.path));
@@ -378,6 +391,16 @@ export async function openWatchStorage({
         if (process.platform !== "win32") await syncPath(processing, "r");
       } finally {
         await rm(staging, { recursive: true, force: true });
+      }
+    },
+    /** Reads the recipe reference left by HTTP before the durable job record existed. */
+    async uploadRecipe(job: JobIdentity): Promise<string | undefined> {
+      try {
+        return await readFile(join(processing, job.id, uploadRecipeName), "utf8");
+      } catch (error) {
+        if (!hasCode(error, "ENOENT")) throw error;
+
+        return undefined;
       }
     },
     /** Finds complete originals placed in processing before a journal record was available. */
@@ -388,7 +411,8 @@ export async function openWatchStorage({
         if (!directory.isDirectory() || !uuid.test(directory.name)) continue;
 
         const originals = (await entries(join(processing, directory.name))).filter(
-          (entry) => entry.isFile() && !transfer.test(entry.name),
+          (entry) =>
+            entry.isFile() && !transfer.test(entry.name) && entry.name !== uploadRecipeName,
         );
 
         const [original] = originals;
