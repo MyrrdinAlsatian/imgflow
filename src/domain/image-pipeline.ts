@@ -1,5 +1,6 @@
 import type { AutoCropOptions } from "./auto-crop.ts";
 import type { PaletteOptions } from "./color-palette.ts";
+import type { DropShadowOptions } from "./drop-shadow.ts";
 import type { ImageDimensions } from "./image.ts";
 
 /** Output-specific maximum dimensions. Resizing preserves aspect ratio and never enlarges. */
@@ -49,6 +50,7 @@ export type PipelineStep =
   | Readonly<{ type: "remove-background"; model: "ben2" }>
   | (Readonly<{ type: "auto-crop" }> & AutoCropOptions)
   | Readonly<{ type: "trim"; padding: number }>
+  | (Readonly<{ type: "drop-shadow" }> & DropShadowOptions)
   | Readonly<{ type: "copyright"; text: string }>
   | Readonly<{
       type: "watermark";

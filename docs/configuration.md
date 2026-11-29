@@ -231,6 +231,36 @@ Pour une variante, les opérations s’appliquent après les étapes communes, d
 
 Une clé inconnue, une étape mal placée ou une valeur invalide interrompt le démarrage avec le chemin du champ concerné, par exemple `pipelines.photos.steps[1].width`. Si un encodeur échoue, le service retire les variantes temporaires puis réessaie selon le budget. Lorsque le budget est épuisé, il conserve l’original et son diagnostic dans `failed/`.
 
+### Ombre portée
+
+L’étape `drop-shadow` compose une ombre derrière l’image courante en
+utilisant son canal alpha. Pour suivre la silhouette d’un sujet, utilise une
+image transparente ou place cette étape après le détourage et le recadrage.
+Sur une image opaque, l’ombre suit le rectangle de l’image.
+
+```yaml
+steps:
+  - type: drop-shadow
+    offsetX: 0
+    offsetY: 8
+    sigma: 8
+    opacity: 0.35
+    color: "#000000"
+  - type: export
+    variants:
+      - { format: webp }
+```
+
+Les valeurs de l’exemple sont les valeurs par défaut. Les décalages
+`offsetX` et `offsetY` sont des entiers signés en pixels. Les valeurs
+positives déplacent l’ombre vers la droite ou le bas. `sigma` règle le
+flou gaussien entre 0,3 et 100 px. Utilise `sigma: 0` pour un bord net.
+`opacity` est comprise entre 0 et 1. À 0, le cadre est conservé tel quel.
+
+Le cadre s’agrandit pour accueillir le décalage et le halo. Le pipeline
+signale une erreur si le résultat dépasse 16 383 px sur un côté ou
+64 millions de pixels.
+
 ### Métadonnées des variantes
 
 Les exports WebP, AVIF, PNG et JPEG retirent les métadonnées de la source,

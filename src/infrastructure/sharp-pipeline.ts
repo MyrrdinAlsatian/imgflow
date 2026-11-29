@@ -17,6 +17,7 @@ import type {
 import type { ImageVariant, PipelineStep } from "../domain/image-pipeline.ts";
 import type { JobRenderer, RenderedVariant } from "../application/process-watch-job.ts";
 import { autoCrop } from "./sharp-auto-crop.ts";
+import { applyDropShadow } from "./sharp-drop-shadow.ts";
 import { analyzeExportImage } from "./sharp-export-analysis.ts";
 import { applyForeground, materialize, openSharpImage, readRgba } from "./sharp-image.ts";
 
@@ -353,6 +354,7 @@ export function createPipelineRenderer(
 ): JobRenderer {
   const registry: StepRegistry = {
     watermark,
+    "drop-shadow": applyDropShadow,
     normalize: (image) => materialize(image.autoOrient()),
     "remove-background": (image) => {
       if (!remover) throw new Error("The BEN2 session is not available.");

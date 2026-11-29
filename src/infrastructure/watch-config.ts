@@ -17,6 +17,7 @@ import {
 } from "../domain/image.ts";
 import { variantMetadataPolicies, variantOutputName } from "../domain/image-pipeline.ts";
 import { defaultPaletteColors, maxPaletteColors, paletteFormats } from "../domain/color-palette.ts";
+import { dropShadowDefaults } from "../domain/drop-shadow.ts";
 import { defaultMaxRetries, defaultScanIntervalSeconds } from "../domain/job.ts";
 import type { WatchDirectories } from "./watch-files.ts";
 
@@ -36,6 +37,14 @@ const positive = v.pipe(v.number(), v.safeInteger(), v.minValue(1));
 const dimension = v.pipe(positive, v.maxValue(maxImageDimension));
 const quality = v.pipe(positive, v.maxValue(maxImageQuality));
 const proportion = v.pipe(v.number(), v.finite(), v.minValue(0), v.maxValue(1));
+
+const shadowOffset = v.pipe(
+  v.number(),
+  v.safeInteger(),
+  v.minValue(-maxImageDimension),
+  v.maxValue(maxImageDimension),
+);
+
 const cropMargin = v.optional(proportion, autoCropDefaults.padding);
 
 const cropPadding = v.union([
@@ -197,6 +206,25 @@ const step = v.variant("type", [
     ),
     removeArtifacts: v.optional(v.boolean(), autoCropDefaults.removeArtifacts),
     minComponentAreaRatio: v.optional(proportion, autoCropDefaults.minComponentAreaRatio),
+  }),
+  v.strictObject({
+    type: v.literal("drop-shadow"),
+    offsetX: v.optional(shadowOffset, dropShadowDefaults.offsetX),
+    offsetY: v.optional(shadowOffset, dropShadowDefaults.offsetY),
+    sigma: v.optional(
+      v.union([
+        v.literal(0),
+        v.pipe(
+          v.number(),
+          v.finite(),
+          v.minValue(blurSigmaRange.min),
+          v.maxValue(blurSigmaRange.max),
+        ),
+      ]),
+      dropShadowDefaults.sigma,
+    ),
+    opacity: v.optional(proportion, dropShadowDefaults.opacity),
+    color: v.optional(color, dropShadowDefaults.color),
   }),
   v.strictObject({
     type: v.literal("trim"),
