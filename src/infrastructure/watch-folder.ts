@@ -172,7 +172,7 @@ export async function runWatchFolders(
   const { journal, close, checkWritable, estimateProcessingMs } = await openJobJournal(
     reliability.stateDirectory,
   );
-  
+
   let s3: ReturnType<typeof import("./s3-archive.ts").openS3Archive> | undefined;
 
   try {
@@ -184,9 +184,9 @@ export async function runWatchFolders(
       const { openS3Archive } = await import("./s3-archive.ts");
       s3 = openS3Archive(reliability.s3);
     }
-    
+
     const mirror = s3?.mirror;
-    
+
     const prepared = await Promise.all(
       pipelines.map(async (pipeline) => ({
         pipeline,
@@ -200,7 +200,7 @@ export async function runWatchFolders(
     const signal = AbortSignal.any([shutdown, failure.signal]);
     const queue = new PQueue({ concurrency });
     const schedules = new Map<string, (id: string) => void>();
-    
+
     const batches = reliability.http
       ? await openBatchJobs(
           reliability.stateDirectory,
@@ -262,17 +262,17 @@ export async function runWatchFolders(
 
     try {
       await batches?.recover();
-    
+
       if (mirror) {
         const roots: ArtifactRoot[] = pipelines.map(({ directories }) => ({
           kind: "jobs",
           directory: directories.output,
         }));
-    
+
         roots.push({ kind: "batches", directory: join(reliability.stateDirectory, "batches") });
         mirroring = runArtifactMirror(mirror, roots, logger, signal);
       }
-    
+
       if (healthFile) {
         health = startWatchHealth({
           path: healthFile,

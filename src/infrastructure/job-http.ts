@@ -181,13 +181,13 @@ async function sendOutput(
   local = true,
 ) {
   const stamp = local ? await readFileStamp(file) : undefined;
-  
+
   const output = stamp
     ? { body: createReadStream(file), length: Number(stamp.size) }
     : await getRemote?.();
 
   if (!output) throw new HttpError(404, "Output not found.");
-  
+
   if (output.length !== undefined) response.setHeader("Content-Length", output.length);
   response.writeHead(200, {
     "Content-Type": artifactContentType(file),
@@ -270,7 +270,7 @@ export async function startJobHttp(
     valid: (name: string) => boolean,
   ) {
     if (local.length || !mirror) return local;
-  
+
     return (await mirror.list(ref, shutdown)).filter(valid);
   }
 
@@ -325,24 +325,24 @@ export async function startJobHttp(
 
     if (request.method === "POST" && path === "/batches") {
       const contentType = request.headers["content-type"] ?? "";
-  
+
       if (
         contentType.split(";", 1)[0]?.trim().toLowerCase() !== "multipart/form-data" ||
         (request.headers["content-encoding"] ?? "identity") !== "identity"
       ) {
         throw new HttpError(415, "Send an uncompressed multipart batch.");
       }
-  
+
       if (admissions.pending + admissions.size >= 2) {
         response.setHeader("Retry-After", "1");
         throw new HttpError(503, "Another image upload is being validated.");
       }
 
       const deadline = performance.now() + uploadTimeoutMs;
-  
+
       const check = () => {
         if (shutdown.aborted) throw new HttpError(503, "The service is stopping.");
-  
+
         if (performance.now() >= deadline) throw new HttpError(408, "Batch admission timed out.");
       };
 
@@ -351,17 +351,17 @@ export async function startJobHttp(
         check();
         const limit = settings.maxUploadBytes;
         const body = await readUpload(request, limit + maxBatchEnvelopeBytes + maxJobOptionsBytes);
-  
+
         const form = await readMultipartForm(
           body,
           contentType,
           maxBatchImages + 1,
           maxBatchEnvelopeBytes,
         );
-  
+
         const fields = form.getAll("images");
         const [options] = form.getAll("options");
-  
+
         if (
           !fields.length ||
           options === undefined ||
@@ -373,14 +373,14 @@ export async function startJobHttp(
             "Send one options part and one to sixteen images parts.",
           );
         }
-  
+
         const config = parseBatchOptions(await readMultipartOptions(options));
         const images = [];
         let bytes = 0;
 
         for (const field of fields) {
           check();
-  
+
           if (!(field instanceof File) || !field.size) {
             throw new JobOptionsError(
               400,
@@ -596,7 +596,7 @@ export async function startJobHttp(
       const names = ready
         ? await listOutputs(ref, await publishedNames(directory), isOutputName)
         : [];
-      
+
       json(response, 200, {
         jobId: job.id,
         pipelineId: target.id,

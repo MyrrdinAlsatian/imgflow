@@ -90,7 +90,7 @@ try {
       "  pixelflow batch normalize <series.yaml>",
       "  pixelflow batch align <catalog.yaml>",
     ].join("\n");
-    
+
     const [action, file] = args;
 
     if (action === "--help" && args.length === 1) {

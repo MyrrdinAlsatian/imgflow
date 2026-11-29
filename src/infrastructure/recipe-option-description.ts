@@ -99,10 +99,8 @@ export function describeRecipeOption(schema: OptionSchema): OptionDescription {
 
   if (schema.options) {
     if (schema.type === "picklist") {
-      const values = schema.options.flatMap((option) =>
-        v.is(scalar, option) ? [option] : [],
-      );
-      
+      const values = schema.options.flatMap((option) => (v.is(scalar, option) ? [option] : []));
+
       return { type: "enum", values };
     }
 

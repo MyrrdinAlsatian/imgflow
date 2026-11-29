@@ -656,35 +656,35 @@ test("accepts an image, exposes its published variants and retains the job after
 
 function batchForm(images: readonly File[], options: unknown) {
   const form = new FormData();
-  
+
   for (const image of images) form.append("images", image);
   form.append("options", JSON.stringify(options));
-  
+
   return form;
 }
 
 test("recovers a queued HTTP catalog and publishes its ordered manifest with partial failures", async () => {
   const source = await readFile(new URL("./fixtures/oriented.jpg", import.meta.url));
-  
+
   const blank = await sharp({
     create: { width: 10, height: 10, channels: 4, background: "transparent" },
   })
     .png()
     .toBuffer();
-  
+
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   const original = sharpPipeline.createPipelineRenderer;
-  
+
   const renderer = vi
     .spyOn(sharpPipeline, "createPipelineRenderer")
     .mockImplementationOnce((...args) => {
       const render = original(...args);
-  
+
       return async (...input) => {
         entered.resolve();
         await release.promise;
-  
+
         return render(...input);
       };
     });
@@ -710,7 +710,7 @@ test("recovers a queued HTTP catalog and publishes its ordered manifest with par
         contactSheet: { columns: 2, rows: 1, cellWidth: 30, cellHeight: 24, gap: 2 },
       },
     );
-  
+
     const accepted = await fetch(base + "/batches", { method: "POST", body: form });
     expect(accepted.status).toBe(202);
     const path = accepted.headers.get("location") ?? "";
@@ -803,27 +803,27 @@ test("reports live batch steps and starts a new attempt after interruption", asy
     "photo.jpg",
     { type: "image/jpeg" },
   );
-  
+
   const measuring = Promise.withResolvers<void>();
   const rendering = Promise.withResolvers<void>();
   const allowMeasure = Promise.withResolvers<void>();
   const allowRender = Promise.withResolvers<void>();
   const original = sharpSeries.createCatalogSource;
-  
+
   const mock = vi.spyOn(sharpSeries, "createCatalogSource").mockImplementationOnce((...args) => {
     const source = original(...args);
-  
+
     return {
       async measure(path) {
         measuring.resolve();
         await allowMeasure.promise;
-  
+
         return source.measure(path);
       },
       async render(...input) {
         rendering.resolve();
         await allowRender.promise;
-  
+
         return source.render(...input);
       },
     };
@@ -831,7 +831,7 @@ test("reports live batch steps and starts a new attempt after interruption", asy
 
   try {
     await start();
-  
+
     const response = await fetch(base + "/batches", {
       method: "POST",
       body: batchForm([photo, photo], {
@@ -840,7 +840,7 @@ test("reports live batch steps and starts a new attempt after interruption", asy
         canvas: { width: 60, height: 70 },
       }),
     });
-  
+
     expect(response.status).toBe(202);
     const path = response.headers.get("location") ?? "";
     await response.text();
@@ -877,14 +877,14 @@ test("reports live batch steps and starts a new attempt after interruption", asy
     shutdown.abort();
     allowRender.resolve();
     await service;
-  
+
     const checkpoint: unknown = JSON.parse(
       await readFile(
         join(root, "data", "state", "batches", path.split("/").at(-1) ?? "", "progress.json"),
         "utf8",
       ),
     );
-  
+
     expect(checkpoint).toMatchObject({
       attempt: 1,
       currentStep: null,
@@ -917,15 +917,15 @@ test("reports live batch steps and starts a new attempt after interruption", asy
 
 test("normalizes an HTTP batch and rejects paths, unknown face models and oversized uploads", async () => {
   await start();
-  
+
   const photo = new File(
     [await readFile(new URL("./fixtures/oriented.jpg", import.meta.url))],
     "photo.jpg",
     { type: "image/jpeg" },
   );
-  
+
   const options = { version: 1, mode: "normalize", canvas: { width: 40, height: 50 } };
-  
+
   const send = (images: readonly File[], value: unknown) =>
     fetch(base + "/batches", { method: "POST", body: batchForm(images, value) });
 
@@ -1281,11 +1281,11 @@ test("requires the configured bearer token for discovery, polling and uploads", 
   const deniedCapabilities = await fetch(base + "/capabilities");
   expect(deniedCapabilities.status).toBe(401);
   await deniedCapabilities.text();
-  
+
   const listed = await fetch(base + "/presets", {
     headers: { Authorization: `Bearer ${token}` },
   });
-  
+
   expect(listed.status).toBe(200);
   expect(listed.headers.get("cache-control")).toBe("no-store");
   expect(await listed.json()).toEqual({
@@ -1335,11 +1335,11 @@ test.each([false, true])(
     const objects = new Map<string, Buffer>();
     const failedUpload = Promise.withResolvers<void>();
     let broken = true;
-  
+
     const fake = createHttpServer(async (request, response) => {
       const key = decodeURIComponent(request.url?.split("?")[0] ?? "");
       const signature = request.headers.authorization;
-  
+
       if (
         !signature?.startsWith(`AWS4-HMAC-SHA256 Credential=${expectedKey}/`) ||
         !signature.includes("/us-east-1/s3/aws4_request") ||
@@ -1347,56 +1347,56 @@ test.each([false, true])(
           (conditionalWrites ? undefined : "generic-session")
       ) {
         response.writeHead(403).end();
-  
+
         return;
       }
-  
+
       if (request.method === "PUT") {
         const chunks: Buffer[] = [];
-  
-      for await (const chunk of request) if (Buffer.isBuffer(chunk)) chunks.push(chunk);
-  
-      if (request.headers["if-none-match"] !== (conditionalWrites ? "*" : undefined)) {
+
+        for await (const chunk of request) if (Buffer.isBuffer(chunk)) chunks.push(chunk);
+
+        if (request.headers["if-none-match"] !== (conditionalWrites ? "*" : undefined)) {
           response
             .writeHead(501, { "Content-Type": "application/xml" })
             .end("<Error><Code>NotImplemented</Code></Error>");
-  
-            return;
+
+          return;
         }
-  
-      if (broken && key.endsWith("/preview.jpg")) {
+
+        if (broken && key.endsWith("/preview.jpg")) {
           response
             .writeHead(503, { "Content-Type": "application/xml" })
             .end("<Error><Code>SlowDown</Code></Error>");
           failedUpload.resolve();
-  
-        return;
+
+          return;
         }
-  
+
         if (objects.has(key) && request.headers["if-none-match"] === "*") {
           response
             .writeHead(412, { "Content-Type": "application/xml" })
             .end("<Error><Code>PreconditionFailed</Code></Error>");
-  
+
           return;
         }
-  
+
         objects.set(key, Buffer.concat(chunks));
         response.writeHead(200).end();
-  
+
         return;
       }
 
       const data = objects.get(key);
-  
+
       if (!data) {
         response
           .writeHead(404, { "Content-Type": "application/xml" })
           .end("<Error><Code>NoSuchKey</Code></Error>");
-  
-          return;
+
+        return;
       }
-  
+
       response.writeHead(200, { "Content-Length": data.length }).end(data);
     });
 
@@ -1405,7 +1405,7 @@ test.each([false, true])(
       fake.listen(0, "127.0.0.1", resolve);
     });
     const address = fake.address();
-  
+
     if (!v.is(v.object({ port: v.number() }), address))
       throw new Error("Expected an S3 test address.");
     const s3Endpoint = `http://127.0.0.1:${address.port}`;
@@ -1461,7 +1461,7 @@ test.each([false, true])(
         mode: "normalize",
         canvas: { width: 40, height: 50 },
       });
-  
+
       const batch = await fetch(base + "/batches", { method: "POST", body: form });
       expect(batch.status).toBe(202);
       const batchPath = batch.headers.get("location") ?? "";
