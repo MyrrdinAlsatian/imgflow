@@ -1,16 +1,23 @@
 import { join } from "node:path";
-import { writeFile } from "node:fs/promises";
+import { stat, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 import type { Sharp } from "sharp";
 import type { BackgroundRemover } from "../application/background-remover.ts";
-import { variantFileName, variantOutputName } from "../domain/image-pipeline.ts";
+import {
+  exportManifestName,
+  variantFileName,
+  variantOutputName,
+} from "../domain/image-pipeline.ts";
+import type { ExportManifest, ExportManifestFile } from "../domain/image-pipeline.ts";
 import type { ImageVariant, PipelineStep } from "../domain/image-pipeline.ts";
 import type { JobRenderer, RenderedVariant } from "../application/process-watch-job.ts";
 import { autoCrop } from "./sharp-auto-crop.ts";
 import { applyForeground, materialize, openSharpImage, readRgba } from "./sharp-image.ts";
 
 type Transform = Exclude<PipelineStep, { type: "export" | "copyright" }>;
+
 type StepByType = { [Step in Transform as Step["type"]]: Step };
+
 /** Maps each transformation kind to a handler with the corresponding validated options. */
 type StepRegistry = {
   [Name in keyof StepByType]: (image: Sharp, step: StepByType[Name]) => Promise<Sharp>;
@@ -21,6 +28,7 @@ async function pixelate(image: Sharp, blockSize: number): Promise<Sharp> {
   const width = Math.max(1, Math.ceil(raw.width / blockSize));
   const height = Math.max(1, Math.ceil(raw.height / blockSize));
   const reduced = await materialize(sharp(data, { raw }).resize(width, height, { fit: "fill" }));
+
   return materialize(reduced.resize(raw.width, raw.height, { fit: "fill", kernel: "nearest" }));
 }
 
@@ -41,12 +49,15 @@ async function transformVariant(
       }),
     );
   }
+  
   if (variant.effects?.blurSigma !== undefined) {
     transformed = await materialize(transformed.blur(variant.effects.blurSigma));
   }
+  
   if (variant.effects?.pixelBlockSize !== undefined) {
     transformed = await pixelate(transformed, variant.effects.pixelBlockSize);
   }
+  
   return transformed;
 }
 
@@ -64,6 +75,7 @@ async function trimForeground(image: Sharp, padding: number): Promise<Sharp> {
   let right = -1;
   let top = height;
   let bottom = -1;
+  
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       if (data.readUInt8((y * width + x) * 4 + 3) < 16) continue;
@@ -73,15 +85,20 @@ async function trimForeground(image: Sharp, padding: number): Promise<Sharp> {
       bottom = y;
     }
   }
+  
   const decoded = sharp(data, { raw });
+  
   if (right < 0) return decoded;
+  
   const padX = Math.ceil((right - left + 1) * padding);
   const padY = Math.ceil((bottom - top + 1) * padding);
   left = Math.max(0, left - padX);
   top = Math.max(0, top - padY);
   right = Math.min(width - 1, right + padX);
   bottom = Math.min(height - 1, bottom + padY);
+  
   if (left === 0 && top === 0 && right === width - 1 && bottom === height - 1) return decoded;
+  
   return materialize(
     decoded.extract({ left, top, width: right - left + 1, height: bottom - top + 1 }),
   );
@@ -207,6 +224,28 @@ async function renderResponsive(
   return rendered;
 }
 
+/** Stages a versioned inventory of the encoded images and their srcset files. */
+async function writeExportManifest(
+  staging: string,
+  rendered: readonly RenderedVariant[],
+): Promise<RenderedVariant> {
+  const files: ExportManifestFile[] = [];
+
+  for (const { name, dimensions } of rendered) {
+    const { size: bytes } = await stat(join(staging, name));
+
+    files.push(
+      dimensions ? { kind: "image", name, bytes, ...dimensions } : { kind: "srcset", name, bytes },
+    );
+  }
+
+  const manifest: ExportManifest = { version: 1, files };
+
+  await writeFile(join(staging, exportManifestName), JSON.stringify(manifest, null, 2) + "\n");
+
+  return { name: exportManifestName };
+}
+
 /** Encodes a UTF-8 copyright notice without carrying over the source image's metadata. */
 function copyrightXmp(text: string): string {
   const escaped = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -274,7 +313,7 @@ function applyStep<Name extends keyof StepByType>(
  *
  * @param steps - Validated sequence ending with one export step.
  * @param remover - Foreground estimator used by a background removal step.
- * @returns A renderer that reports every staged file and its encoded dimensions.
+ * @returns A renderer that reports every staged file and the encoded dimensions of images.
  * Source, transformation and encoder failures reject the render. Step errors include the step position.
  */
 export function createPipelineRenderer(
@@ -286,6 +325,7 @@ export function createPipelineRenderer(
     normalize: (image) => materialize(image.autoOrient()),
     "remove-background": (image) => {
       if (!remover) throw new Error("The BEN2 session is not available.");
+      
       return applyForeground(image, remover);
     },
     "auto-crop": autoCrop,
@@ -328,6 +368,8 @@ export function createPipelineRenderer(
           }
         }
 
+        if (step.manifest) rendered.push(await writeExportManifest(staging, rendered));
+
         return rendered;
       } catch (error) {
         throw new Error(
@@ -336,6 +378,7 @@ export function createPipelineRenderer(
         );
       }
     }
+    
     throw new Error("Pipeline did not export any variants.");
   };
 }

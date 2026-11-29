@@ -1,4 +1,5 @@
 import type { AutoCropOptions } from "./auto-crop.ts";
+import type { ImageDimensions } from "./image.ts";
 
 /** Output-specific maximum dimensions. Resizing preserves aspect ratio and never enlarges. */
 export type VariantResize = Readonly<{ width: number; height: number }>;
@@ -57,7 +58,17 @@ export type PipelineStep =
       fit: "inside" | "contain" | "cover";
       background: string;
     }>
-  | Readonly<{ type: "export"; variants: readonly ImageVariant[] }>;
+  | Readonly<{ type: "export"; variants: readonly ImageVariant[]; manifest?: boolean | undefined }>;
+
+/** Reserved filename for the optional, versioned export manifest. */
+export const exportManifestName = "manifest.json";
+
+/** A file in the version 1 manifest, measured after encoding. */
+export type ExportManifestFile = Readonly<{ name: string; bytes: number }> &
+  ((Readonly<{ kind: "image" }> & ImageDimensions) | Readonly<{ kind: "srcset" }>);
+
+/** Inventory published beside the files it describes. */
+export type ExportManifest = Readonly<{ version: 1; files: readonly ExportManifestFile[] }>;
 
 /** Returns the filename used for both collision detection and encoding, including `.jpg` for JPEG. */
 export function variantFileName(variant: ImageVariant, width?: number): string {

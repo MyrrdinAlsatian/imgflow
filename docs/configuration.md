@@ -231,6 +231,40 @@ Pour une variante, les opérations s’appliquent après les étapes communes, d
 
 Une clé inconnue, une étape mal placée ou une valeur invalide interrompt le démarrage avec le chemin du champ concerné, par exemple `pipelines.photos.steps[1].width`. Si un encodeur échoue, le service retire les variantes temporaires puis réessaie selon le budget. Lorsque le budget est épuisé, il conserve l’original et son diagnostic dans `failed/`.
 
+### Manifeste d’export
+
+Ajoute `manifest: true` à l’étape terminale `export` pour publier un fichier
+`manifest.json` avec les variantes. Par défaut, le manifeste est désactivé.
+
+```yaml
+- type: export
+  manifest: true
+  variants:
+    - { format: webp, name: hero, widths: [320, 640] }
+```
+
+Le manifeste contient une version de schéma et la liste `files`. Chaque fichier y
+figure avec son nom relatif au lot et son poids exact en octets. Les entrées
+`image` ajoutent les dimensions encodées en pixels. Les entrées `srcset`
+désignent les fichiers texte qui relient les images responsive à leurs largeurs.
+
+```json
+{
+  "version": 1,
+  "files": [
+    { "kind": "image", "name": "hero@320w.webp", "bytes": 8290, "width": 320, "height": 240 },
+    { "kind": "image", "name": "hero@640w.webp", "bytes": 21130, "width": 640, "height": 480 },
+    { "kind": "srcset", "name": "hero.webp.srcset", "bytes": 41 }
+  ]
+}
+```
+
+Avec l’API HTTP, le reçu `202` annonce le lien du manifeste. Le fichier devient
+téléchargeable à l’adresse `/jobs/{jobId}/outputs/manifest.json` dès la
+publication du lot. Si l’encodage d’une variante ou l’écriture du manifeste
+échoue, le lot entier suit le parcours habituel de nouvelle tentative et
+de quarantaine.
+
 ### Budget WebP et variantes responsive
 
 ```yaml

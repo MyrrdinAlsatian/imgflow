@@ -48,6 +48,7 @@ type ServiceOptions = {
   token?: string;
   invalidPipeline?: boolean;
   responsiveBudget?: number;
+  manifest?: boolean;
 };
 
 async function start(options: ServiceOptions = {}) {
@@ -85,6 +86,7 @@ pipelines:
     failed: failed
     steps:
 ${watermark}      - type: export
+        manifest: ${options.manifest ?? false}
         variants:
           - format: webp
           - format: jpeg
@@ -126,26 +128,37 @@ async function detailedPhoto(): Promise<Uint8Array<ArrayBuffer>> {
   );
 }
 
-test("publishes one budgeted export per actual width and a downloadable srcset", async () => {
+test("publishes budgeted widths, a srcset and a downloadable manifest of the actual files", async () => {
   const data = await detailedPhoto();
   const budget = 100_000;
   const fixed = await sharp(data).webp({ quality: 85 }).toBuffer();
   expect(fixed.length).toBeGreaterThan(budget);
-  await start({ responsiveBudget: budget });
+  await start({ responsiveBudget: budget, manifest: true });
 
   const accepted = await upload(data, "image/png");
   const path = accepted.headers.get("location") ?? "";
   const output = (name: string) => ({ name, url: `${path}/outputs/${name}` });
   expect(accepted.status).toBe(202);
   expect(await accepted.json()).toMatchObject({
-    outputs: [output("image.webp"), output("preview.jpg"), output("hero.webp.srcset")],
+    outputs: [
+      output("image.webp"),
+      output("preview.jpg"),
+      output("hero.webp.srcset"),
+      output("manifest.json"),
+    ],
   });
 
   const widths = [320, 640, 800];
   const files = widths.map((width) => output(`hero@${width}w.webp`));
   await waitForStatus(path, {
     status: "completed",
-    outputs: [output("hero.webp.srcset"), ...files, output("image.webp"), output("preview.jpg")],
+    outputs: [
+      output("hero.webp.srcset"),
+      ...files,
+      output("image.webp"),
+      output("manifest.json"),
+      output("preview.jpg"),
+    ],
   });
 
   for (const [index, file] of files.entries()) {
@@ -163,6 +176,33 @@ test("publishes one budgeted export per actual width and a downloadable srcset",
   expect(await srcset.text()).toBe(
     "hero@320w.webp 320w, hero@640w.webp 640w, hero@800w.webp 800w\n",
   );
+
+  const images = ["image.webp", "preview.jpg", ...files.map(({ name }) => name)];
+
+  const imageEntries = await Promise.all(
+    images.map(async (name) => {
+      const download = await fetch(base + output(name).url);
+      const bytes = Buffer.from(await download.arrayBuffer());
+      const { width, height } = await sharp(bytes).metadata();
+
+      return { kind: "image", name, bytes: bytes.length, width, height };
+    }),
+  );
+
+  const manifest = await fetch(base + output("manifest.json").url);
+  expect(manifest.status).toBe(200);
+  expect(manifest.headers.get("content-type")).toBe("application/json; charset=utf-8");
+  expect(await manifest.json()).toEqual({
+    version: 1,
+    files: [
+      ...imageEntries,
+      {
+        kind: "srcset",
+        name: "hero.webp.srcset",
+        bytes: Number(srcset.headers.get("content-length")),
+      },
+    ],
+  });
 });
 
 test("keeps the lot invisible when a late responsive width exceeds its budget", async () => {
@@ -170,7 +210,7 @@ test("keeps the lot invisible when a late responsive width exceeds its budget", 
   const small = await sharp(data).resize({ width: 320 }).webp({ quality: 1 }).toBuffer();
   const medium = await sharp(data).resize({ width: 640 }).webp({ quality: 1 }).toBuffer();
   const budget = Math.ceil((small.length + medium.length) / 2);
-  await start({ responsiveBudget: budget });
+  await start({ responsiveBudget: budget, manifest: true });
   const accepted = await upload(data, "image/png");
   expect(accepted.status).toBe(202);
   await accepted.text();
@@ -182,6 +222,8 @@ test("keeps the lot invisible when a late responsive width exceeds its budget", 
   if (!jobId) throw new Error("The failed job is missing its ID.");
 
   expect(await readdir(join(root, "output"))).toEqual([]);
+  const manifest = await fetch(`${base}${path}/outputs/manifest.json`);
+  expect(manifest.status).toBe(404);
   expect(await readFile(join(root, "failed", jobId, "original", "image.png"))).toEqual(
     Buffer.from(data),
   );

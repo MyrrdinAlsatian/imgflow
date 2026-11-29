@@ -1,7 +1,7 @@
 import PQueue from "p-queue";
 import pino from "pino";
 import type { BackgroundRemover } from "../application/background-remover.ts";
-import { variantOutputName } from "../domain/image-pipeline.ts";
+import { exportManifestName, variantOutputName } from "../domain/image-pipeline.ts";
 import { createPipelineRenderer } from "./sharp-pipeline.ts";
 import { loadWatchConfig } from "./watch-config.ts";
 import { runWatchFolders } from "./watch-folder.ts";
@@ -40,9 +40,14 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
       pipelines.map(({ id, directories, steps }) => ({
         id,
         directories,
-        outputNames: steps.flatMap((step) =>
-          step.type === "export" ? step.variants.map(variantOutputName) : [],
-        ),
+        outputNames: steps.flatMap((step) => {
+          if (step.type !== "export") return [];
+          const names = step.variants.map(variantOutputName);
+
+          if (step.manifest) names.push(exportManifestName);
+
+          return names;
+        }),
         stabilityMs: settings.stabilityMs,
         render: createPipelineRenderer(steps, remove),
       })),

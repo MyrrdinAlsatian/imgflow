@@ -6,6 +6,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { Logger } from "pino";
+import { exportManifestName } from "../domain/image-pipeline.ts";
 import type { JobRecord } from "../domain/job.ts";
 import type { JobStatus } from "../domain/job.ts";
 import { validateImageUpload } from "./sharp-image.ts";
@@ -44,13 +45,18 @@ const outputTypes = new Map([
   [".webp", "image/webp"],
   [".avif", "image/avif"],
   [".srcset", "text/plain; charset=utf-8"],
+  [".json", "application/json; charset=utf-8"],
 ]);
 
-const outputName =
+const variantName =
   /^[a-z0-9][a-z0-9_-]{0,63}(?:\.(?:jpg|png|webp|avif)(?:\.srcset)?|@[1-9][0-9]{0,7}w\.(?:jpg|png|webp|avif))$/i;
 
 const uploadRoute = /^\/pipelines\/([a-z0-9][a-z0-9_-]{0,63})\/jobs$/i;
 const jobRoute = /^\/jobs\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/outputs\/([^/]+))?$/;
+
+function isOutputName(name: string): boolean {
+  return name === exportManifestName || variantName.test(name);
+}
 
 class HttpError extends Error {
   readonly statusCode: number;
@@ -103,13 +109,13 @@ async function readUpload(request: IncomingMessage, limit: number): Promise<Buff
   return Buffer.concat(chunks, bytes);
 }
 
-/** Lists regular image exports in the durable result directory, including after a config change. */
+/** Lists published images and their recognized sidecars, including after a config change. */
 async function publishedNames(directory: string): Promise<string[]> {
   try {
     if (!(await lstat(directory)).isDirectory()) return [];
 
     return (await readdir(directory, { withFileTypes: true }))
-      .filter((entry) => entry.isFile() && outputName.test(entry.name))
+      .filter((entry) => entry.isFile() && isOutputName(entry.name))
       .map(({ name }) => name)
       .sort();
   } catch (error) {
@@ -230,7 +236,7 @@ export async function startJobHttp(
       return;
     }
 
-    if (!outputName.test(requested)) throw new HttpError(404, "Output not found.");
+    if (!isOutputName(requested)) throw new HttpError(404, "Output not found.");
 
     if (!ready && ["claiming", "pending", "running", "retry"].includes(job.status)) {
       throw new HttpError(409, "The job outputs are not ready.");

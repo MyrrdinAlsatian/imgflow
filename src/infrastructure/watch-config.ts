@@ -210,6 +210,7 @@ const step = v.variant("type", [
   v.strictObject({
     type: v.literal("export"),
     variants: v.pipe(v.array(variant), v.minLength(1)),
+    manifest: v.optional(v.boolean()),
   }),
 ]);
 

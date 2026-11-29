@@ -13,7 +13,7 @@ export type ClaimedImage = Readonly<{
   path: string;
 }>;
 
-/** A staged image or its srcset. The name is a single path component. */
+/** A staged image or export sidecar. The name is a single path component. */
 export type RenderedVariant = Readonly<{ name: string; dimensions?: ImageDimensions }>;
 
 /**
@@ -78,20 +78,20 @@ export async function processWatchJob(
     journal.set(jobRecord, "failing", message);
     const failedPath = await storage.fail(job, message);
     journal.set(jobRecord, "failed", message, failedPath);
-  
+
     return { status: "failed", failedPath, error: message } as const;
   }
-  
+
   async function attemptFailed(outcome: Exclude<JobOutcome, "published">, error: string) {
     if (canRetry(jobRecord.attempts, maxRetries)) {
       const retryAt = Date.now() + retryDelayMs(jobRecord.attempts);
       journal.finishAttempt(jobRecord, outcome, "retry", error, retryAt);
-  
+
       return { status: "retry", error, retryAt } as const;
     }
-  
+
     journal.finishAttempt(jobRecord, outcome, "failing", error);
-  
+
     return quarantine(error);
   }
 
@@ -100,14 +100,14 @@ export async function processWatchJob(
 
   if (published) {
     if (record.status === "running") journal.finishAttempt(record, "published", "published");
-  
+
     return archive(published);
   }
-  
+
   if (record.status === "published") {
     throw new Error(`Published batch for job "${job.id}" is missing.`);
   }
-  
+
   if (
     record.status === "failing" ||
     (record.status === "retry" && !canRetry(record.attempts, maxRetries)) ||
@@ -115,35 +115,35 @@ export async function processWatchJob(
   ) {
     return quarantine(record.error ?? "The original was retained after a failed render.");
   }
-  
+
   await storage.discardStaging(job);
-  
+
   if (record.status === "running") {
     return attemptFailed("interrupted", "The previous render was interrupted before publication.");
   }
 
   jobRecord = journal.startAttempt(record);
   let output: readonly PublishedVariant[];
-  
+
   try {
     output = await storage.publish(job, render);
   } catch (error) {
     const publishedAfterError = await storage.published(job);
-  
+
     if (publishedAfterError) {
       journal.finishAttempt(jobRecord, "published", "published");
-  
+
       return archive(publishedAfterError);
     }
-  
+
     return attemptFailed("error", error instanceof Error ? error.message : String(error));
   }
-  
+
   const outputPath = await storage.published(job);
-  
+
   if (!outputPath) throw new Error(`Published batch for job "${job.id}" is missing.`);
-  
+
   journal.finishAttempt(jobRecord, "published", "published");
-  
+
   return archive(outputPath, output);
 }
