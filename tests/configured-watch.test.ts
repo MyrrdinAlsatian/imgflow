@@ -285,6 +285,37 @@ pipelines:
   );
 });
 
+test("rejects incompatible or invalid responsive export options", async () => {
+  const yaml = `
+version: 1
+pipelines:
+  gallery:
+    watch: input
+    output: output
+    archive: archive
+    failed: failed
+    steps:
+      - type: export
+        variants:
+          - `;
+
+  const path = "pipelines.gallery.steps[0].variants[0]";
+
+  for (const [variant, field] of [
+    ["{ format: webp, widths: [] }", "widths"],
+    ["{ format: webp, widths: [320], resize: { width: 500, height: 500 } }", "widths"],
+    [
+      "{ format: webp, quality: 20, budget: { maxBytes: 100, minQuality: 30 } }",
+      "budget.minQuality",
+    ],
+    ["{ format: webp, budget: { maxBytes: 0 } }", "budget.maxBytes"],
+    ["{ format: avif, budget: { maxBytes: 100 } }", "budget"],
+  ]) {
+    await writeFile(config, yaml + variant + "\n");
+    await expect(loadWatchConfig(config)).rejects.toThrow(`${path}.${field}`);
+  }
+});
+
 test("rejects an invalid field from the normal CLI before creating watcher directories", async () => {
   await writeFile(
     config,

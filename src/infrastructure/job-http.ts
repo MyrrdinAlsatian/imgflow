@@ -43,9 +43,12 @@ const outputTypes = new Map([
   [".png", "image/png"],
   [".webp", "image/webp"],
   [".avif", "image/avif"],
+  [".srcset", "text/plain; charset=utf-8"],
 ]);
 
-const outputName = /^[a-z0-9][a-z0-9_-]{0,63}\.(?:jpg|png|webp|avif)$/i;
+const outputName =
+  /^[a-z0-9][a-z0-9_-]{0,63}(?:\.(?:jpg|png|webp|avif)(?:\.srcset)?|@[1-9][0-9]{0,7}w\.(?:jpg|png|webp|avif))$/i;
+
 const uploadRoute = /^\/pipelines\/([a-z0-9][a-z0-9_-]{0,63})\/jobs$/i;
 const jobRoute = /^\/jobs\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/outputs\/([^/]+))?$/;
 

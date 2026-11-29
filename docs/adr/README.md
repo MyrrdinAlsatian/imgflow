@@ -24,6 +24,7 @@ préférence qui ne contraint pas la suite du projet.
 - [ADR 0012 · Copyright et filigrane](0012-image-branding.md)
 - [ADR 0013 · API HTTP des jobs](0013-http-jobs.md)
 - [ADR 0014 · Représentation commune des pipelines (proposition)](0014-graphe-de-pipeline.md)
+- [ADR 0015 · Budget WebP et variantes responsive](0015-web-variants.md)
 
 ## Format
 

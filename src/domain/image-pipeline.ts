@@ -11,15 +11,21 @@ export type VariantEffects = Readonly<{
 
 type VariantOptions = Readonly<{
   resize?: VariantResize | undefined;
+  widths?: readonly number[] | undefined;
   effects?: VariantEffects | undefined;
 }>;
+
+/** Encoded byte ceiling and the lowest permitted WebP quality. */
+export type WebpBudget = Readonly<{ maxBytes: number; minQuality: number }>;
 
 /**
  * Encoder settings for a variant of the transformed image.
  * The name is a portable filename stem. JPEG uses its background color to flatten transparency.
  */
 export type ImageVariant =
-  | (Readonly<{ format: "webp" | "avif"; name: string; quality: number }> & VariantOptions)
+  | (Readonly<{ format: "webp"; name: string; quality: number; budget?: WebpBudget | undefined }> &
+      VariantOptions)
+  | (Readonly<{ format: "avif"; name: string; quality: number }> & VariantOptions)
   | (Readonly<{ format: "png"; name: string; compressionLevel: number }> & VariantOptions)
   | (Readonly<{ format: "jpeg"; name: string; quality: number; background: string }> &
       VariantOptions);
@@ -54,6 +60,15 @@ export type PipelineStep =
   | Readonly<{ type: "export"; variants: readonly ImageVariant[] }>;
 
 /** Returns the filename used for both collision detection and encoding, including `.jpg` for JPEG. */
-export function variantFileName(variant: ImageVariant): string {
-  return `${variant.name}.${variant.format === "jpeg" ? "jpg" : variant.format}`;
+export function variantFileName(variant: ImageVariant, width?: number): string {
+  const suffix = width === undefined ? "" : `@${width}w`;
+
+  return `${variant.name}${suffix}.${variant.format === "jpeg" ? "jpg" : variant.format}`;
+}
+
+/** Returns the predictable output, including the srcset file for a responsive group. */
+export function variantOutputName(variant: ImageVariant): string {
+  const name = variantFileName(variant);
+
+  return variant.widths ? `${name}.srcset` : name;
 }

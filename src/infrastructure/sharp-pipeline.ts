@@ -1,8 +1,9 @@
 import { join } from "node:path";
+import { writeFile } from "node:fs/promises";
 import sharp from "sharp";
 import type { Sharp } from "sharp";
 import type { BackgroundRemover } from "../application/background-remover.ts";
-import { variantFileName } from "../domain/image-pipeline.ts";
+import { variantFileName, variantOutputName } from "../domain/image-pipeline.ts";
 import type { ImageVariant, PipelineStep } from "../domain/image-pipeline.ts";
 import type { JobRenderer, RenderedVariant } from "../application/process-watch-job.ts";
 import { autoCrop } from "./sharp-auto-crop.ts";
@@ -23,9 +24,16 @@ async function pixelate(image: Sharp, blockSize: number): Promise<Sharp> {
   return materialize(reduced.resize(raw.width, raw.height, { fit: "fill", kernel: "nearest" }));
 }
 
-async function transformVariant(image: Sharp, variant: ImageVariant): Promise<Sharp> {
+async function transformVariant(
+  image: Sharp,
+  variant: ImageVariant,
+  width?: number,
+): Promise<Sharp> {
   let transformed = image.clone();
-  if (variant.resize) {
+
+  if (width !== undefined) {
+    transformed = await materialize(transformed.resize({ width, withoutEnlargement: true }));
+  } else if (variant.resize) {
     transformed = await materialize(
       transformed.resize(variant.resize.width, variant.resize.height, {
         fit: "inside",
@@ -90,6 +98,113 @@ function encode(image: Sharp, variant: ImageVariant): Sharp {
     case "jpeg":
       return image.flatten({ background: variant.background }).jpeg({ quality: variant.quality });
   }
+}
+
+/** Probes WebP quality without re-encoding a lossy intermediate or changing resolution. */
+async function encodeUnderBudget(
+  image: Sharp,
+  variant: Extract<ImageVariant, { format: "webp" }>,
+  destination: string,
+) {
+  const budget = variant.budget;
+
+  if (!budget) return encode(image, variant).toFile(destination);
+
+  const probe = (quality: number) =>
+    image.clone().webp({ quality }).toBuffer({ resolveWithObject: true });
+
+  const preferred = await probe(variant.quality);
+
+  if (preferred.data.length <= budget.maxBytes) {
+    await writeFile(destination, preferred.data);
+
+    return preferred.info;
+  }
+
+  let best = budget.minQuality === variant.quality ? preferred : await probe(budget.minQuality);
+
+  if (best.data.length > budget.maxBytes) {
+    throw new Error(
+      `WebP byte budget of ${budget.maxBytes} exceeded at minimum quality ${budget.minQuality} (${best.data.length} bytes).`,
+    );
+  }
+
+  let lower = budget.minQuality + 1;
+  let upper = variant.quality - 1;
+
+  while (lower <= upper) {
+    const quality = Math.floor((lower + upper) / 2);
+    const candidate = await probe(quality);
+
+    if (candidate.data.length <= budget.maxBytes) {
+      best = candidate;
+      lower = quality + 1;
+    } else {
+      upper = quality - 1;
+    }
+  }
+
+  await writeFile(destination, best.data);
+
+  return best.info;
+}
+
+/** Stages one image and reports the dimensions returned by the encoder. */
+async function renderVariant(
+  image: Sharp,
+  variant: ImageVariant,
+  staging: string,
+  xmp: string | undefined,
+  width?: number,
+) {
+  const name = variantFileName(variant, width);
+
+  try {
+    const transformed = await transformVariant(image, variant, width);
+
+    if (xmp !== undefined) transformed.withXmp(xmp);
+
+    const path = join(staging, name);
+
+    const info =
+      variant.format === "webp"
+        ? await encodeUnderBudget(transformed, variant, path)
+        : await encode(transformed, variant).toFile(path);
+
+    return { name, dimensions: { width: info.width, height: info.height } };
+  } catch (error) {
+    throw new Error(
+      `Could not render "${name}": ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
+  }
+}
+
+/** Caps requested widths at the current frame and stages a srcset using encoded dimensions. */
+async function renderResponsive(
+  image: Sharp,
+  variant: ImageVariant,
+  requested: readonly number[],
+  staging: string,
+  xmp: string | undefined,
+): Promise<readonly RenderedVariant[]> {
+  const { width } = await image.metadata();
+  const widths = new Set(requested.map((value) => Math.min(value, width)));
+  const rendered: RenderedVariant[] = [];
+  const entries: string[] = [];
+
+  for (const target of widths) {
+    const file = await renderVariant(image, variant, staging, xmp, target);
+    rendered.push(file);
+    entries.push(`${file.name} ${file.dimensions.width}w`);
+  }
+
+  const name = variantOutputName(variant);
+
+  await writeFile(join(staging, name), entries.join(", ") + "\n");
+  rendered.push({ name });
+
+  return rendered;
 }
 
 /** Encodes a UTF-8 copyright notice without carrying over the source image's metadata. */
@@ -200,32 +315,19 @@ export function createPipelineRenderer(
           image = await applyStep(registry, image, step);
           continue;
         }
-        const rendered: RenderedVariant[] = [];
-        for (const variant of step.variants) {
-          const name = variantFileName(variant);
-          let transformed: Sharp;
-          try {
-            transformed = await transformVariant(image, variant);
-          } catch (error) {
-            throw new Error(
-              `Could not transform "${name}": ${error instanceof Error ? error.message : String(error)}`,
-              { cause: error },
-            );
-          }
-          try {
-            if (xmp !== undefined) transformed.withXmp(xmp);
 
-            const { width, height } = await encode(transformed, variant).toFile(
-              join(staging, name),
+        const rendered: RenderedVariant[] = [];
+
+        for (const variant of step.variants) {
+          if (variant.widths) {
+            rendered.push(
+              ...(await renderResponsive(image, variant, variant.widths, staging, xmp)),
             );
-            rendered.push({ name, dimensions: { width, height } });
-          } catch (error) {
-            throw new Error(
-              `Could not encode "${name}": ${error instanceof Error ? error.message : String(error)}`,
-              { cause: error },
-            );
+          } else {
+            rendered.push(await renderVariant(image, variant, staging, xmp));
           }
         }
+
         return rendered;
       } catch (error) {
         throw new Error(

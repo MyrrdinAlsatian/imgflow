@@ -15,7 +15,7 @@ import {
   maxImageQuality,
   pixelBlockSizeRange,
 } from "../domain/image.ts";
-import { variantFileName } from "../domain/image-pipeline.ts";
+import { variantOutputName } from "../domain/image-pipeline.ts";
 import { defaultMaxRetries, defaultScanIntervalSeconds } from "../domain/job.ts";
 import type { WatchDirectories } from "./watch-files.ts";
 
@@ -87,6 +87,14 @@ const variantEffects = v.pipe(
 
 const variantOptions = {
   resize: v.optional(variantResize),
+  widths: v.optional(
+    v.pipe(
+      v.array(dimension),
+      v.minLength(1),
+      v.maxLength(12),
+      v.transform((widths) => [...new Set(widths)].sort((left, right) => left - right)),
+    ),
+  ),
   effects: v.optional(variantEffects),
 };
 
@@ -95,6 +103,12 @@ const variant = v.variant("format", [
     format: v.literal("webp"),
     name,
     quality: v.optional(quality, 85),
+    budget: v.optional(
+      v.strictObject({
+        maxBytes: positive,
+        minQuality: v.optional(quality, 1),
+      }),
+    ),
     ...variantOptions,
   }),
   v.strictObject({
@@ -363,7 +377,21 @@ export async function loadWatchConfig(file: string) {
           const names = new Set<string>();
 
           for (const [variantIndex, variant] of current.variants.entries()) {
-            const fileName = variantFileName(variant).toLowerCase();
+            const variantField = `${field}.variants[${variantIndex}]`;
+
+            if (variant.widths && variant.resize) {
+              throw new Error(`${variantField}.widths: widths and resize are mutually exclusive.`);
+            }
+
+            if (
+              variant.format === "webp" &&
+              variant.budget &&
+              variant.budget.minQuality > variant.quality
+            ) {
+              throw new Error(`${variantField}.budget.minQuality: must not exceed quality.`);
+            }
+
+            const fileName = variantOutputName(variant).toLowerCase();
 
             if (names.has(fileName))
               throw new Error(

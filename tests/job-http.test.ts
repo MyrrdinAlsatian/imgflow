@@ -1,5 +1,6 @@
 import { readFile, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { request } from "node:http";
+import { createHash } from "node:crypto";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -43,13 +44,28 @@ afterEach(async () => {
   }
 });
 
-async function start(options: { token?: string; invalidPipeline?: boolean } = {}) {
+type ServiceOptions = {
+  token?: string;
+  invalidPipeline?: boolean;
+  responsiveBudget?: number;
+};
+
+async function start(options: ServiceOptions = {}) {
   shutdown = new AbortController();
   const config = join(root, "pixelflow.yaml");
 
   const watermark = options.invalidPipeline
     ? "      - type: watermark\n        image: missing.png\n"
     : "";
+
+  const responsive =
+    options.responsiveBudget === undefined
+      ? ""
+      : `
+          - format: webp
+            name: hero
+            widths: [1920, 320, 640, 1280, 320]
+            budget: { maxBytes: ${options.responsiveBudget}, minQuality: 1 }`;
 
   await writeFile(
     config,
@@ -60,7 +76,7 @@ settings:
   logLevel: silent
   http:
     port: ${port}
-    maxUploadBytes: 8192
+    maxUploadBytes: ${options.responsiveBudget === undefined ? 8192 : 2000000}
 pipelines:
   photos:
     watch: input
@@ -72,7 +88,7 @@ ${watermark}      - type: export
         variants:
           - format: webp
           - format: jpeg
-            name: preview
+            name: preview${responsive}
 `,
   );
   service = runConfiguredWatch(config, shutdown.signal);
@@ -95,6 +111,84 @@ ${watermark}      - type: export
     ),
   ]);
 }
+
+async function detailedPhoto(): Promise<Uint8Array<ArrayBuffer>> {
+  const data = Buffer.alloc(800 * 400 * 3);
+
+  for (let offset = 0; offset < data.length; offset += 32) {
+    createHash("sha256").update(String(offset)).digest().copy(data, offset);
+  }
+
+  return new Uint8Array(
+    await sharp(data, { raw: { width: 800, height: 400, channels: 3 } })
+      .png()
+      .toBuffer(),
+  );
+}
+
+test("publishes one budgeted export per actual width and a downloadable srcset", async () => {
+  const data = await detailedPhoto();
+  const budget = 100_000;
+  const fixed = await sharp(data).webp({ quality: 85 }).toBuffer();
+  expect(fixed.length).toBeGreaterThan(budget);
+  await start({ responsiveBudget: budget });
+
+  const accepted = await upload(data, "image/png");
+  const path = accepted.headers.get("location") ?? "";
+  const output = (name: string) => ({ name, url: `${path}/outputs/${name}` });
+  expect(accepted.status).toBe(202);
+  expect(await accepted.json()).toMatchObject({
+    outputs: [output("image.webp"), output("preview.jpg"), output("hero.webp.srcset")],
+  });
+
+  const widths = [320, 640, 800];
+  const files = widths.map((width) => output(`hero@${width}w.webp`));
+  await waitForStatus(path, {
+    status: "completed",
+    outputs: [output("hero.webp.srcset"), ...files, output("image.webp"), output("preview.jpg")],
+  });
+
+  for (const [index, file] of files.entries()) {
+    const image = await fetch(base + file.url);
+    expect(image.status).toBe(200);
+    const bytes = Buffer.from(await image.arrayBuffer());
+    expect(bytes.length).toBeLessThanOrEqual(budget);
+    expect(await sharp(bytes).metadata()).toMatchObject({ width: widths[index], format: "webp" });
+  }
+
+  const fixedExport = await fetch(base + output("image.webp").url);
+  expect(Buffer.from(await fixedExport.arrayBuffer())).toEqual(fixed);
+  const srcset = await fetch(base + output("hero.webp.srcset").url);
+  expect(srcset.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+  expect(await srcset.text()).toBe(
+    "hero@320w.webp 320w, hero@640w.webp 640w, hero@800w.webp 800w\n",
+  );
+});
+
+test("keeps the lot invisible when a late responsive width exceeds its budget", async () => {
+  const data = await detailedPhoto();
+  const small = await sharp(data).resize({ width: 320 }).webp({ quality: 1 }).toBuffer();
+  const medium = await sharp(data).resize({ width: 640 }).webp({ quality: 1 }).toBuffer();
+  const budget = Math.ceil((small.length + medium.length) / 2);
+  await start({ responsiveBudget: budget });
+  const accepted = await upload(data, "image/png");
+  expect(accepted.status).toBe(202);
+  await accepted.text();
+
+  const path = accepted.headers.get("location") ?? "";
+  await waitForStatus(path, { status: "failed", attempts: 1, outputs: [] });
+  const jobId = path.split("/").at(-1);
+
+  if (!jobId) throw new Error("The failed job is missing its ID.");
+
+  expect(await readdir(join(root, "output"))).toEqual([]);
+  expect(await readFile(join(root, "failed", jobId, "original", "image.png"))).toEqual(
+    Buffer.from(data),
+  );
+  const diagnostic = await readFile(join(root, "failed", jobId, "error.json"), "utf8");
+  expect(diagnostic).toContain("hero@640w.webp");
+  expect(diagnostic).toContain("WebP byte budget");
+});
 
 async function upload(data: Uint8Array<ArrayBuffer> | string, type = "image/jpeg", token?: string) {
   const headers = new Headers({ "Content-Type": type });

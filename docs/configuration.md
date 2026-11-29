@@ -231,6 +231,38 @@ Pour une variante, les opérations s’appliquent après les étapes communes, d
 
 Une clé inconnue, une étape mal placée ou une valeur invalide interrompt le démarrage avec le chemin du champ concerné, par exemple `pipelines.photos.steps[1].width`. Si un encodeur échoue, le service retire les variantes temporaires puis réessaie selon le budget. Lorsque le budget est épuisé, il conserve l’original et son diagnostic dans `failed/`.
 
+### Budget WebP et variantes responsive
+
+```yaml
+- type: export
+  variants:
+    - format: webp
+      name: hero
+      widths: [320, 640, 1920]
+      quality: 85
+      budget:
+        maxBytes: 120000
+        minQuality: 20
+```
+
+- `budget.maxBytes` fixe le poids maximal en octets pour chaque WebP,
+  copyright XMP compris. L’encodeur essaie d’abord `quality`, puis réduit
+  la qualité dans la plage autorisée, avec au plus neuf encodages par fichier.
+  `minQuality` vaut 1 par défaut et doit être inférieur ou égal à `quality`.
+  Si l’encodage à la qualité minimale dépasse le budget, la variante échoue
+  et le lot suit les règles ordinaires de nouvelle tentative et de quarantaine.
+- `widths` accepte jusqu’à 12 largeurs par variante, pour tous les formats
+  d’export. Choisis entre `widths` et `resize` dans une même variante. Chaque
+  largeur est plafonnée à celle de l’image après les étapes communes. Les
+  largeurs identiques sont fusionnées au sein de la variante.
+- Sur une image de 800 px de large, l’exemple produit `hero@320w.webp`,
+  `hero@640w.webp`, `hero@800w.webp` et `hero.webp.srcset`. Le fichier
+  `.srcset` contient les noms relatifs et leurs largeurs encodées. Si la page
+  HTML se trouve ailleurs, préfixe les noms avec l’URL du répertoire des images.
+- Pour une variante responsive, le reçu HTTP annonce le lien du fichier
+  `.srcset`. Après publication, le suivi liste aussi les images effectivement
+  produites. Le fichier `.srcset` et ses images sont publiés ensemble.
+
 Conserver le même répertoire d’état et les mêmes chemins de pipeline tant que des jobs sont en cours. Lors d’une reprise, les nouvelles tentatives utilisent les étapes configurées au redémarrage. Exécuter un seul service par arborescence de données et par répertoire d’état. [Décision de persistance](adr/0007-durable-watch-jobs.md)
 
 ## Copyright et filigrane
