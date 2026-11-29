@@ -17,6 +17,7 @@ import {
 } from "../domain/image.ts";
 import { variantMetadataPolicies, variantOutputName } from "../domain/image-pipeline.ts";
 import { defaultPaletteColors, maxPaletteColors, paletteFormats } from "../domain/color-palette.ts";
+import { colorCorrectionRange } from "../domain/color-correction.ts";
 import { dropShadowDefaults } from "../domain/drop-shadow.ts";
 import { defaultMaxRetries, defaultScanIntervalSeconds } from "../domain/job.ts";
 import type { WatchDirectories } from "./watch-files.ts";
@@ -37,6 +38,15 @@ const positive = v.pipe(v.number(), v.safeInteger(), v.minValue(1));
 const dimension = v.pipe(positive, v.maxValue(maxImageDimension));
 const quality = v.pipe(positive, v.maxValue(maxImageQuality));
 const proportion = v.pipe(v.number(), v.finite(), v.minValue(0), v.maxValue(1));
+const colorMultiplier = v.optional(
+  v.pipe(
+    v.number(),
+    v.finite(),
+    v.minValue(colorCorrectionRange.min),
+    v.maxValue(colorCorrectionRange.max),
+  ),
+  1,
+);
 
 const shadowOffset = v.pipe(
   v.number(),
@@ -236,6 +246,12 @@ const step = v.variant("type", [
         fit: v.optional(v.picklist(["cover", "contain"]), "cover"),
       }),
     ]),
+  }),
+  v.strictObject({
+    type: v.literal("color-correction"),
+    brightness: colorMultiplier,
+    contrast: colorMultiplier,
+    saturation: colorMultiplier,
   }),
   v.strictObject({
     type: v.literal("trim"),

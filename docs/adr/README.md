@@ -31,6 +31,7 @@ préférence qui ne contraint pas la suite du projet.
 - [ADR 0019 · Métadonnées des variantes](0019-export-metadata.md)
 - [ADR 0020 · Ombre portée sur le canal alpha](0020-drop-shadow.md)
 - [ADR 0021 · Composition du fond](0021-compose-background.md)
+- [ADR 0022 · Correction colorimétrique bornée](0022-color-correction.md)
 
 ## Format
 

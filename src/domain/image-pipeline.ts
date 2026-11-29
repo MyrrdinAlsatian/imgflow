@@ -1,4 +1,5 @@
 import type { AutoCropOptions } from "./auto-crop.ts";
+import type { ColorCorrection } from "./color-correction.ts";
 import type { PaletteOptions } from "./color-palette.ts";
 import type { DropShadowOptions } from "./drop-shadow.ts";
 import type { ImageDimensions } from "./image.ts";
@@ -57,6 +58,7 @@ export type PipelineStep =
   | Readonly<{ type: "trim"; padding: number }>
   | (Readonly<{ type: "drop-shadow" }> & DropShadowOptions)
   | Readonly<{ type: "compose-background"; background: CompositionBackground }>
+  | (Readonly<{ type: "color-correction" }> & ColorCorrection)
   | Readonly<{ type: "copyright"; text: string }>
   | Readonly<{
       type: "watermark";

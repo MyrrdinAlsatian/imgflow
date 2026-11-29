@@ -289,6 +289,25 @@ et laisse les marges libres transparentes. Les deux modes conservent les
 proportions du fond et appliquent son orientation EXIF. Le fond reste
 visible à travers les pixels semi-transparents du sujet.
 
+### Correction colorimétrique
+
+`color-correction` règle la luminosité, le contraste et la saturation
+du cadre courant. Les trois réglages sont des multiplicateurs entre 0 et 2.
+Une valeur omise vaut 1 et laisse le réglage neutre.
+
+```yaml
+- type: color-correction
+  brightness: 1.05
+  contrast: 1.15
+  saturation: 0.9
+```
+
+Le traitement ajuste la saturation, puis le contraste autour du gris
+moyen, puis la luminosité. `saturation: 0` donne une image en niveaux de
+gris. Les dimensions et le canal alpha sont conservés. Place cette étape
+avant `compose-background` pour corriger le sujet seul, ou après pour
+corriger le rendu composé.
+
 ### Métadonnées des variantes
 
 Les exports WebP, AVIF, PNG et JPEG retirent les métadonnées de la source,
