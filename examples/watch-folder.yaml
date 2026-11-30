@@ -1,0 +1,31 @@
+version: 1
+settings:
+  stateDirectory: ../data/watch-example/state
+pipelines:
+  gallery:
+    watch: ../data/watch-example/input
+    processing: ../data/watch-example/processing
+    output: ../data/watch-example/output
+    archive: ../data/watch-example/archive
+    failed: ../data/watch-example/failed
+    steps:
+      - type: normalize
+      - type: resize
+        width: 1600
+        height: 1600
+        fit: inside
+      - type: export
+        manifest: true
+        preview: thumbhash
+        variants:
+          - format: webp
+            name: image
+          - format: webp
+            name: thumbnail
+            resize:
+              width: 320
+              height: 320
+          - format: jpeg
+            name: preview
+            quality: 85
+            background: "#ffffff"

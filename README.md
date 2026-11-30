@@ -259,6 +259,8 @@ Utiliser `corepack pnpm <script>`, ou `pnpm <script>` si le lanceur pnpm utilise
 
 ## Documentation
 
+- [Mise en place](docs/mise-en-place.md), [guide utilisateur](docs/guide-utilisateur.md) et [playbooks](docs/playbooks/README.md)
+- [Index des exemples exécutables](examples/README.md)
 - [Vision du produit](docs/vision.md) et [jalons et critères d’acceptation](docs/roadmap.md)
 - [Architecture](docs/architecture.md), [domaine](docs/domain.md) et [décisions d’architecture](docs/adr/)
 - [Configuration YAML cible](docs/configuration.md) et [protocole de benchmark](docs/benchmarks.md)
