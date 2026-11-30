@@ -142,6 +142,7 @@ type Reliability = Readonly<{
   maxRetries: number;
   scanIntervalSeconds: number;
   http?: HttpSettings | undefined;
+  dashboard?: string | undefined;
   s3?: ArtifactTarget | undefined;
   s3Input?: S3InputTarget | undefined;
 }>;
@@ -306,6 +307,7 @@ export async function runWatchFolders(
             logger,
             signal,
             mirror,
+            reliability.dashboard,
           )
         : undefined;
 

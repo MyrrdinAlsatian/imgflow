@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "outDir": "dist-headless"
+  },
+  "include": ["src/headless.ts", "src/infrastructure/healthcheck.ts"]
+}

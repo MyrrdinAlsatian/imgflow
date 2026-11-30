@@ -628,7 +628,9 @@ curl -f -o image.webp \
   filtrent et paginent le résultat. `limit` vaut 50 par défaut et ne dépasse
   pas 100. `GET /jobs/metrics` renvoie les compteurs persistés, le taux de
   réussite et la médiane des rendus publiés.
-- `GET /` et `GET /dashboard` servent l’interface de supervision. Elle filtre
+- Dans la variante avec interface, `GET /` et `GET /dashboard` servent
+  l’interface de supervision. En headless, ces chemins suivent le traitement
+  des routes inconnues. L’interface filtre
   par pipeline et statut, actualise la liste automatiquement, affiche les
   tentatives et l’historique des nœuds du moteur graphe, et relie une relance
   à son job source. Les jobs du moteur linéaire n’ont pas d’historique de nœuds.

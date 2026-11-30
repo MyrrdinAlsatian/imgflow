@@ -16,6 +16,27 @@ L’exemple écoute sur `127.0.0.1:8081`. Si le port est déjà utilisé, change
 `settings.http.port` dans le YAML et adapte les commandes ci-dessous. Laisse
 ce processus actif.
 
+<a id="brancher-une-interface-personnalisee"></a>
+
+## Brancher une interface personnalisée
+
+```sh
+corepack pnpm build:headless
+corepack pnpm start:headless watch --config ./examples/http-jobs/pipelines.yaml
+```
+
+Découvre les presets et options disponibles via `GET /presets` et
+`GET /capabilities`. Tu peux ensuite envoyer une image comme dans l’exemple
+ci-dessous et utiliser `GET /jobs`, `GET /jobs/{jobId}/details` et
+`GET /jobs/metrics` pour la supervision.
+
+Pour une interface web, fais transiter les appels HTTP par son serveur ou
+configure un proxy inverse qui expose l’interface et l’API sur la même
+origine. PixelFlow ne configure pas CORS. Si l’API exige un jeton, les
+requêtes transmettent l’en-tête `Authorization: Bearer <jeton>`. Ton serveur
+peut le conserver et l’ajouter aux requêtes qu’il envoie à PixelFlow.
+[Référence des routes HTTP](../configuration.md#api-http-des-jobs)
+
 ## Envoyer une image
 
 Dans un second terminal, envoie la fixture avec le preset et ses surcharges :

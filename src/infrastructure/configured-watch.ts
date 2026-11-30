@@ -84,10 +84,15 @@ function modelSlot<T extends { close: () => Promise<void> }>(open: (key: string)
  *
  * @param file - YAML configuration file to load before accepting jobs.
  * @param shutdown - Signal to stop admissions and finish jobs already in progress.
+ * @param dashboard - Optional HTML document served alongside the HTTP API.
  * @returns Resolves after the watchers, reload task and model sessions have closed.
  * @throws On invalid initial configuration, snapshot or model preparation failure, or a watch service error.
  */
-export async function runConfiguredWatch(file: string, shutdown: AbortSignal): Promise<void> {
+export async function runConfiguredWatch(
+  file: string,
+  shutdown: AbortSignal,
+  dashboard?: string,
+): Promise<void> {
   const path = resolve(file);
   const initialRevision = await configRevision(path).catch(() => undefined);
   const initial = await loadWatchConfig(path);
@@ -304,7 +309,7 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
       settings.concurrency,
       logger,
       signal,
-      settings,
+      { ...settings, dashboard },
       () => ({
         engine: active.engine,
         imageResourceIds: Array.from(active.resources.keys()),

@@ -45,6 +45,7 @@ préférence qui ne contraint pas la suite du projet.
 - [ADR 0036 · Réplication des sorties vers S3](0036-s3-output-mirror.md)
 - [ADR 0037 · Import des entrées depuis S3](0037-s3-input.md)
 - [ADR 0038 · Supervision HTTP des jobs](0038-job-monitor.md)
+- [ADR 0039 · Variantes avec interface et headless](0039-ui-and-headless.md)
 
 ## Format
 

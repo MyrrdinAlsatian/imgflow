@@ -3,6 +3,7 @@
   "endOfLine": "lf",
   "ignorePatterns": [
     "dist/**",
+    "dist-headless/**",
     "coverage/**",
     "data/**",
     "models/**",

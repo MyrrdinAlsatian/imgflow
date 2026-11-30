@@ -50,7 +50,6 @@ import {
 } from "./job-multipart.ts";
 import { validateImageUpload } from "./sharp-image.ts";
 import { readFileStamp } from "./watch-files.ts";
-import { jobDashboardHtml } from "./job-dashboard.ts";
 import * as v from "valibot";
 
 /** Listener settings for the optional job API. */
@@ -369,6 +368,7 @@ export async function startJobHttp(
   logger: Logger,
   shutdown: AbortSignal,
   mirror?: Pick<ArtifactMirror, "list" | "open">,
+  dashboard?: string,
 ): Promise<{ close(): Promise<void> }> {
   const token = process.env.PIXELFLOW_HTTP_TOKEN;
 
@@ -394,7 +394,11 @@ export async function startJobHttp(
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const path = request.url?.split("?", 1)[0] ?? "";
 
-    if (request.method === "GET" && (path === "/" || path === "/dashboard")) {
+    if (
+      dashboard !== undefined &&
+      request.method === "GET" &&
+      (path === "/" || path === "/dashboard")
+    ) {
       response.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "no-store",
@@ -403,7 +407,7 @@ export async function startJobHttp(
         "Referrer-Policy": "no-referrer",
         "X-Content-Type-Options": "nosniff",
       });
-      response.end(jobDashboardHtml);
+      response.end(dashboard);
 
       return;
     }

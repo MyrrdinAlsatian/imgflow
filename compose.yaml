@@ -2,6 +2,7 @@ services:
   pixelflow:
     build:
       context: .
+      target: "${PIXELFLOW_BUILD_TARGET:-ui}"
     init: true
     restart: unless-stopped
     stop_grace_period: 2m

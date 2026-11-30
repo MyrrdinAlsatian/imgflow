@@ -4,6 +4,37 @@ PixelFlow est un projet de moteur de traitement d’images auto-hébergé. À te
 
 **PixelFlow convertit une image locale en WebP ou traite automatiquement les dépôts d’un dossier surveillé.**
 
+## Lancer PixelFlow avec ou sans interface
+
+Les deux variantes exécutent les mêmes pipelines et exposent la même API
+quand `settings.http` est configuré. La variante avec interface inclut le
+tableau de bord de supervision. La variante headless fournit le moteur,
+la CLI et l’API pour brancher sa propre interface.
+
+| Variante       | Développement                | Build                                             | Lancement après compilation    |
+| -------------- | ---------------------------- | ------------------------------------------------- | ------------------------------ |
+| Avec interface | `corepack pnpm dev:ui`       | `corepack pnpm build:ui` → `dist/`                | `corepack pnpm start:ui`       |
+| Headless       | `corepack pnpm dev:headless` | `corepack pnpm build:headless` → `dist-headless/` | `corepack pnpm start:headless` |
+
+Ajoute `watch --config <fichier.yaml>` à la commande de développement ou de
+lancement pour démarrer le service. Avec l’exemple HTTP, le tableau de bord
+est accessible sur `http://127.0.0.1:8081/dashboard` en mode avec interface.
+
+```sh
+corepack pnpm build:ui
+corepack pnpm start:ui watch --config ./examples/http-jobs/pipelines.yaml
+```
+
+```sh
+corepack pnpm build:headless
+corepack pnpm start:headless watch --config ./examples/http-jobs/pipelines.yaml
+```
+
+Les commandes `dev`, `build` et `start` sélectionnent la variante avec
+interface. Pour Docker, les cibles de build sont `ui` et `headless`.
+[Déployer les variantes](docs/deployment.md#variantes-docker) ·
+[Brancher une interface personnalisée](docs/playbooks/api-http.md#brancher-une-interface-personnalisee)
+
 ## Installer le service avec Docker Compose
 
 Ce parcours installe le service complet : détourage BEN2, WebP principal, image fortement floue et pixelisée, et miniatures 256/512 px.

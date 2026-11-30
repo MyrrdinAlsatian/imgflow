@@ -24,6 +24,49 @@ Si le compte hôte utilise un autre UID, attribuer l’accès à l’UID et au G
 
 Les variables `PIXELFLOW_DATA_DIR`, `PIXELFLOW_MODELS_DIR` et `PIXELFLOW_CONFIG_FILE` sélectionnent d’autres chemins hôte. Pour personnaliser les pipelines, copier le fichier fourni, modifier les chemins **dans le conteneur** sous `/data`, puis renseigner `PIXELFLOW_CONFIG_FILE` avant de recréer le service. Conserver `/data/state` comme répertoire d’état. [Schéma YAML](configuration.md)
 
+### Variantes Docker
+
+```sh
+docker build --target ui -t pixelflow:ui .
+docker build --target headless -t pixelflow:headless .
+```
+
+Avec Compose, définir `PIXELFLOW_BUILD_TARGET=headless` pour sélectionner
+la cible headless, puis lancer `docker compose up -d --build`. La cible
+par défaut est `ui`.
+
+La configuration Compose fournie exécute le dossier surveillé sans réseau.
+Pour accéder à l’API ou au tableau de bord depuis l’hôte, copier
+`docker/pixelflow.yaml`, ajouter les paramètres suivants sous `settings`
+et renseigner `PIXELFLOW_CONFIG_FILE` avec le chemin de cette copie.
+
+```yaml
+http:
+  host: 0.0.0.0
+  port: 8080
+```
+
+Créer un fichier `compose.http.yaml` avec cette surcharge, puis fournir
+`PIXELFLOW_HTTP_TOKEN` dans l’environnement de Compose.
+
+```yaml
+services:
+  pixelflow:
+    network_mode: bridge
+    environment:
+      PIXELFLOW_HTTP_TOKEN: "${PIXELFLOW_HTTP_TOKEN:?Set PIXELFLOW_HTTP_TOKEN}"
+    ports:
+      - "127.0.0.1:8080:8080"
+```
+
+```sh
+docker compose -f compose.yaml -f compose.http.yaml up -d --build
+```
+
+Le tableau de bord de la variante avec interface est accessible sur
+`http://127.0.0.1:8080/dashboard`. Les deux variantes servent les routes API
+sur ce port, par exemple `GET /jobs` avec le jeton Bearer.
+
 ### Cache BEN2 et variantes publiées
 
 La configuration fournie active `remove-background`. Avant le premier démarrage, `corepack pnpm model:prepare ./models` télécharge le cache BEN2 FP16 (environ 219 Mo) et vérifie les sommes SHA-256. Le conteneur monte ce cache en lecture seule et fonctionne ensuite sans réseau. Il publie `image.webp`, `blurred-pixelated.webp`, `thumbnail-256.webp` et `thumbnail-512.webp`; le détourage est appliqué avant ces variantes.

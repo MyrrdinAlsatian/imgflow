@@ -14,6 +14,7 @@ import { loadWatchConfig } from "../src/infrastructure/watch-config.ts";
 import * as sharpImage from "../src/infrastructure/sharp-image.ts";
 import * as sharpPipeline from "../src/infrastructure/sharp-pipeline.ts";
 import * as sharpSeries from "../src/infrastructure/sharp-series.ts";
+import { jobDashboardHtml } from "../src/ui/job-dashboard.ts";
 
 let root: string;
 let port: number;
@@ -51,6 +52,7 @@ afterEach(async () => {
 });
 
 type ServiceOptions = {
+  headless?: boolean;
   token?: string;
   responsiveBudget?: number;
   manifest?: boolean;
@@ -138,7 +140,7 @@ ${s3}${resources}${extraPreset}pipelines:
             name: preview${responsive}
 `,
   );
-  service = runConfiguredWatch(config, shutdown.signal);
+  service = runConfiguredWatch(config, shutdown.signal, options.headless ? undefined : jobDashboardHtml);
   const authentication = options.token ? { Authorization: `Bearer ${options.token}` } : undefined;
   await Promise.race([
     service.then(() => {
@@ -1169,6 +1171,21 @@ test("reports failed jobs without a downloadable output", async () => {
   expect(missing.status).toBe(404);
 });
 
+test("headless keeps the job API and omits the dashboard routes", async () => {
+  await start({ headless: true });
+
+  for (const path of ["/", "/dashboard"]) {
+    const response = await fetch(base + path);
+    expect(response.status).toBe(404);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    await response.json();
+  }
+
+  const jobs = await fetch(base + "/jobs");
+  expect(jobs.status).toBe(200);
+  expect(await jobs.json()).toMatchObject({ jobs: [] });
+});
+
 test("lists filtered jobs and exposes persisted node and retry history", async () => {
   await start({ responsiveBudget: 1, pipelineEngine: "graph" });
 
@@ -1176,6 +1193,9 @@ test("lists filtered jobs and exposes persisted node and retry history", async (
   expect(dashboard.status).toBe(200);
   expect(dashboard.headers.get("content-type")).toContain("text/html");
   expect(await dashboard.text()).toContain("Image pipeline monitor");
+  const alias = await fetch(base + "/dashboard");
+  expect(alias.status).toBe(200);
+  expect(await alias.text()).toBe(jobDashboardHtml);
 
   const source = await readFile(new URL("./fixtures/oriented.jpg", import.meta.url));
   const accepted = await upload(new Uint8Array(source));

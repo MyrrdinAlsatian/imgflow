@@ -5,8 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch src/main.ts",
+    "dev:ui": "node --watch src/main.ts",
+    "dev:headless": "node --watch src/headless.ts",
     "start": "node dist/main.js",
-    "build": "tsc -p tsconfig.build.json",
+    "start:ui": "node dist/main.js",
+    "start:headless": "node dist-headless/headless.js",
+    "build": "pnpm run build:ui",
+    "build:ui": "tsc -p tsconfig.build.json",
+    "build:headless": "tsc -p tsconfig.headless.json",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "oxlint --deny-warnings src tests scripts",
     "format": "oxfmt .",
@@ -17,7 +23,7 @@
     "model:prepare:ultraface": "node scripts/prepare-ultraface.ts",
     "bench:ben2": "node scripts/benchmark-ben2.ts",
     "bench:watch": "node scripts/benchmark-watch.ts",
-    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run build && pnpm run test && pnpm run start"
+    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run build:ui && pnpm run build:headless && pnpm run test && pnpm run start:ui && pnpm run start:headless"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1180.0",
