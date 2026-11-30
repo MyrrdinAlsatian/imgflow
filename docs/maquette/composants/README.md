@@ -1,197 +1,35 @@
 # Composants des maquettes
 
-Fragments HTML extraits des neuf maquettes, regroupés par écran. Les composants imbriqués sont aussi extraits séparément. Les données et les états sont ceux des maquettes, pas des données réelles.
+Ce dossier distingue les composants réutilisables des fragments extraits des écrans. Les fragments sont des instantanés HTML des maquettes, pas des composants applicatifs : ils peuvent contenir des données d'exemple et des variantes propres à leur écran.
 
-Ces fragments ne sont pas des pages autonomes : ils utilisent Tailwind CSS, sa configuration, les polices et les icônes Material Symbols présents dans l'en-tête de leur maquette source. Les styles spécifiques et les scripts d'interaction restent dans cette maquette ; certains identifiants, liens et chemins peuvent nécessiter une adaptation lors de leur réutilisation. Les images externes nécessitent un accès réseau.
+## Composants réutilisables
 
-## Composants identifiés
+Les fichiers à la racine constituent le catalogue commun. Réutiliser ces versions comme point de départ plutôt que de recopier un extrait d'écran.
 
-- [badge-error](badge-error.html) : exemple issu de [pixelflow_suivi_du_pipeline_aper_u_1](../pixelflow_suivi_du_pipeline_aper_u_1/code.html).
-- [badge-status](badge-status.html) : exemple issu de [pixelflow_suivi_du_pipeline_aper_u_1](../pixelflow_suivi_du_pipeline_aper_u_1/code.html).
-- [badge-success](badge-success.html) : exemple issu de [pixelflow_d_tails_de_la_photo_et_m_tadonn_es](../pixelflow_d_tails_de_la_photo_et_m_tadonn_es/code.html).
-- [button-icon](button-icon.html) : exemple issu de [pixelflow_d_tails_de_la_photo_et_m_tadonn_es](../pixelflow_d_tails_de_la_photo_et_m_tadonn_es/code.html).
-- [button-primary](button-primary.html) : exemple issu de [pixelflow_settings_mod_les_ia_concurrence](../pixelflow_settings_mod_les_ia_concurrence/code.html).
-- [button-secondary](button-secondary.html) : exemple issu de [pixelflow_d_tails_de_la_photo_et_m_tadonn_es](../pixelflow_d_tails_de_la_photo_et_m_tadonn_es/code.html).
-- [button-with-icon](button-with-icon.html) : exemple issu de [pixelflow_d_tails_de_la_photo_et_m_tadonn_es](../pixelflow_d_tails_de_la_photo_et_m_tadonn_es/code.html).
-- [tabs-with-icon](tabs-with-icon.html) : exemple issu de [pixelflow_suivi_du_pipeline_aper_u_1](../pixelflow_suivi_du_pipeline_aper_u_1/code.html).
+| Composant | Fichier |
+| --- | --- |
+| Badges d'erreur, de statut et de succès | [badge](badge.html) |
+| Boutons avec icône, principal et secondaire | [button-icon](button-icon.html) · [button-primary](button-primary.html) · [button-secondary](button-secondary.html) · [button-with-icon](button-with-icon.html) |
+| Onglets avec icône | [tabs-with-icon](tabs-with-icon.html) |
 
-## [pixelflow_d_tails_de_la_photo_et_m_tadonn_es](../pixelflow_d_tails_de_la_photo_et_m_tadonn_es/code.html)
+## Fragments par écran
 
-- [Top Navigation Shell](pixelflow_d_tails_de_la_photo_et_m_tadonn_es/01-top-navigation-shell.html)
-- [button-icon](pixelflow_d_tails_de_la_photo_et_m_tadonn_es/02-button-icon.html)
-- [button-with-icon](pixelflow_d_tails_de_la_photo_et_m_tadonn_es/03-button-with-icon.html)
-- [Contextual Back & Photo Header](pixelflow_d_tails_de_la_photo_et_m_tadonn_es/04-contextual-back-photo-header.html)
-- [badge-success](pixelflow_d_tails_de_la_photo_et_m_tadonn_es/05-badge-success.html)
-- [button-secondary](pixelflow_d_tails_de_la_photo_et_m_tadonn_es/06-button-secondary.html)
-- [Left Column: Visual Preview & Step Timeline (7 cols)](pixelflow_d_tails_de_la_photo_et_m_tadonn_es/07-left-column-visual-preview-step-timeline-7-cols.html)
-- [Interactive Visual Preview Card](pixelflow_d_tails_de_la_photo_et_m_tadonn_es/08-interactive-visual-preview-card.html)
-- [Step-by-Step Execution Timeline](pixelflow_d_tails_de_la_photo_et_m_tadonn_es/09-step-by-step-execution-timeline.html)
-- [Right Column: Metadata, EXIF & Config (5 cols)](pixelflow_d_tails_de_la_photo_et_m_tadonn_es/10-right-column-metadata-exif-config-5-cols.html)
-- [Technical & EXIF Metadata Card](pixelflow_d_tails_de_la_photo_et_m_tadonn_es/11-technical-exif-metadata-card.html)
-- [Output Destination Card](pixelflow_d_tails_de_la_photo_et_m_tadonn_es/12-output-destination-card.html)
-- [Applied YAML Config Card](pixelflow_d_tails_de_la_photo_et_m_tadonn_es/13-applied-yaml-config-card.html)
+Chaque dossier contient les extraits conservés pour un écran. Les exemples d'un même composant dans différents états sont regroupés dans un fichier de famille ; un commentaire indique le nom de chaque extrait d'origine. Ces fichiers présentent plusieurs exemples successifs : choisir l'exemple voulu plutôt que de copier tout le fichier. Les composants imbriqués restent aussi présents dans les extraits plus larges. Les numéros manquants correspondent aux doublons supprimés ou aux exemples regroupés.
 
-## [pixelflow_pipelines_diteur_graphique](../pixelflow_pipelines_diteur_graphique/code.html)
+Exemples regroupés : [badges](badge.html), [lignes de jobs](pixelflow_suivi_du_pipeline_aper_u_1/job-row-states.html), [cartes Kanban](pixelflow_vue_kanban_du_pipeline/kanban-card-states.html) et [images avant/après](pixelflow_playground_test_comparaison/image-comparison-states.html).
 
-- [Top Navigation Shell](pixelflow_pipelines_diteur_graphique/01-top-navigation-shell.html)
-- [button-with-icon](pixelflow_pipelines_diteur_graphique/02-button-with-icon.html)
-- [Pipelines Sub-Navigation & Header](pixelflow_pipelines_diteur_graphique/03-pipelines-sub-navigation-header.html)
-- [badge-success](pixelflow_pipelines_diteur_graphique/04-badge-success.html)
-- [Pipelines View Switcher](pixelflow_pipelines_diteur_graphique/05-pipelines-view-switcher.html)
-- [Left: Dot-Grid Node-Edge Canvas (8 cols)](pixelflow_pipelines_diteur_graphique/06-left-dot-grid-node-edge-canvas-8-cols.html)
-- [Canvas Toolbar](pixelflow_pipelines_diteur_graphique/07-canvas-toolbar.html)
-- [Dot-Grid Graph Area](pixelflow_pipelines_diteur_graphique/08-dot-grid-graph-area.html)
-- [Source -> Detourage](pixelflow_pipelines_diteur_graphique/09-source-detourage.html)
-- [Detourage -> Recadrage](pixelflow_pipelines_diteur_graphique/10-detourage-recadrage.html)
-- [Recadrage -> Redim HD (Top Branch)](pixelflow_pipelines_diteur_graphique/11-recadrage-redim-hd-top-branch.html)
-- [Recadrage -> Redim Thumb (Bottom Branch)](pixelflow_pipelines_diteur_graphique/12-recadrage-redim-thumb-bottom-branch.html)
-- [Col 1: Source](pixelflow_pipelines_diteur_graphique/13-col-1-source.html)
-- [Output Port](pixelflow_pipelines_diteur_graphique/14-output-port.html)
-- [Col 2: Détourage](pixelflow_pipelines_diteur_graphique/15-col-2-detourage.html)
-- [Col 3: Recadrage (Selected)](pixelflow_pipelines_diteur_graphique/16-col-3-recadrage-selected.html)
-- [Col 4: Two Parallel Output Branches](pixelflow_pipelines_diteur_graphique/17-col-4-two-parallel-output-branches.html)
-- [Branch A: WebP HD](pixelflow_pipelines_diteur_graphique/18-branch-a-webp-hd.html)
-- [Branch B: AVIF Thumb](pixelflow_pipelines_diteur_graphique/19-branch-b-avif-thumb.html)
-- [Right: Selected Node Inspector (4 cols)](pixelflow_pipelines_diteur_graphique/20-right-selected-node-inspector-4-cols.html)
+| Écran | Maquette source | Extraits |
+| --- | --- | ---: |
+| Détails de la photo et métadonnées | [code.html](../pixelflow_d_tails_de_la_photo_et_m_tadonn_es/code.html) · [fragments](pixelflow_d_tails_de_la_photo_et_m_tadonn_es/) | 9 |
+| Éditeur graphique de pipelines | [code.html](../pixelflow_pipelines_diteur_graphique/code.html) · [fragments](pixelflow_pipelines_diteur_graphique/) | 19 |
+| Éditeur visuel YAML | [code.html](../pixelflow_pipelines_diteur_visuel_yaml/code.html) · [fragments](pixelflow_pipelines_diteur_visuel_yaml/) | 11 |
+| Playground de comparaison | [code.html](../pixelflow_playground_test_comparaison/code.html) · [fragments](pixelflow_playground_test_comparaison/) | 8 |
+| Paramètres des modèles IA et de la concurrence | [code.html](../pixelflow_settings_mod_les_ia_concurrence/code.html) · [fragments](pixelflow_settings_mod_les_ia_concurrence/) | 5 |
+| Configuration du stockage S3 | [code.html](../pixelflow_storage_configuration_s3_destinations/code.html) · [fragments](pixelflow_storage_configuration_s3_destinations/) | 7 |
+| Suivi du pipeline — aperçu 1 | [code.html](../pixelflow_suivi_du_pipeline_aper_u_1/code.html) · [fragments](pixelflow_suivi_du_pipeline_aper_u_1/) | 21 |
+| Suivi du pipeline — aperçu 2 | [code.html](../pixelflow_suivi_du_pipeline_aper_u_2/code.html) · [fragments](pixelflow_suivi_du_pipeline_aper_u_2/) | 5 |
+| Vue Kanban du pipeline | [code.html](../pixelflow_vue_kanban_du_pipeline/code.html) · [fragments](pixelflow_vue_kanban_du_pipeline/) | 15 |
 
-## [pixelflow_pipelines_diteur_visuel_yaml](../pixelflow_pipelines_diteur_visuel_yaml/code.html)
+Les éléments communs aux deux aperçus du suivi sont dans le [dossier de l'aperçu 1](pixelflow_suivi_du_pipeline_aper_u_1/). Le bouton identique des deux éditeurs de pipelines est dans le [dossier de l'éditeur graphique](pixelflow_pipelines_diteur_graphique/02-button-with-icon.html). Les maquettes sources restent complètes.
 
-- [Top Navigation Shell](pixelflow_pipelines_diteur_visuel_yaml/01-top-navigation-shell.html)
-- [button-with-icon](pixelflow_pipelines_diteur_visuel_yaml/02-button-with-icon.html)
-- [Page Header & Pipeline Selector](pixelflow_pipelines_diteur_visuel_yaml/03-page-header-pipeline-selector.html)
-- [badge-success](pixelflow_pipelines_diteur_visuel_yaml/04-badge-success.html)
-- [Pipeline Tabs](pixelflow_pipelines_diteur_visuel_yaml/05-pipeline-tabs.html)
-- [Left: Visual Step Builder (6 cols)](pixelflow_pipelines_diteur_visuel_yaml/06-left-visual-step-builder-6-cols.html)
-- [Step 1](pixelflow_pipelines_diteur_visuel_yaml/07-step-1.html)
-- [Step 2](pixelflow_pipelines_diteur_visuel_yaml/08-step-2.html)
-- [Step 3](pixelflow_pipelines_diteur_visuel_yaml/09-step-3.html)
-- [Step 4](pixelflow_pipelines_diteur_visuel_yaml/10-step-4.html)
-- [Right: YAML Source & Versioning (6 cols)](pixelflow_pipelines_diteur_visuel_yaml/11-right-yaml-source-versioning-6-cols.html)
-- [Article : pipeline.config.yaml](pixelflow_pipelines_diteur_visuel_yaml/12-article.html)
-- [Version History](pixelflow_pipelines_diteur_visuel_yaml/13-version-history.html)
-
-## [pixelflow_playground_test_comparaison](../pixelflow_playground_test_comparaison/code.html)
-
-- [Top Navigation Shell](pixelflow_playground_test_comparaison/01-top-navigation-shell.html)
-- [button-with-icon](pixelflow_playground_test_comparaison/02-button-with-icon.html)
-- [Page Heading & Test Controls](pixelflow_playground_test_comparaison/03-page-heading-test-controls.html)
-- [Side-by-Side Before / After Comparison](pixelflow_playground_test_comparaison/04-side-by-side-before-after-comparison.html)
-- [BEFORE](pixelflow_playground_test_comparaison/05-before.html)
-- [AFTER](pixelflow_playground_test_comparaison/06-after.html)
-- [Quick Parameter Overrides & Sample Picker](pixelflow_playground_test_comparaison/07-quick-parameter-overrides-sample-picker.html)
-- [Article : Paramètres rapides de test](pixelflow_playground_test_comparaison/08-article.html)
-- [Article : Jeu d'images de test](pixelflow_playground_test_comparaison/09-article.html)
-
-## [pixelflow_settings_mod_les_ia_concurrence](../pixelflow_settings_mod_les_ia_concurrence/code.html)
-
-- [Top Navigation Shell](pixelflow_settings_mod_les_ia_concurrence/01-top-navigation-shell.html)
-- [button-primary](pixelflow_settings_mod_les_ia_concurrence/02-button-primary.html)
-- [Section : Paramètres du service](pixelflow_settings_mod_les_ia_concurrence/03-section.html)
-- [Section 1: Modèles IA](pixelflow_settings_mod_les_ia_concurrence/04-section-1-modeles-ia.html)
-- [Section 2: Concurrence & Workers](pixelflow_settings_mod_les_ia_concurrence/05-section-2-concurrence-workers.html)
-- [Section 3: Cache & Rétention](pixelflow_settings_mod_les_ia_concurrence/06-section-3-cache-retention.html)
-
-## [pixelflow_storage_configuration_s3_destinations](../pixelflow_storage_configuration_s3_destinations/code.html)
-
-- [Top Navigation Shell](pixelflow_storage_configuration_s3_destinations/01-top-navigation-shell.html)
-- [button-with-icon](pixelflow_storage_configuration_s3_destinations/02-button-with-icon.html)
-- [Section : Stockage S3 & destinations](pixelflow_storage_configuration_s3_destinations/03-section.html)
-- [Buckets Grid](pixelflow_storage_configuration_s3_destinations/04-buckets-grid.html)
-- [Article : Source · Ingestion](pixelflow_storage_configuration_s3_destinations/05-article.html)
-- [badge-success](pixelflow_storage_configuration_s3_destinations/06-badge-success.html)
-- [Article : Destination · CDN Public](pixelflow_storage_configuration_s3_destinations/07-article.html)
-- [badge-success](pixelflow_storage_configuration_s3_destinations/08-badge-success.html)
-- [Folder Routing Rules](pixelflow_storage_configuration_s3_destinations/09-folder-routing-rules.html)
-
-## [pixelflow_suivi_du_pipeline_aper_u_1](../pixelflow_suivi_du_pipeline_aper_u_1/code.html)
-
-- [Top Navigation Shell](pixelflow_suivi_du_pipeline_aper_u_1/01-top-navigation-shell.html)
-- [button-icon](pixelflow_suivi_du_pipeline_aper_u_1/02-button-icon.html)
-- [button-with-icon](pixelflow_suivi_du_pipeline_aper_u_1/03-button-with-icon.html)
-- [Page Heading](pixelflow_suivi_du_pipeline_aper_u_1/04-page-heading.html)
-- [badge-success](pixelflow_suivi_du_pipeline_aper_u_1/05-badge-success.html)
-- [KPI Strip](pixelflow_suivi_du_pipeline_aper_u_1/06-kpi-strip.html)
-- [Article : Traités (24 h)](pixelflow_suivi_du_pipeline_aper_u_1/07-article.html)
-- [Article : Gain moyen](pixelflow_suivi_du_pipeline_aper_u_1/08-article.html)
-- [Article : Latence médiane](pixelflow_suivi_du_pipeline_aper_u_1/09-article.html)
-- [Article : Taux de succès](pixelflow_suivi_du_pipeline_aper_u_1/10-article.html)
-- [Filter & View Toolbar](pixelflow_suivi_du_pipeline_aper_u_1/11-filter-view-toolbar.html)
-- [Linear-style Job List with Inline Stepper Inspector](pixelflow_suivi_du_pipeline_aper_u_1/12-linear-style-job-list-with-inline-stepper-inspector.html)
-- [EXPANDED JOB #PF-2048](pixelflow_suivi_du_pipeline_aper_u_1/13-expanded-job-pf-2048.html)
-- [Job Summary Header](pixelflow_suivi_du_pipeline_aper_u_1/14-job-summary-header.html)
-- [badge-success](pixelflow_suivi_du_pipeline_aper_u_1/15-badge-success.html)
-- [Inline Pipeline Inspector](pixelflow_suivi_du_pipeline_aper_u_1/16-inline-pipeline-inspector.html)
-- [Mode Switcher (Aperçu étapes vs Config YAML)](pixelflow_suivi_du_pipeline_aper_u_1/17-mode-switcher-apercu-etapes-vs-config-yaml.html)
-- [tabs-with-icon](pixelflow_suivi_du_pipeline_aper_u_1/18-tabs-with-icon.html)
-- [PANEL 1: Step-by-Step Visual Pipeline](pixelflow_suivi_du_pipeline_aper_u_1/19-panel-1-step-by-step-visual-pipeline.html)
-- [Horizontal Stepper Strip](pixelflow_suivi_du_pipeline_aper_u_1/20-horizontal-stepper-strip.html)
-- [Visual Comparison Detail Card](pixelflow_suivi_du_pipeline_aper_u_1/21-visual-comparison-detail-card.html)
-- [Image Preview Stage](pixelflow_suivi_du_pipeline_aper_u_1/22-image-preview-stage.html)
-- [Step Technical Spec & Applied Config](pixelflow_suivi_du_pipeline_aper_u_1/23-step-technical-spec-applied-config.html)
-- [PANEL 2: Full YAML Configuration (Hidden by default)](pixelflow_suivi_du_pipeline_aper_u_1/24-panel-2-full-yaml-configuration-hidden-by-default.html)
-- [SIBLING JOB ROW 2: EN COURS](pixelflow_suivi_du_pipeline_aper_u_1/25-sibling-job-row-2-en-cours.html)
-- [badge-status](pixelflow_suivi_du_pipeline_aper_u_1/26-badge-status.html)
-- [SIBLING JOB ROW 3: TERMINÉ](pixelflow_suivi_du_pipeline_aper_u_1/27-sibling-job-row-3-termine.html)
-- [badge-success](pixelflow_suivi_du_pipeline_aper_u_1/28-badge-success.html)
-- [SIBLING JOB ROW 4: ERREUR](pixelflow_suivi_du_pipeline_aper_u_1/29-sibling-job-row-4-erreur.html)
-- [badge-error](pixelflow_suivi_du_pipeline_aper_u_1/30-badge-error.html)
-
-## [pixelflow_suivi_du_pipeline_aper_u_2](../pixelflow_suivi_du_pipeline_aper_u_2/code.html)
-
-- [Top Navigation Shell](pixelflow_suivi_du_pipeline_aper_u_2/01-top-navigation-shell.html)
-- [button-icon](pixelflow_suivi_du_pipeline_aper_u_2/02-button-icon.html)
-- [button-with-icon](pixelflow_suivi_du_pipeline_aper_u_2/03-button-with-icon.html)
-- [Page Heading](pixelflow_suivi_du_pipeline_aper_u_2/04-page-heading.html)
-- [badge-success](pixelflow_suivi_du_pipeline_aper_u_2/05-badge-success.html)
-- [KPI Strip](pixelflow_suivi_du_pipeline_aper_u_2/06-kpi-strip.html)
-- [Article : Traités (24 h)](pixelflow_suivi_du_pipeline_aper_u_2/07-article.html)
-- [Article : Gain moyen](pixelflow_suivi_du_pipeline_aper_u_2/08-article.html)
-- [Article : Latence médiane](pixelflow_suivi_du_pipeline_aper_u_2/09-article.html)
-- [Article : Taux de succès](pixelflow_suivi_du_pipeline_aper_u_2/10-article.html)
-- [Filter & View Toolbar](pixelflow_suivi_du_pipeline_aper_u_2/11-filter-view-toolbar.html)
-- [Linear-style Job List with Inline Stepper Inspector](pixelflow_suivi_du_pipeline_aper_u_2/12-linear-style-job-list-with-inline-stepper-inspector.html)
-- [EXPANDED JOB #PF-2048](pixelflow_suivi_du_pipeline_aper_u_2/13-expanded-job-pf-2048.html)
-- [Job Summary Header](pixelflow_suivi_du_pipeline_aper_u_2/14-job-summary-header.html)
-- [badge-success](pixelflow_suivi_du_pipeline_aper_u_2/15-badge-success.html)
-- [Inline Pipeline Inspector](pixelflow_suivi_du_pipeline_aper_u_2/16-inline-pipeline-inspector.html)
-- [Header Row (Aperçu étapes + Voir plus)](pixelflow_suivi_du_pipeline_aper_u_2/17-header-row-apercu-etapes-voir-plus.html)
-- [Step-by-Step Visual Pipeline](pixelflow_suivi_du_pipeline_aper_u_2/18-step-by-step-visual-pipeline.html)
-- [Horizontal Stepper Strip](pixelflow_suivi_du_pipeline_aper_u_2/19-horizontal-stepper-strip.html)
-- [SIBLING JOB ROW 2: EN COURS](pixelflow_suivi_du_pipeline_aper_u_2/20-sibling-job-row-2-en-cours.html)
-- [badge-status](pixelflow_suivi_du_pipeline_aper_u_2/21-badge-status.html)
-- [SIBLING JOB ROW 3: TERMINÉ](pixelflow_suivi_du_pipeline_aper_u_2/22-sibling-job-row-3-termine.html)
-- [badge-success](pixelflow_suivi_du_pipeline_aper_u_2/23-badge-success.html)
-- [SIBLING JOB ROW 4: ERREUR](pixelflow_suivi_du_pipeline_aper_u_2/24-sibling-job-row-4-erreur.html)
-- [badge-error](pixelflow_suivi_du_pipeline_aper_u_2/25-badge-error.html)
-
-## [pixelflow_vue_kanban_du_pipeline](../pixelflow_vue_kanban_du_pipeline/code.html)
-
-- [Top Navigation Shell](pixelflow_vue_kanban_du_pipeline/01-top-navigation-shell.html)
-- [button-icon](pixelflow_vue_kanban_du_pipeline/02-button-icon.html)
-- [button-with-icon](pixelflow_vue_kanban_du_pipeline/03-button-with-icon.html)
-- [Page Heading & Pipeline Switcher](pixelflow_vue_kanban_du_pipeline/04-page-heading-pipeline-switcher.html)
-- [Pipeline Filter Tabs](pixelflow_vue_kanban_du_pipeline/05-pipeline-filter-tabs.html)
-- [Active Pipelines Summary Strip](pixelflow_vue_kanban_du_pipeline/06-active-pipelines-summary-strip.html)
-- [Article : ecommerce-webp](pixelflow_vue_kanban_du_pipeline/07-article.html)
-- [Article : catalogue-avif](pixelflow_vue_kanban_du_pipeline/08-article.html)
-- [Article : social-stories](pixelflow_vue_kanban_du_pipeline/09-article.html)
-- [5-Column Kanban Board](pixelflow_vue_kanban_du_pipeline/10-5-column-kanban-board.html)
-- [COLUMN 1: FILE D'ENTRÉE](pixelflow_vue_kanban_du_pipeline/11-column-1-file-d-entree.html)
-- [Card 1](pixelflow_vue_kanban_du_pipeline/12-card-1.html)
-- [Card 2](pixelflow_vue_kanban_du_pipeline/13-card-2.html)
-- [COLUMN 2: DÉTOURAGE IA](pixelflow_vue_kanban_du_pipeline/14-column-2-detourage-ia.html)
-- [Card 3](pixelflow_vue_kanban_du_pipeline/15-card-3.html)
-- [badge-status](pixelflow_vue_kanban_du_pipeline/16-badge-status.html)
-- [Card 4 (Error)](pixelflow_vue_kanban_du_pipeline/17-card-4-error.html)
-- [badge-error](pixelflow_vue_kanban_du_pipeline/18-badge-error.html)
-- [COLUMN 3: RECADRAGE INTELLIGENT](pixelflow_vue_kanban_du_pipeline/19-column-3-recadrage-intelligent.html)
-- [Card 5](pixelflow_vue_kanban_du_pipeline/20-card-5.html)
-- [badge-status](pixelflow_vue_kanban_du_pipeline/21-badge-status.html)
-- [COLUMN 4: REDIM. & POIDS](pixelflow_vue_kanban_du_pipeline/22-column-4-redim-poids.html)
-- [Card 6](pixelflow_vue_kanban_du_pipeline/23-card-6.html)
-- [badge-status](pixelflow_vue_kanban_du_pipeline/24-badge-status.html)
-- [COLUMN 5: CONVERTI (PRÊT)](pixelflow_vue_kanban_du_pipeline/25-column-5-converti-pret.html)
-- [Card 7](pixelflow_vue_kanban_du_pipeline/26-card-7.html)
-- [badge-success](pixelflow_vue_kanban_du_pipeline/27-badge-success.html)
-- [Card 8](pixelflow_vue_kanban_du_pipeline/28-card-8.html)
-- [badge-success](pixelflow_vue_kanban_du_pipeline/29-badge-success.html)
+Les fragments ne sont pas des pages autonomes : ils utilisent Tailwind CSS, sa configuration, les polices et les icônes Material Symbols de leur maquette source. Les styles spécifiques et les scripts d'interaction restent dans cette maquette ; certains identifiants, liens et chemins peuvent nécessiter une adaptation. Les images externes nécessitent un accès réseau.
