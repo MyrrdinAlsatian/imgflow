@@ -1,0 +1,181 @@
+<article
+  class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm flex flex-col gap-3"
+>
+  <header
+    class="flex items-center justify-between gap-2 pb-2 border-b border-light-surface-container"
+  >
+    <h2
+      class="font-headline text-headline-md text-light-on-surface"
+      data-design-text-token="headline-md"
+    >
+      Journal d&#39;exécution des étapes
+    </h2>
+    <span
+      class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+      data-design-text-token="mono-sm"
+      >Total : 680 ms</span
+    >
+  </header>
+
+  <ol class="flex flex-col gap-2.5">
+    <li
+      class="flex items-center justify-between gap-3 p-2.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant"
+    >
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-light-primary shrink-0" aria-hidden="true"></span>
+        <div class="flex flex-col min-w-0">
+          <span
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+            >1. Ingestion S3</span
+          >
+          <span
+            class="font-body text-body-sm text-light-on-surface-variant"
+            data-design-text-token="body-sm"
+            >Lecture s3://raw-uploads · Auto-orientation EXIF</span
+          >
+        </div>
+      </div>
+      <div class="text-right shrink-0">
+        <span
+          class="font-mono text-mono-sm text-light-on-surface tabular-nums block"
+          data-design-text-token="mono-sm"
+          >0 ms</span
+        >
+        <span
+          class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+          data-design-text-token="mono-sm"
+          >4,2 Mo</span
+        >
+      </div>
+    </li>
+
+    <li
+      class="flex items-center justify-between gap-3 p-2.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant"
+    >
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-light-primary shrink-0" aria-hidden="true"></span>
+        <div class="flex flex-col min-w-0">
+          <span
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+            >2. Détourage IA</span
+          >
+          <span
+            class="font-body text-body-sm text-light-on-surface-variant"
+            data-design-text-token="body-sm"
+            >Modèle alpha-matting-v2 · Fond transparent</span
+          >
+        </div>
+      </div>
+      <div class="text-right shrink-0">
+        <span
+          class="font-mono text-mono-sm text-light-on-surface tabular-nums block"
+          data-design-text-token="mono-sm"
+          >420 ms</span
+        >
+        <span
+          class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+          data-design-text-token="mono-sm"
+          >2,8 Mo</span
+        >
+      </div>
+    </li>
+
+    <li
+      class="flex items-center justify-between gap-3 p-2.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant"
+    >
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-light-primary shrink-0" aria-hidden="true"></span>
+        <div class="flex flex-col min-w-0">
+          <span
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+            >3. Recadrage intelligent</span
+          >
+          <span
+            class="font-body text-body-sm text-light-on-surface-variant"
+            data-design-text-token="body-sm"
+            >Ratio 1:1 · Centrage par saillance (marge 8 %)</span
+          >
+        </div>
+      </div>
+      <div class="text-right shrink-0">
+        <span
+          class="font-mono text-mono-sm text-light-on-surface tabular-nums block"
+          data-design-text-token="mono-sm"
+          >95 ms</span
+        >
+        <span
+          class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+          data-design-text-token="mono-sm"
+          >1,1 Mo</span
+        >
+      </div>
+    </li>
+
+    <li
+      class="flex items-center justify-between gap-3 p-2.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant"
+    >
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-light-primary shrink-0" aria-hidden="true"></span>
+        <div class="flex flex-col min-w-0">
+          <span
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+            >4. Redimensionnement</span
+          >
+          <span
+            class="font-body text-body-sm text-light-on-surface-variant"
+            data-design-text-token="body-sm"
+            >800×800 px · Filtre Lanczos3</span
+          >
+        </div>
+      </div>
+      <div class="text-right shrink-0">
+        <span
+          class="font-mono text-mono-sm text-light-on-surface tabular-nums block"
+          data-design-text-token="mono-sm"
+          >65 ms</span
+        >
+        <span
+          class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+          data-design-text-token="mono-sm"
+          >740 Ko</span
+        >
+      </div>
+    </li>
+
+    <li
+      class="flex items-center justify-between gap-3 p-2.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant"
+    >
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-light-primary shrink-0" aria-hidden="true"></span>
+        <div class="flex flex-col min-w-0">
+          <span
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+            >5. Compression &amp; WebP</span
+          >
+          <span
+            class="font-body text-body-sm text-light-on-surface-variant"
+            data-design-text-token="body-sm"
+            >Encodage WebP q=82 · Suppression EXIF</span
+          >
+        </div>
+      </div>
+      <div class="text-right shrink-0">
+        <span
+          class="font-mono text-mono-sm text-light-primary tabular-nums block"
+          data-design-text-token="mono-sm"
+          >100 ms</span
+        >
+        <span
+          class="font-mono text-mono-sm text-light-primary tabular-nums"
+          data-design-text-token="mono-sm"
+          >380 Ko</span
+        >
+      </div>
+    </li>
+  </ol>
+</article>

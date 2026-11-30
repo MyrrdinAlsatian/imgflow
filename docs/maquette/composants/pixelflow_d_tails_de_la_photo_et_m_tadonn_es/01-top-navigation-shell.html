@@ -1,0 +1,89 @@
+<header
+  class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant"
+>
+  <div
+    class="max-w-7xl mx-auto px-4 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3"
+  >
+    <div class="flex items-center gap-4 min-w-0">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div
+          class="w-8 h-8 rounded-sm bg-light-primary text-light-on-primary flex items-center justify-center shrink-0"
+          aria-hidden="true"
+        >
+          <span class="material-symbols-outlined text-[18px]">layers</span>
+        </div>
+        <span
+          class="font-headline text-headline-md text-light-on-surface"
+          data-design-text-token="headline-md"
+          >PixelFlow</span
+        >
+      </div>
+
+      <nav aria-label="Navigation principale" class="flex flex-wrap items-center gap-1">
+        <a
+          href="../pipeline-monitor/PipelineMonitor.html"
+          class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change"
+        >
+          <span data-design-text-token="label-lg">Overview</span>
+        </a>
+        <a
+          href="../pipeline-kanban/PipelineKanban.html"
+          aria-current="page"
+          class="px-2.5 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant font-label text-label-lg text-light-on-surface"
+        >
+          <span data-design-text-token="label-lg">Jobs</span>
+        </a>
+        <a
+          href="../pipelines-editor/PipelinesEditor.html"
+          class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change"
+        >
+          <span data-design-text-token="label-lg">Pipelines</span>
+        </a>
+        <a
+          href="../playground/Playground.html"
+          class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change"
+        >
+          <span data-design-text-token="label-lg">Playground</span>
+        </a>
+        <a
+          href="../storage-config/StorageConfig.html"
+          class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change"
+        >
+          <span data-design-text-token="label-lg">Storage</span>
+        </a>
+        <a
+          href="../settings/Settings.html"
+          class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change"
+        >
+          <span data-design-text-token="label-lg">Settings</span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <!-- COMPONENT: button-icon -->
+      <button
+        data-component-id="button-icon"
+        data-component-type="button"
+        data-component-variant="icon"
+        type="button"
+        aria-label="Actualiser les métadonnées"
+        class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+      </button>
+
+      <!-- COMPONENT: button-with-icon -->
+      <button
+        data-component-id="button-with-icon"
+        data-component-type="button"
+        data-component-variant="with-icon"
+        type="button"
+        class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
+        <span data-design-text-token="label-lg">Exécuter un lot</span>
+      </button>
+    </div>
+  </div>
+</header>

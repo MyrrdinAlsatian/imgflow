@@ -1,0 +1,487 @@
+<article
+  data-job-status="done"
+  class="job-row bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm overflow-hidden"
+>
+  <!-- Job Summary Header -->
+  <div
+    class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-light-surface-container bg-light-surface-container-lowest"
+  >
+    <div class="flex items-center gap-3 min-w-0">
+      <img
+        src="https://lh3.googleusercontent.com/aida/ALJJyrAdkLX8tk11Oh8sqsGGjijoVMa6MINUSJZW6MDT3zjSg89ZGjFLIMTM1CyhKR1NgEVmHbsNOJ36DOciHeXkSIV12suW0TU2SQDUuTd5sLqQ_3TFWD_hle6gi4DCVDfmkQLqDIaoeXAHagKtU5kC7WnjAy19VLKnQqXFOAfNBaF6FWTo8u4QvshU63Qfhq50rkCZ7OW1zjAulDDTrd6l13LmJoOX46jgstqMCp4muMYCM8AsTWpyOUfz6ss"
+        alt="Miniature sneaker-trail-sage.jpg"
+        class="w-11 h-11 rounded-sm object-cover border border-light-outline-variant shrink-0"
+      />
+      <div class="flex flex-col min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+          >
+            sneaker-trail-sage.jpg
+          </h2>
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant"
+            data-design-text-token="mono-sm"
+            >#PF-2048</span
+          >
+        </div>
+        <p
+          class="font-body text-body-sm text-light-on-surface-variant"
+          data-design-text-token="body-sm"
+        >
+          5 étapes · 4,2 Mo → 380 Ko (-91 %) · WebP 800×800 px
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 shrink-0">
+      <span
+        class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+        data-design-text-token="mono-sm"
+        >680 ms</span
+      >
+      <!-- COMPONENT: badge-success -->
+      <span
+        data-component-id="badge-success"
+        data-component-type="badge"
+        data-component-variant="success"
+        role="status"
+        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-variant text-light-primary border border-light-outline-variant font-label text-label-sm"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-light-primary" aria-hidden="true"></span>
+        <span data-design-text-token="label-sm">Terminé</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- Inline Pipeline Inspector -->
+  <div class="p-4 sm:p-5 bg-light-surface-container-low flex flex-col gap-5">
+    <!-- Mode Switcher (Aperçu étapes vs Config YAML) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <!-- COMPONENT: tabs-with-icon -->
+      <div
+        data-component-id="tabs-with-icon"
+        data-component-type="tabs"
+        data-component-variant="with-icon"
+      >
+        <div
+          role="tablist"
+          aria-label="Modes d&#39;inspection"
+          class="inline-flex items-center gap-1 p-1 rounded-md bg-light-surface-container border border-light-outline-variant"
+        >
+          <button
+            role="tab"
+            id="mode-preview-tab"
+            aria-selected="true"
+            aria-controls="mode-preview-panel"
+            tabindex="0"
+            class="mode-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-surface-container-lowest text-light-on-surface shadow-sm font-label text-label-lg transition-colors duration-state-change"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">compare</span>
+            <span data-design-text-token="label-lg">Aperçu étapes</span>
+          </button>
+          <button
+            role="tab"
+            id="mode-yaml-tab"
+            aria-selected="false"
+            aria-controls="mode-yaml-panel"
+            tabindex="-1"
+            class="mode-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">code</span>
+            <span data-design-text-token="label-lg">Config YAML</span>
+          </button>
+        </div>
+      </div>
+
+      <span
+        class="font-mono text-mono-sm text-light-on-surface-variant"
+        data-design-text-token="mono-sm"
+      >
+        s3://raw-uploads/sneaker-trail-sage.jpg
+      </span>
+    </div>
+
+    <!-- PANEL 1: Step-by-Step Visual Pipeline -->
+    <div
+      id="mode-preview-panel"
+      role="tabpanel"
+      aria-labelledby="mode-preview-tab"
+      class="flex flex-col gap-4"
+    >
+      <!-- Horizontal Stepper Strip -->
+      <div
+        class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"
+        role="tablist"
+        aria-label="Étapes de transformation"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-step="original"
+          class="step-btn text-left p-3 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change flex flex-col gap-1"
+        >
+          <div class="flex items-center justify-between gap-1">
+            <span
+              class="font-label text-label-sm text-light-on-surface-variant"
+              data-design-text-token="label-sm"
+              >1. Source</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >0 ms</span
+            >
+          </div>
+          <span
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+            >Original</span
+          >
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+            data-design-text-token="mono-sm"
+            >4,2 Mo · JPG</span
+          >
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-step="detourage"
+          class="step-btn text-left p-3 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change flex flex-col gap-1"
+        >
+          <div class="flex items-center justify-between gap-1">
+            <span
+              class="font-label text-label-sm text-light-on-surface-variant"
+              data-design-text-token="label-sm"
+              >2. Détourage</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >420 ms</span
+            >
+          </div>
+          <span
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+            >Fond supprimé</span
+          >
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+            data-design-text-token="mono-sm"
+            >2,8 Mo · PNG</span
+          >
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-step="recadrage"
+          class="step-btn text-left p-3 rounded-sm bg-light-surface-container-lowest border-2 border-light-primary shadow-sm transition-colors duration-state-change flex flex-col gap-1"
+        >
+          <div class="flex items-center justify-between gap-1">
+            <span
+              class="font-label text-label-sm text-light-primary"
+              data-design-text-token="label-sm"
+              >3. Recadrage</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-primary tabular-nums"
+              data-design-text-token="mono-sm"
+              >95 ms</span
+            >
+          </div>
+          <span
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+            >Smart Crop 1:1</span
+          >
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+            data-design-text-token="mono-sm"
+            >1200×1200 px</span
+          >
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-step="redim"
+          class="step-btn text-left p-3 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change flex flex-col gap-1"
+        >
+          <div class="flex items-center justify-between gap-1">
+            <span
+              class="font-label text-label-sm text-light-on-surface-variant"
+              data-design-text-token="label-sm"
+              >4. Redim.</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >65 ms</span
+            >
+          </div>
+          <span
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+            >800×800 px</span
+          >
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+            data-design-text-token="mono-sm"
+            >Lanczos3</span
+          >
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-step="webp"
+          class="step-btn text-left p-3 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change flex flex-col gap-1"
+        >
+          <div class="flex items-center justify-between gap-1">
+            <span
+              class="font-label text-label-sm text-light-on-surface-variant"
+              data-design-text-token="label-sm"
+              >5. Sortie</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-primary tabular-nums"
+              data-design-text-token="mono-sm"
+              >100 ms</span
+            >
+          </div>
+          <span
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+            >WebP q=82</span
+          >
+          <span
+            class="font-mono text-mono-sm text-light-primary tabular-nums"
+            data-design-text-token="mono-sm"
+            >380 Ko (-91 %)</span
+          >
+        </button>
+      </div>
+
+      <!-- Visual Comparison Detail Card -->
+      <div
+        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center"
+      >
+        <!-- Image Preview Stage -->
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <figure class="flex flex-col gap-1.5">
+            <figcaption class="flex items-center justify-between gap-2">
+              <span
+                class="font-label text-label-sm text-light-on-surface-variant"
+                data-design-text-token="label-sm"
+                >Avant (Source)</span
+              >
+              <span
+                class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+                data-design-text-token="mono-sm"
+                >3200×2400 · 4,2 Mo</span
+              >
+            </figcaption>
+            <div
+              class="rounded-sm overflow-hidden border border-light-outline-variant bg-light-surface-container-low"
+            >
+              <img
+                src="https://lh3.googleusercontent.com/aida/ALJJyrD6GWhv06VnVBJkRol0S5-9gKjASTl2nCghmSgJluvc13WC5Pey336wTOYNKDqpTSEE2HCj0-Fefhle7ekA8bS9uMX8wwGgMJH2aFxDJItor9gHKyaCGOcgvPZhIdu-HVR-SY-5Et3sCItuBOkjQ0rv5yAEMHxy9fPuNL5_GLqPxYxT51K64tJtYgHZV2ssi3h4rjvYoATVV2eqjzxCzHwMpiQ60w9_nUdzL1kwzO7vLuDdasRzBnmikg"
+                alt="Image source avant traitement"
+                class="w-full h-48 sm:h-52 object-cover"
+              />
+            </div>
+          </figure>
+
+          <figure class="flex flex-col gap-1.5">
+            <figcaption class="flex items-center justify-between gap-2">
+              <span
+                id="step-after-label"
+                class="font-label text-label-sm text-light-primary"
+                data-design-text-token="label-sm"
+                >Étape 3 · Recadrage</span
+              >
+              <span
+                id="step-after-meta"
+                class="font-mono text-mono-sm text-light-primary tabular-nums"
+                data-design-text-token="mono-sm"
+                >1200×1200 · 1,1 Mo</span
+              >
+            </figcaption>
+            <div
+              class="rounded-sm overflow-hidden border border-light-outline-variant bg-light-surface-container-low"
+            >
+              <img
+                id="step-after-img"
+                src="https://lh3.googleusercontent.com/aida/ALJJyrAdkLX8tk11Oh8sqsGGjijoVMa6MINUSJZW6MDT3zjSg89ZGjFLIMTM1CyhKR1NgEVmHbsNOJ36DOciHeXkSIV12suW0TU2SQDUuTd5sLqQ_3TFWD_hle6gi4DCVDfmkQLqDIaoeXAHagKtU5kC7WnjAy19VLKnQqXFOAfNBaF6FWTo8u4QvshU63Qfhq50rkCZ7OW1zjAulDDTrd6l13LmJoOX46jgstqMCp4muMYCM8AsTWpyOUfz6ss"
+                alt="Aperçu après transformation"
+                class="w-full h-48 sm:h-52 object-cover"
+              />
+            </div>
+          </figure>
+        </div>
+
+        <!-- Step Technical Spec & Applied Config -->
+        <div class="lg:col-span-5 flex flex-col gap-3">
+          <div class="flex flex-col gap-1">
+            <h3
+              id="step-detail-title"
+              class="font-headline text-headline-md text-light-on-surface text-balance"
+              data-design-text-token="headline-md"
+            >
+              Recadrage intelligent 1:1
+            </h3>
+            <p
+              id="step-detail-desc"
+              class="font-body text-body-sm text-light-on-surface-variant text-pretty"
+              data-design-text-token="body-sm"
+            >
+              Détection du sujet principal par saillance et centrage automatique au ratio 1:1 sans
+              couper la silhouette.
+            </p>
+          </div>
+
+          <dl
+            class="grid grid-cols-2 gap-2.5 p-3 rounded-sm bg-light-surface-container-low border border-light-outline-variant"
+          >
+            <div class="flex flex-col">
+              <dt
+                class="font-label text-label-sm text-light-on-surface-variant"
+                data-design-text-token="label-sm"
+              >
+                Dimensions
+              </dt>
+              <dd
+                id="step-spec-dim"
+                class="font-mono text-mono-sm text-light-on-surface tabular-nums"
+                data-design-text-token="mono-sm"
+              >
+                1200 × 1200 px
+              </dd>
+            </div>
+            <div class="flex flex-col">
+              <dt
+                class="font-label text-label-sm text-light-on-surface-variant"
+                data-design-text-token="label-sm"
+              >
+                Poids
+              </dt>
+              <dd
+                id="step-spec-size"
+                class="font-mono text-mono-sm text-light-on-surface tabular-nums"
+                data-design-text-token="mono-sm"
+              >
+                1,1 Mo (-74 %)
+              </dd>
+            </div>
+            <div class="flex flex-col">
+              <dt
+                class="font-label text-label-sm text-light-on-surface-variant"
+                data-design-text-token="label-sm"
+              >
+                Format
+              </dt>
+              <dd
+                id="step-spec-format"
+                class="font-mono text-mono-sm text-light-on-surface"
+                data-design-text-token="mono-sm"
+              >
+                PNG (alpha)
+              </dd>
+            </div>
+            <div class="flex flex-col">
+              <dt
+                class="font-label text-label-sm text-light-on-surface-variant"
+                data-design-text-token="label-sm"
+              >
+                Durée étape
+              </dt>
+              <dd
+                id="step-spec-time"
+                class="font-mono text-mono-sm text-light-primary tabular-nums"
+                data-design-text-token="mono-sm"
+              >
+                95 ms
+              </dd>
+            </div>
+          </dl>
+
+          <div
+            class="p-3 rounded-sm bg-light-surface-container border border-light-outline-variant"
+          >
+            <div class="flex items-center justify-between mb-1">
+              <span
+                class="font-label text-label-sm text-light-on-surface-variant"
+                data-design-text-token="label-sm"
+                >Règle pipeline.config.yaml</span
+              >
+            </div>
+            <pre
+              id="step-spec-yaml"
+              class="font-mono text-mono-sm text-light-on-surface overflow-x-auto"
+            >
+recadrage_intelligent:
+  ratio: &#34;1:1&#34;
+  focus: &#34;subject_saliency&#34;
+  padding: 0.08</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 2: Full YAML Configuration (Hidden by default) -->
+    <div
+      id="mode-yaml-panel"
+      role="tabpanel"
+      aria-labelledby="mode-yaml-tab"
+      hidden
+      class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col gap-3"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span
+          class="font-title text-title-md text-light-on-surface"
+          data-design-text-token="title-md"
+          >pipeline.config.yaml — Profil ecommerce-webp</span
+        >
+        <button
+          type="button"
+          id="copy-yaml-btn"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors duration-state-change shrink-0"
+        >
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">content_copy</span>
+          <span data-design-text-token="label-sm">Copier</span>
+        </button>
+      </div>
+      <pre
+        class="p-3.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant font-mono text-mono-sm text-light-on-surface overflow-x-auto leading-relaxed"
+      >
+pipeline: &#34;ecommerce-webp&#34;
+version: &#34;2.4&#34;
+etapes:
+  - nom: detourage
+    modele: &#34;alpha-matting-v2&#34;
+    fond: &#34;transparent&#34;
+  - nom: recadrage_intelligent
+    ratio: &#34;1:1&#34;
+    focus: &#34;subject_saliency&#34;
+    marge: 0.08
+  - nom: redimensionnement
+    largeur: 800
+    hauteur: 800
+    filtre: &#34;lanczos3&#34;
+  - nom: compression_conversion
+    format: &#34;webp&#34;
+    qualite: 82
+    strip_metadata: true</pre>
+    </div>
+  </div>
+</article>

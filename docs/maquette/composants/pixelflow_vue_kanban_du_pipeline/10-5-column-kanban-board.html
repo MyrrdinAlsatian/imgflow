@@ -1,0 +1,568 @@
+<section
+  aria-label="Colonnes des étapes du pipeline"
+  class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5 items-start"
+>
+  <!-- COLUMN 1: FILE D'ENTRÉE -->
+  <div
+    class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex flex-col gap-3"
+  >
+    <header class="flex items-center justify-between gap-2 px-1">
+      <div class="flex items-center gap-2">
+        <span
+          class="font-title text-title-md text-light-on-surface"
+          data-design-text-token="title-md"
+          >1. File d&#39;entrée</span
+        >
+      </div>
+      <span
+        class="px-2 py-0.5 rounded-xs bg-light-surface-container-high text-light-on-surface-variant font-mono text-mono-sm tabular-nums"
+        data-design-text-token="mono-sm"
+        >2</span
+      >
+    </header>
+
+    <div class="flex flex-col gap-2.5">
+      <!-- Card 1 -->
+      <article
+        data-card-pipeline="catalogue-avif"
+        class="kanban-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3 shadow-sm hover:border-light-primary transition-colors duration-state-change flex flex-col gap-2.5"
+      >
+        <div
+          class="rounded-sm overflow-hidden bg-light-surface-container border border-light-outline-variant"
+        >
+          <img
+            src="https://lh3.googleusercontent.com/aida/ALJJyrC1KSwh9AmFbc0GTWtWja-Q0maAZUNvmOn5Enr3Nx3J7_UnrdTCw9JpLODwk9NlcjBuefbYdmd4P0C0hTG1xzcy33yhrIJCR2eRlCw0yEgSDootKE0fA6U5RCfhiq5cWsKF4GY-URpVFmvchUxFAEfxHf1bWQ5eK52oNagVcbz7Qc4mZcVH0r8luWh25oHujcERxxCZoUiBjyI1Xr8P6Sh7Vtayd7wfySYByi9wNknkXut7uWpv"
+            alt="montre-acier-01.raw"
+            class="w-full h-28 object-cover"
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <h2
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+          >
+            montre-acier-01.raw
+          </h2>
+          <div class="flex items-center justify-between gap-2">
+            <span
+              class="px-1.5 py-0.5 rounded-xs bg-light-surface-container text-light-secondary font-mono text-mono-sm"
+              data-design-text-token="mono-sm"
+              >catalogue-avif</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >14,2 Mo</span
+            >
+          </div>
+        </div>
+        <div
+          class="pt-2 border-t border-light-surface-container flex items-center justify-between gap-2"
+        >
+          <span
+            class="font-label text-label-sm text-light-on-surface-variant"
+            data-design-text-token="label-sm"
+            >En attente</span
+          >
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+            data-design-text-token="mono-sm"
+            >Étape 1/4</span
+          >
+        </div>
+      </article>
+
+      <!-- Card 2 -->
+      <article
+        data-card-pipeline="social-stories"
+        class="kanban-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3 shadow-sm hover:border-light-primary transition-colors duration-state-change flex flex-col gap-2.5"
+      >
+        <div
+          class="rounded-sm overflow-hidden bg-light-surface-container border border-light-outline-variant"
+        >
+          <img
+            src="https://lh3.googleusercontent.com/aida/ALJJyrD6GWhv06VnVBJkRol0S5-9gKjASTl2nCghmSgJluvc13WC5Pey336wTOYNKDqpTSEE2HCj0-Fefhle7ekA8bS9uMX8wwGgMJH2aFxDJItor9gHKyaCGOcgvPZhIdu-HVR-SY-5Et3sCItuBOkjQ0rv5yAEMHxy9fPuNL5_GLqPxYxT51K64tJtYgHZV2ssi3h4rjvYoATVV2eqjzxCzHwMpiQ60w9_nUdzL1kwzO7vLuDdasRzBnmikg"
+            alt="banniere-ete.png"
+            class="w-full h-28 object-cover"
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <h2
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+          >
+            banniere-ete.png
+          </h2>
+          <div class="flex items-center justify-between gap-2">
+            <span
+              class="px-1.5 py-0.5 rounded-xs bg-light-surface-container text-light-tertiary font-mono text-mono-sm"
+              data-design-text-token="mono-sm"
+              >social-stories</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >5,6 Mo</span
+            >
+          </div>
+        </div>
+        <div
+          class="pt-2 border-t border-light-surface-container flex items-center justify-between gap-2"
+        >
+          <span
+            class="font-label text-label-sm text-light-on-surface-variant"
+            data-design-text-token="label-sm"
+            >En attente</span
+          >
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+            data-design-text-token="mono-sm"
+            >Étape 1/3</span
+          >
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- COLUMN 2: DÉTOURAGE IA -->
+  <div
+    class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex flex-col gap-3"
+  >
+    <header class="flex items-center justify-between gap-2 px-1">
+      <div class="flex items-center gap-2">
+        <span
+          class="font-title text-title-md text-light-on-surface"
+          data-design-text-token="title-md"
+          >2. Détourage IA</span
+        >
+      </div>
+      <span
+        class="px-2 py-0.5 rounded-xs bg-light-surface-container-high text-light-on-surface-variant font-mono text-mono-sm tabular-nums"
+        data-design-text-token="mono-sm"
+        >2</span
+      >
+    </header>
+
+    <div class="flex flex-col gap-2.5">
+      <!-- Card 3 -->
+      <article
+        data-card-pipeline="ecommerce-webp"
+        class="kanban-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3 shadow-sm hover:border-light-primary transition-colors duration-state-change flex flex-col gap-2.5"
+      >
+        <div
+          class="rounded-sm overflow-hidden bg-light-surface-container border border-light-outline-variant"
+        >
+          <img
+            src="https://lh3.googleusercontent.com/aida/ALJJyrCmCymlownHq6Nrv9ItSwuwmAqu6euNBs_hbMhVApa8fnB436CeTu_UFhtgtiQAls-GFqy0uPpr6JOqNgrUBEQSH02mTD2baDGnBWwkD5QVuDn9msbF3EMzkIVa00ndSLouoeK_cY6aTswyoi_tpp9uILkEIOgMuZ0a5UTT3EzpV0DiGYh3n7eY8O7SqwKIAQ8d0nCl0BFH7ceErBbCcW2tIbBTxzrvzzMcMUGe-qdaVg1THE6Rjcyu"
+            alt="sac-cuir-camel.jpg"
+            class="w-full h-28 object-cover"
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <h2
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+          >
+            sac-cuir-camel.jpg
+          </h2>
+          <div class="flex items-center justify-between gap-2">
+            <span
+              class="px-1.5 py-0.5 rounded-xs bg-light-surface-variant text-light-primary font-mono text-mono-sm"
+              data-design-text-token="mono-sm"
+              >ecommerce-webp</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >3,4 Mo</span
+            >
+          </div>
+        </div>
+        <div class="flex flex-col gap-1.5 pt-2 border-t border-light-surface-container">
+          <div
+            class="w-full h-1.5 rounded-full bg-light-surface-container overflow-hidden"
+            aria-label="Progression 40%"
+          >
+            <div class="h-full w-2/5 bg-light-secondary rounded-full"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <!-- COMPONENT: badge-status -->
+            <span
+              data-component-id="badge-status"
+              data-component-type="badge"
+              data-component-variant="status"
+              role="status"
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-secondary border border-light-outline-variant font-label text-label-sm"
+            >
+              <span class="w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">En cours</span>
+            </span>
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >Étape 2/5</span
+            >
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 4 (Error) -->
+      <article
+        data-card-pipeline="ecommerce-webp"
+        class="kanban-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3 shadow-sm hover:border-light-primary transition-colors duration-state-change flex flex-col gap-2.5"
+      >
+        <div
+          class="rounded-sm overflow-hidden bg-light-surface-container border border-light-outline-variant"
+        >
+          <img
+            src="https://lh3.googleusercontent.com/aida/ALJJyrD6GWhv06VnVBJkRol0S5-9gKjASTl2nCghmSgJluvc13WC5Pey336wTOYNKDqpTSEE2HCj0-Fefhle7ekA8bS9uMX8wwGgMJH2aFxDJItor9gHKyaCGOcgvPZhIdu-HVR-SY-5Et3sCItuBOkjQ0rv5yAEMHxy9fPuNL5_GLqPxYxT51K64tJtYgHZV2ssi3h4rjvYoATVV2eqjzxCzHwMpiQ60w9_nUdzL1kwzO7vLuDdasRzBnmikg"
+            alt="banniere-hero.jpg"
+            class="w-full h-28 object-cover"
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <h2
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+          >
+            banniere-hero.jpg
+          </h2>
+          <div class="flex items-center justify-between gap-2">
+            <span
+              class="px-1.5 py-0.5 rounded-xs bg-light-surface-variant text-light-primary font-mono text-mono-sm"
+              data-design-text-token="mono-sm"
+              >ecommerce-webp</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-error tabular-nums"
+              data-design-text-token="mono-sm"
+              >24 Mo</span
+            >
+          </div>
+        </div>
+        <div
+          class="pt-2 border-t border-light-surface-container flex items-center justify-between gap-2"
+        >
+          <!-- COMPONENT: badge-error -->
+          <span
+            data-component-id="badge-error"
+            data-component-type="badge"
+            data-component-variant="error"
+            role="status"
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-light-error" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm">Timeout</span>
+          </span>
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+            data-design-text-token="mono-sm"
+            >Étape 2/5</span
+          >
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- COLUMN 3: RECADRAGE INTELLIGENT -->
+  <div
+    class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex flex-col gap-3"
+  >
+    <header class="flex items-center justify-between gap-2 px-1">
+      <div class="flex items-center gap-2">
+        <span
+          class="font-title text-title-md text-light-on-surface"
+          data-design-text-token="title-md"
+          >3. Recadrage</span
+        >
+      </div>
+      <span
+        class="px-2 py-0.5 rounded-xs bg-light-surface-container-high text-light-on-surface-variant font-mono text-mono-sm tabular-nums"
+        data-design-text-token="mono-sm"
+        >1</span
+      >
+    </header>
+
+    <div class="flex flex-col gap-2.5">
+      <!-- Card 5 -->
+      <article
+        data-card-pipeline="ecommerce-webp"
+        class="kanban-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3 shadow-sm hover:border-light-primary transition-colors duration-state-change flex flex-col gap-2.5"
+      >
+        <div
+          class="rounded-sm overflow-hidden bg-light-surface-container border border-light-outline-variant"
+        >
+          <img
+            src="https://lh3.googleusercontent.com/aida/ALJJyrAfi4CIW1qxb6JuvVAmPv0xT163BObCtWG-m89G1PXfyGlHoazhv0VHzLbhCrfc91wJz4nMtfSj9DE0jILnI8LgfV6ySdue6rCflfsRhoSOwPY_LKefygb612xUc4VO7QLCE7NLBNhZatg0Pd_Ze2G_EcMEJFcfSTu1E_39FSbSaxMJO7nzv1nl0640gLhCxV5Atpuhjs4VdBlTv36AJ_nHSSEkpNFFkc65XGRBTKmbQPbpGw"
+            alt="vase-terracotta-02.png"
+            class="w-full h-28 object-cover"
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <h2
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+          >
+            vase-terracotta-02.png
+          </h2>
+          <div class="flex items-center justify-between gap-2">
+            <span
+              class="px-1.5 py-0.5 rounded-xs bg-light-surface-variant text-light-primary font-mono text-mono-sm"
+              data-design-text-token="mono-sm"
+              >ecommerce-webp</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >1:1 Crop</span
+            >
+          </div>
+        </div>
+        <div class="flex flex-col gap-1.5 pt-2 border-t border-light-surface-container">
+          <div
+            class="w-full h-1.5 rounded-full bg-light-surface-container overflow-hidden"
+            aria-label="Progression 60%"
+          >
+            <div class="h-full w-3/5 bg-light-secondary rounded-full"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <!-- COMPONENT: badge-status -->
+            <span
+              data-component-id="badge-status"
+              data-component-type="badge"
+              data-component-variant="status"
+              role="status"
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-secondary border border-light-outline-variant font-label text-label-sm"
+            >
+              <span class="w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">En cours</span>
+            </span>
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >Étape 3/5</span
+            >
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- COLUMN 4: REDIM. & POIDS -->
+  <div
+    class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex flex-col gap-3"
+  >
+    <header class="flex items-center justify-between gap-2 px-1">
+      <div class="flex items-center gap-2">
+        <span
+          class="font-title text-title-md text-light-on-surface"
+          data-design-text-token="title-md"
+          >4. Redim. &amp; poids</span
+        >
+      </div>
+      <span
+        class="px-2 py-0.5 rounded-xs bg-light-surface-container-high text-light-on-surface-variant font-mono text-mono-sm tabular-nums"
+        data-design-text-token="mono-sm"
+        >1</span
+      >
+    </header>
+
+    <div class="flex flex-col gap-2.5">
+      <!-- Card 6 -->
+      <article
+        data-card-pipeline="social-stories"
+        class="kanban-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3 shadow-sm hover:border-light-primary transition-colors duration-state-change flex flex-col gap-2.5"
+      >
+        <div
+          class="rounded-sm overflow-hidden bg-light-surface-container border border-light-outline-variant"
+        >
+          <img
+            src="https://lh3.googleusercontent.com/aida/ALJJyrAdkLX8tk11Oh8sqsGGjijoVMa6MINUSJZW6MDT3zjSg89ZGjFLIMTM1CyhKR1NgEVmHbsNOJ36DOciHeXkSIV12suW0TU2SQDUuTd5sLqQ_3TFWD_hle6gi4DCVDfmkQLqDIaoeXAHagKtU5kC7WnjAy19VLKnQqXFOAfNBaF6FWTo8u4QvshU63Qfhq50rkCZ7OW1zjAulDDTrd6l13LmJoOX46jgstqMCp4muMYCM8AsTWpyOUfz6ss"
+            alt="chaussure-urban-08.jpg"
+            class="w-full h-28 object-cover"
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <h2
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+          >
+            chaussure-urban-08.jpg
+          </h2>
+          <div class="flex items-center justify-between gap-2">
+            <span
+              class="px-1.5 py-0.5 rounded-xs bg-light-surface-container text-light-tertiary font-mono text-mono-sm"
+              data-design-text-token="mono-sm"
+              >social-stories</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >1080×1920</span
+            >
+          </div>
+        </div>
+        <div class="flex flex-col gap-1.5 pt-2 border-t border-light-surface-container">
+          <div
+            class="w-full h-1.5 rounded-full bg-light-surface-container overflow-hidden"
+            aria-label="Progression 80%"
+          >
+            <div class="h-full w-4/5 bg-light-secondary rounded-full"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <!-- COMPONENT: badge-status -->
+            <span
+              data-component-id="badge-status"
+              data-component-type="badge"
+              data-component-variant="status"
+              role="status"
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-secondary border border-light-outline-variant font-label text-label-sm"
+            >
+              <span class="w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">En cours</span>
+            </span>
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >Étape 2/3</span
+            >
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- COLUMN 5: CONVERTI (PRÊT) -->
+  <div
+    class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex flex-col gap-3"
+  >
+    <header class="flex items-center justify-between gap-2 px-1">
+      <div class="flex items-center gap-2">
+        <span
+          class="font-title text-title-md text-light-on-surface"
+          data-design-text-token="title-md"
+          >5. Converti (Prêt)</span
+        >
+      </div>
+      <span
+        class="px-2 py-0.5 rounded-xs bg-light-surface-container-high text-light-on-surface-variant font-mono text-mono-sm tabular-nums"
+        data-design-text-token="mono-sm"
+        >2</span
+      >
+    </header>
+
+    <div class="flex flex-col gap-2.5">
+      <!-- Card 7 -->
+      <article
+        data-card-pipeline="ecommerce-webp"
+        class="kanban-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3 shadow-sm hover:border-light-primary transition-colors duration-state-change flex flex-col gap-2.5"
+      >
+        <div
+          class="rounded-sm overflow-hidden bg-light-surface-container border border-light-outline-variant"
+        >
+          <img
+            src="https://lh3.googleusercontent.com/aida/ALJJyrAdkLX8tk11Oh8sqsGGjijoVMa6MINUSJZW6MDT3zjSg89ZGjFLIMTM1CyhKR1NgEVmHbsNOJ36DOciHeXkSIV12suW0TU2SQDUuTd5sLqQ_3TFWD_hle6gi4DCVDfmkQLqDIaoeXAHagKtU5kC7WnjAy19VLKnQqXFOAfNBaF6FWTo8u4QvshU63Qfhq50rkCZ7OW1zjAulDDTrd6l13LmJoOX46jgstqMCp4muMYCM8AsTWpyOUfz6ss"
+            alt="sneaker-trail-sage.jpg"
+            class="w-full h-28 object-cover"
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <h2
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+          >
+            sneaker-trail-sage.jpg
+          </h2>
+          <div class="flex items-center justify-between gap-2">
+            <span
+              class="px-1.5 py-0.5 rounded-xs bg-light-surface-variant text-light-primary font-mono text-mono-sm"
+              data-design-text-token="mono-sm"
+              >ecommerce-webp</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-primary tabular-nums"
+              data-design-text-token="mono-sm"
+              >380 Ko (-91 %)</span
+            >
+          </div>
+        </div>
+        <div
+          class="pt-2 border-t border-light-surface-container flex items-center justify-between gap-2"
+        >
+          <!-- COMPONENT: badge-success -->
+          <span
+            data-component-id="badge-success"
+            data-component-type="badge"
+            data-component-variant="success"
+            role="status"
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-variant text-light-primary border border-light-outline-variant font-label text-label-sm"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-light-primary" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm">WebP prêt</span>
+          </span>
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+            data-design-text-token="mono-sm"
+            >680 ms</span
+          >
+        </div>
+      </article>
+
+      <!-- Card 8 -->
+      <article
+        data-card-pipeline="catalogue-avif"
+        class="kanban-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3 shadow-sm hover:border-light-primary transition-colors duration-state-change flex flex-col gap-2.5"
+      >
+        <div
+          class="rounded-sm overflow-hidden bg-light-surface-container border border-light-outline-variant"
+        >
+          <img
+            src="https://lh3.googleusercontent.com/aida/ALJJyrC1KSwh9AmFbc0GTWtWja-Q0maAZUNvmOn5Enr3Nx3J7_UnrdTCw9JpLODwk9NlcjBuefbYdmd4P0C0hTG1xzcy33yhrIJCR2eRlCw0yEgSDootKE0fA6U5RCfhiq5cWsKF4GY-URpVFmvchUxFAEfxHf1bWQ5eK52oNagVcbz7Qc4mZcVH0r8luWh25oHujcERxxCZoUiBjyI1Xr8P6Sh7Vtayd7wfySYByi9wNknkXut7uWpv"
+            alt="boitier-argent-09.raw"
+            class="w-full h-28 object-cover"
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <h2
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+          >
+            boitier-argent-09.raw
+          </h2>
+          <div class="flex items-center justify-between gap-2">
+            <span
+              class="px-1.5 py-0.5 rounded-xs bg-light-surface-container text-light-secondary font-mono text-mono-sm"
+              data-design-text-token="mono-sm"
+              >catalogue-avif</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-primary tabular-nums"
+              data-design-text-token="mono-sm"
+              >510 Ko (-97 %)</span
+            >
+          </div>
+        </div>
+        <div
+          class="pt-2 border-t border-light-surface-container flex items-center justify-between gap-2"
+        >
+          <!-- COMPONENT: badge-success -->
+          <span
+            data-component-id="badge-success"
+            data-component-type="badge"
+            data-component-variant="success"
+            role="status"
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-variant text-light-primary border border-light-outline-variant font-label text-label-sm"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-light-primary" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm">AVIF prêt</span>
+          </span>
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+            data-design-text-token="mono-sm"
+            >910 ms</span
+          >
+        </div>
+      </article>
+    </div>
+  </div>
+</section>

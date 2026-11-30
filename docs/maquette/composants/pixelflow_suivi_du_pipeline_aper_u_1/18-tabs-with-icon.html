@@ -1,0 +1,34 @@
+<div
+  data-component-id="tabs-with-icon"
+  data-component-type="tabs"
+  data-component-variant="with-icon"
+>
+  <div
+    role="tablist"
+    aria-label="Modes d&#39;inspection"
+    class="inline-flex items-center gap-1 p-1 rounded-md bg-light-surface-container border border-light-outline-variant"
+  >
+    <button
+      role="tab"
+      id="mode-preview-tab"
+      aria-selected="true"
+      aria-controls="mode-preview-panel"
+      tabindex="0"
+      class="mode-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-surface-container-lowest text-light-on-surface shadow-sm font-label text-label-lg transition-colors duration-state-change"
+    >
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">compare</span>
+      <span data-design-text-token="label-lg">Aperçu étapes</span>
+    </button>
+    <button
+      role="tab"
+      id="mode-yaml-tab"
+      aria-selected="false"
+      aria-controls="mode-yaml-panel"
+      tabindex="-1"
+      class="mode-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change"
+    >
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">code</span>
+      <span data-design-text-token="label-lg">Config YAML</span>
+    </button>
+  </div>
+</div>

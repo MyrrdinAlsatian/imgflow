@@ -1,0 +1,99 @@
+<div class="lg:col-span-5 flex flex-col gap-3">
+  <div class="flex flex-col gap-1">
+    <h3
+      id="step-detail-title"
+      class="font-headline text-headline-md text-light-on-surface text-balance"
+      data-design-text-token="headline-md"
+    >
+      Recadrage intelligent 1:1
+    </h3>
+    <p
+      id="step-detail-desc"
+      class="font-body text-body-sm text-light-on-surface-variant text-pretty"
+      data-design-text-token="body-sm"
+    >
+      Détection du sujet principal par saillance et centrage automatique au ratio 1:1 sans couper la
+      silhouette.
+    </p>
+  </div>
+
+  <dl
+    class="grid grid-cols-2 gap-2.5 p-3 rounded-sm bg-light-surface-container-low border border-light-outline-variant"
+  >
+    <div class="flex flex-col">
+      <dt
+        class="font-label text-label-sm text-light-on-surface-variant"
+        data-design-text-token="label-sm"
+      >
+        Dimensions
+      </dt>
+      <dd
+        id="step-spec-dim"
+        class="font-mono text-mono-sm text-light-on-surface tabular-nums"
+        data-design-text-token="mono-sm"
+      >
+        1200 × 1200 px
+      </dd>
+    </div>
+    <div class="flex flex-col">
+      <dt
+        class="font-label text-label-sm text-light-on-surface-variant"
+        data-design-text-token="label-sm"
+      >
+        Poids
+      </dt>
+      <dd
+        id="step-spec-size"
+        class="font-mono text-mono-sm text-light-on-surface tabular-nums"
+        data-design-text-token="mono-sm"
+      >
+        1,1 Mo (-74 %)
+      </dd>
+    </div>
+    <div class="flex flex-col">
+      <dt
+        class="font-label text-label-sm text-light-on-surface-variant"
+        data-design-text-token="label-sm"
+      >
+        Format
+      </dt>
+      <dd
+        id="step-spec-format"
+        class="font-mono text-mono-sm text-light-on-surface"
+        data-design-text-token="mono-sm"
+      >
+        PNG (alpha)
+      </dd>
+    </div>
+    <div class="flex flex-col">
+      <dt
+        class="font-label text-label-sm text-light-on-surface-variant"
+        data-design-text-token="label-sm"
+      >
+        Durée étape
+      </dt>
+      <dd
+        id="step-spec-time"
+        class="font-mono text-mono-sm text-light-primary tabular-nums"
+        data-design-text-token="mono-sm"
+      >
+        95 ms
+      </dd>
+    </div>
+  </dl>
+
+  <div class="p-3 rounded-sm bg-light-surface-container border border-light-outline-variant">
+    <div class="flex items-center justify-between mb-1">
+      <span
+        class="font-label text-label-sm text-light-on-surface-variant"
+        data-design-text-token="label-sm"
+        >Règle pipeline.config.yaml</span
+      >
+    </div>
+    <pre id="step-spec-yaml" class="font-mono text-mono-sm text-light-on-surface overflow-x-auto">
+recadrage_intelligent:
+  ratio: &#34;1:1&#34;
+  focus: &#34;subject_saliency&#34;
+  padding: 0.08</pre>
+  </div>
+</div>

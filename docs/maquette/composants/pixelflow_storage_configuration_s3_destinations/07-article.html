@@ -1,0 +1,56 @@
+<article
+  class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm flex flex-col justify-between gap-4 h-full"
+>
+  <header class="flex items-start justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <span
+        class="font-label text-label-sm text-light-on-surface-variant"
+        data-design-text-token="label-sm"
+        >Destination · CDN Public</span
+      >
+      <h2 class="font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm">
+        s3://cdn-assets-prod
+      </h2>
+    </div>
+    <!-- COMPONENT: badge-success -->
+    <span
+      data-component-id="badge-success"
+      data-component-type="badge"
+      data-component-variant="success"
+      role="status"
+      class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-variant text-light-primary border border-light-outline-variant font-label text-label-sm"
+    >
+      <span class="w-1.5 h-1.5 rounded-full bg-light-primary" aria-hidden="true"></span>
+      <span data-design-text-token="label-sm">Actif</span>
+    </span>
+  </header>
+  <dl
+    class="grid grid-cols-2 gap-2.5 p-3 rounded-sm bg-light-surface-container-low border border-light-outline-variant"
+  >
+    <div class="flex flex-col">
+      <dt
+        class="font-label text-label-sm text-light-on-surface-variant"
+        data-design-text-token="label-sm"
+      >
+        Distribution
+      </dt>
+      <dd class="font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm">
+        cdn.pixelflow.io
+      </dd>
+    </div>
+    <div class="flex flex-col">
+      <dt
+        class="font-label text-label-sm text-light-on-surface-variant"
+        data-design-text-token="label-sm"
+      >
+        Cache-Control
+      </dt>
+      <dd
+        class="font-mono text-mono-sm text-light-on-surface tabular-nums"
+        data-design-text-token="mono-sm"
+      >
+        max-age=31536000
+      </dd>
+    </div>
+  </dl>
+</article>

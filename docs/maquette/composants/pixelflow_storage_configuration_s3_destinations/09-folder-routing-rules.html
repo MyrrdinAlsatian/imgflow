@@ -1,0 +1,91 @@
+<section
+  aria-label="Règles de routage par dossier"
+  class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm flex flex-col gap-3"
+>
+  <header
+    class="flex items-center justify-between gap-2 pb-2 border-b border-light-surface-container"
+  >
+    <h2
+      class="font-headline text-headline-md text-light-on-surface"
+      data-design-text-token="headline-md"
+    >
+      Routage automatique des dossiers
+    </h2>
+    <span
+      class="font-mono text-mono-sm text-light-on-surface-variant"
+      data-design-text-token="mono-sm"
+      >3 règles</span
+    >
+  </header>
+
+  <div class="flex flex-col gap-2.5">
+    <div
+      class="p-3 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm"
+          >/incoming/ecommerce/*</span
+        >
+        <span class="material-symbols-outlined text-[16px] text-light-outline" aria-hidden="true"
+          >arrow_forward</span
+        >
+        <span
+          class="px-2 py-0.5 rounded-xs bg-light-surface-variant text-light-primary font-mono text-mono-sm"
+          data-design-text-token="mono-sm"
+          >ecommerce-webp</span
+        >
+      </div>
+      <span
+        class="font-mono text-mono-sm text-light-on-surface-variant"
+        data-design-text-token="mono-sm"
+        >→ /cdn/ecom/</span
+      >
+    </div>
+
+    <div
+      class="p-3 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm"
+          >/incoming/catalogue/*</span
+        >
+        <span class="material-symbols-outlined text-[16px] text-light-outline" aria-hidden="true"
+          >arrow_forward</span
+        >
+        <span
+          class="px-2 py-0.5 rounded-xs bg-light-surface-container text-light-secondary font-mono text-mono-sm"
+          data-design-text-token="mono-sm"
+          >catalogue-avif</span
+        >
+      </div>
+      <span
+        class="font-mono text-mono-sm text-light-on-surface-variant"
+        data-design-text-token="mono-sm"
+        >→ /cdn/catalog/</span
+      >
+    </div>
+
+    <div
+      class="p-3 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm"
+          >/incoming/stories/*</span
+        >
+        <span class="material-symbols-outlined text-[16px] text-light-outline" aria-hidden="true"
+          >arrow_forward</span
+        >
+        <span
+          class="px-2 py-0.5 rounded-xs bg-light-surface-container text-light-tertiary font-mono text-mono-sm"
+          data-design-text-token="mono-sm"
+          >social-stories</span
+        >
+      </div>
+      <span
+        class="font-mono text-mono-sm text-light-on-surface-variant"
+        data-design-text-token="mono-sm"
+        >→ /cdn/social/</span
+      >
+    </div>
+  </div>
+</section>

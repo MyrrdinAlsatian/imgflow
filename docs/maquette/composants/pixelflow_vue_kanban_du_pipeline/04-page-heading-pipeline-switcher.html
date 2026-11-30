@@ -1,0 +1,56 @@
+<section class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+  <div class="flex flex-col gap-1">
+    <h1
+      class="font-headline text-headline-lg text-light-on-surface text-balance"
+      data-design-text-token="headline-lg"
+    >
+      Tableau Kanban des pipelines
+    </h1>
+    <p
+      class="font-body text-body-md text-light-on-surface-variant text-pretty"
+      data-design-text-token="body-md"
+    >
+      Visualisez chaque photo selon son pipeline actif et son étape de traitement en cours.
+    </p>
+  </div>
+
+  <!-- Pipeline Filter Tabs -->
+  <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrer par pipeline">
+    <button
+      type="button"
+      data-pipeline="all"
+      class="pipeline-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-surface-container-lowest border border-light-primary text-light-on-surface shadow-sm font-label text-label-lg transition-colors duration-state-change"
+    >
+      <span data-design-text-token="label-lg">Tous</span>
+      <span
+        class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+        data-design-text-token="mono-sm"
+        >8</span
+      >
+    </button>
+    <button
+      type="button"
+      data-pipeline="ecommerce-webp"
+      class="pipeline-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change"
+    >
+      <span data-design-text-token="label-lg">ecommerce-webp</span>
+      <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">4</span>
+    </button>
+    <button
+      type="button"
+      data-pipeline="catalogue-avif"
+      class="pipeline-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change"
+    >
+      <span data-design-text-token="label-lg">catalogue-avif</span>
+      <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2</span>
+    </button>
+    <button
+      type="button"
+      data-pipeline="social-stories"
+      class="pipeline-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change"
+    >
+      <span data-design-text-token="label-lg">social-stories</span>
+      <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2</span>
+    </button>
+  </div>
+</section>

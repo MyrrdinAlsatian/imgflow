@@ -1,0 +1,229 @@
+<div class="relative p-4 sm:p-6 dot-grid min-h-[460px] flex flex-col justify-center">
+  <!-- SVG Bezier Connections (Desktop lg+) -->
+  <svg
+    class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none"
+    viewBox="0 0 800 440"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    <!-- Source -> Detourage -->
+    <path
+      d="M 190 220 C 215 220, 215 220, 240 220"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      class="text-light-primary"
+    ></path>
+    <!-- Detourage -> Recadrage -->
+    <path
+      d="M 385 220 C 410 220, 410 220, 435 220"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      class="text-light-primary"
+    ></path>
+    <!-- Recadrage -> Redim HD (Top Branch) -->
+    <path
+      d="M 580 212 C 610 212, 600 115, 630 115"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      class="text-light-primary"
+    ></path>
+    <!-- Recadrage -> Redim Thumb (Bottom Branch) -->
+    <path
+      d="M 580 228 C 610 228, 600 325, 630 325"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      class="text-light-secondary"
+    ></path>
+  </svg>
+
+  <!-- 4-Column DAG Layout -->
+  <div class="relative z-10 grid grid-cols-1 lg:grid-cols-4 gap-4 items-center">
+    <!-- Col 1: Source -->
+    <div class="flex flex-col justify-center">
+      <button
+        type="button"
+        data-node="source"
+        class="graph-node relative text-left p-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary shadow-sm transition-colors duration-state-change flex flex-col gap-1.5"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span
+            class="font-label text-label-sm text-light-on-surface-variant"
+            data-design-text-token="label-sm"
+            >Entrée S3</span
+          >
+          <span class="w-2 h-2 rounded-full bg-light-primary" aria-hidden="true"></span>
+        </div>
+        <span
+          class="font-title text-title-md text-light-on-surface"
+          data-design-text-token="title-md"
+          >Source brute</span
+        >
+        <span
+          class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+          data-design-text-token="mono-sm"
+          >4,2 Mo · JPG</span
+        >
+        <!-- Output Port -->
+        <span
+          class="hidden lg:block absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-light-primary border-2 border-light-surface-container-lowest"
+          aria-hidden="true"
+        ></span>
+      </button>
+    </div>
+
+    <!-- Col 2: Détourage -->
+    <div class="flex flex-col justify-center">
+      <button
+        type="button"
+        data-node="detourage"
+        class="graph-node relative text-left p-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary shadow-sm transition-colors duration-state-change flex flex-col gap-1.5"
+      >
+        <span
+          class="hidden lg:block absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-light-primary border-2 border-light-surface-container-lowest"
+          aria-hidden="true"
+        ></span>
+        <div class="flex items-center justify-between gap-2">
+          <span
+            class="font-label text-label-sm text-light-secondary"
+            data-design-text-token="label-sm"
+            >IA</span
+          >
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+            data-design-text-token="mono-sm"
+            >420 ms</span
+          >
+        </div>
+        <span
+          class="font-title text-title-md text-light-on-surface"
+          data-design-text-token="title-md"
+          >Détourage IA</span
+        >
+        <span
+          class="font-mono text-mono-sm text-light-on-surface-variant"
+          data-design-text-token="mono-sm"
+          >alpha-matting</span
+        >
+        <span
+          class="hidden lg:block absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-light-primary border-2 border-light-surface-container-lowest"
+          aria-hidden="true"
+        ></span>
+      </button>
+    </div>
+
+    <!-- Col 3: Recadrage (Selected) -->
+    <div class="flex flex-col justify-center">
+      <button
+        type="button"
+        data-node="recadrage"
+        class="graph-node relative text-left p-3 rounded-md bg-light-surface-container-lowest border-2 border-light-primary shadow-sm transition-colors duration-state-change flex flex-col gap-1.5"
+      >
+        <span
+          class="hidden lg:block absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-light-primary border-2 border-light-surface-container-lowest"
+          aria-hidden="true"
+        ></span>
+        <div class="flex items-center justify-between gap-2">
+          <span
+            class="font-label text-label-sm text-light-primary"
+            data-design-text-token="label-sm"
+            >Crop</span
+          >
+          <span
+            class="font-mono text-mono-sm text-light-primary tabular-nums"
+            data-design-text-token="mono-sm"
+            >95 ms</span
+          >
+        </div>
+        <span
+          class="font-title text-title-md text-light-on-surface"
+          data-design-text-token="title-md"
+          >Recadrage 1:1</span
+        >
+        <span
+          class="font-mono text-mono-sm text-light-on-surface-variant"
+          data-design-text-token="mono-sm"
+          >saliency-vit</span
+        >
+        <span
+          class="hidden lg:block absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-light-primary border-2 border-light-surface-container-lowest"
+          aria-hidden="true"
+        ></span>
+      </button>
+    </div>
+
+    <!-- Col 4: Two Parallel Output Branches -->
+    <div class="flex flex-col gap-5 justify-between">
+      <!-- Branch A: WebP HD -->
+      <button
+        type="button"
+        data-node="webp"
+        class="graph-node relative text-left p-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary shadow-sm transition-colors duration-state-change flex flex-col gap-1.5"
+      >
+        <span
+          class="hidden lg:block absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-light-primary border-2 border-light-surface-container-lowest"
+          aria-hidden="true"
+        ></span>
+        <div class="flex items-center justify-between gap-2">
+          <span
+            class="font-label text-label-sm text-light-primary"
+            data-design-text-token="label-sm"
+            >Branche HD</span
+          >
+          <span
+            class="font-mono text-mono-sm text-light-primary tabular-nums"
+            data-design-text-token="mono-sm"
+            >165 ms</span
+          >
+        </div>
+        <span
+          class="font-title text-title-md text-light-on-surface"
+          data-design-text-token="title-md"
+          >800px · WebP</span
+        >
+        <span
+          class="font-mono text-mono-sm text-light-primary tabular-nums"
+          data-design-text-token="mono-sm"
+          >380 Ko (-91 %)</span
+        >
+      </button>
+
+      <!-- Branch B: AVIF Thumb -->
+      <button
+        type="button"
+        data-node="avif"
+        class="graph-node relative text-left p-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary shadow-sm transition-colors duration-state-change flex flex-col gap-1.5"
+      >
+        <span
+          class="hidden lg:block absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-light-secondary border-2 border-light-surface-container-lowest"
+          aria-hidden="true"
+        ></span>
+        <div class="flex items-center justify-between gap-2">
+          <span
+            class="font-label text-label-sm text-light-secondary"
+            data-design-text-token="label-sm"
+            >Miniature</span
+          >
+          <span
+            class="font-mono text-mono-sm text-light-secondary tabular-nums"
+            data-design-text-token="mono-sm"
+            >113 ms</span
+          >
+        </div>
+        <span
+          class="font-title text-title-md text-light-on-surface"
+          data-design-text-token="title-md"
+          >320px · AVIF</span
+        >
+        <span
+          class="font-mono text-mono-sm text-light-secondary tabular-nums"
+          data-design-text-token="mono-sm"
+          >48 Ko (-98 %)</span
+        >
+      </button>
+    </div>
+  </div>
+</div>

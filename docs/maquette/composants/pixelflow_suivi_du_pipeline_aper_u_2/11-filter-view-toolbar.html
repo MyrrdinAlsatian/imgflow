@@ -1,0 +1,51 @@
+<section
+  aria-label="Filtres des jobs"
+  class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+>
+  <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrer par statut">
+    <button
+      type="button"
+      data-filter="all"
+      class="filter-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-surface-container-lowest border border-light-primary text-light-on-surface shadow-sm font-label text-label-lg transition-colors duration-state-change"
+    >
+      <span data-design-text-token="label-lg">Tous</span>
+      <span
+        class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+        data-design-text-token="mono-sm"
+        >4</span
+      >
+    </button>
+    <button
+      type="button"
+      data-filter="done"
+      class="filter-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change"
+    >
+      <span data-design-text-token="label-lg">Terminé</span>
+      <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2</span>
+    </button>
+    <button
+      type="button"
+      data-filter="running"
+      class="filter-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change"
+    >
+      <span data-design-text-token="label-lg">En cours</span>
+      <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">1</span>
+    </button>
+    <button
+      type="button"
+      data-filter="error"
+      class="filter-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change"
+    >
+      <span data-design-text-token="label-lg">Erreur</span>
+      <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">1</span>
+    </button>
+  </div>
+
+  <div class="flex items-center gap-2 text-light-on-surface-variant">
+    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+    <span class="font-body text-body-sm" data-design-text-token="body-sm">Profil actif :</span>
+    <span class="font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm"
+      >ecommerce-webp</span
+    >
+  </div>
+</section>

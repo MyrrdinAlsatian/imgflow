@@ -1,0 +1,51 @@
+<section class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+  <div class="flex flex-col gap-1">
+    <div class="flex flex-wrap items-center gap-2.5">
+      <h1
+        class="font-headline text-headline-lg text-light-on-surface"
+        data-design-text-token="headline-lg"
+      >
+        Éditeur de pipelines
+      </h1>
+      <!-- COMPONENT: badge-success -->
+      <span
+        data-component-id="badge-success"
+        data-component-type="badge"
+        data-component-variant="success"
+        role="status"
+        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-variant text-light-primary border border-light-outline-variant font-label text-label-sm"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-light-primary" aria-hidden="true"></span>
+        <span data-design-text-token="label-sm">Schéma YAML valide</span>
+      </span>
+    </div>
+    <p
+      class="font-body text-body-md text-light-on-surface-variant text-pretty"
+      data-design-text-token="body-md"
+    >
+      Configurez les étapes visuellement ou directement en YAML, puis publiez une nouvelle version.
+    </p>
+  </div>
+
+  <!-- Pipeline Tabs -->
+  <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sélection du pipeline">
+    <button
+      type="button"
+      class="px-3 py-1.5 rounded-sm bg-light-surface-container-lowest border border-light-primary text-light-on-surface shadow-sm font-mono text-mono-sm"
+    >
+      <span data-design-text-token="mono-sm">ecommerce-webp (v2.4)</span>
+    </button>
+    <button
+      type="button"
+      class="px-3 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-mono text-mono-sm"
+    >
+      <span data-design-text-token="mono-sm">catalogue-avif (v1.2)</span>
+    </button>
+    <button
+      type="button"
+      class="px-3 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-mono text-mono-sm"
+    >
+      <span data-design-text-token="mono-sm">social-stories (v2.0)</span>
+    </button>
+  </div>
+</section>

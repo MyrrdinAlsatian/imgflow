@@ -1,0 +1,421 @@
+<section aria-label="Liste des exécutions" class="flex flex-col gap-3">
+  <!-- EXPANDED JOB #PF-2048 -->
+  <article
+    data-job-status="done"
+    class="job-row bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm overflow-hidden"
+  >
+    <!-- Job Summary Header -->
+    <div
+      class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-light-surface-container bg-light-surface-container-lowest"
+    >
+      <div class="flex items-center gap-3 min-w-0">
+        <img
+          src="https://lh3.googleusercontent.com/aida/ALJJyrAdkLX8tk11Oh8sqsGGjijoVMa6MINUSJZW6MDT3zjSg89ZGjFLIMTM1CyhKR1NgEVmHbsNOJ36DOciHeXkSIV12suW0TU2SQDUuTd5sLqQ_3TFWD_hle6gi4DCVDfmkQLqDIaoeXAHagKtU5kC7WnjAy19VLKnQqXFOAfNBaF6FWTo8u4QvshU63Qfhq50rkCZ7OW1zjAulDDTrd6l13LmJoOX46jgstqMCp4muMYCM8AsTWpyOUfz6ss"
+          alt="Miniature sneaker-trail-sage.jpg"
+          class="w-11 h-11 rounded-sm object-cover border border-light-outline-variant shrink-0"
+        />
+        <div class="flex flex-col min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2
+              class="font-title text-title-md text-light-on-surface"
+              data-design-text-token="title-md"
+            >
+              sneaker-trail-sage.jpg
+            </h2>
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant"
+              data-design-text-token="mono-sm"
+              >#PF-2048</span
+            >
+          </div>
+          <p
+            class="font-body text-body-sm text-light-on-surface-variant"
+            data-design-text-token="body-sm"
+          >
+            5 étapes · 4,2 Mo → 380 Ko (-91 %) · WebP 800×800 px
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 shrink-0">
+        <span
+          class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+          data-design-text-token="mono-sm"
+          >680 ms</span
+        >
+        <!-- COMPONENT: badge-success -->
+        <span
+          data-component-id="badge-success"
+          data-component-type="badge"
+          data-component-variant="success"
+          role="status"
+          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-variant text-light-primary border border-light-outline-variant font-label text-label-sm"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-light-primary" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm">Terminé</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Inline Pipeline Inspector -->
+    <div class="p-4 sm:p-5 bg-light-surface-container-low flex flex-col gap-5">
+      <!-- Header Row (Aperçu étapes + Voir plus) -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true"
+            >compare</span
+          >
+          <span
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+            >Aperçu des étapes</span
+          >
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant"
+            data-design-text-token="mono-sm"
+          >
+            s3://raw-uploads/sneaker-trail-sage.jpg
+          </span>
+          <a
+            href="../photo-detail/PhotoDetail.html"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container transition-colors duration-state-change"
+          >
+            <span data-design-text-token="label-lg">Voir plus</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true"
+              >arrow_forward</span
+            >
+          </a>
+        </div>
+      </div>
+
+      <!-- Step-by-Step Visual Pipeline -->
+      <div class="flex flex-col gap-4">
+        <!-- Horizontal Stepper Strip -->
+        <div
+          class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"
+          role="tablist"
+          aria-label="Étapes de transformation"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-step="original"
+            class="step-btn text-left p-3 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change flex flex-col gap-1"
+          >
+            <div class="flex items-center justify-between gap-1">
+              <span
+                class="font-label text-label-sm text-light-on-surface-variant"
+                data-design-text-token="label-sm"
+                >1. Source</span
+              >
+              <span
+                class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+                data-design-text-token="mono-sm"
+                >0 ms</span
+              >
+            </div>
+            <span
+              class="font-title text-title-md text-light-on-surface"
+              data-design-text-token="title-md"
+              >Original</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >4,2 Mo · JPG</span
+            >
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-step="detourage"
+            class="step-btn text-left p-3 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change flex flex-col gap-1"
+          >
+            <div class="flex items-center justify-between gap-1">
+              <span
+                class="font-label text-label-sm text-light-on-surface-variant"
+                data-design-text-token="label-sm"
+                >2. Détourage</span
+              >
+              <span
+                class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+                data-design-text-token="mono-sm"
+                >420 ms</span
+              >
+            </div>
+            <span
+              class="font-title text-title-md text-light-on-surface"
+              data-design-text-token="title-md"
+              >Fond supprimé</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >2,8 Mo · PNG</span
+            >
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected="true"
+            data-step="recadrage"
+            class="step-btn text-left p-3 rounded-sm bg-light-surface-container-lowest border-2 border-light-primary shadow-sm transition-colors duration-state-change flex flex-col gap-1"
+          >
+            <div class="flex items-center justify-between gap-1">
+              <span
+                class="font-label text-label-sm text-light-primary"
+                data-design-text-token="label-sm"
+                >3. Recadrage</span
+              >
+              <span
+                class="font-mono text-mono-sm text-light-primary tabular-nums"
+                data-design-text-token="mono-sm"
+                >95 ms</span
+              >
+            </div>
+            <span
+              class="font-title text-title-md text-light-on-surface"
+              data-design-text-token="title-md"
+              >Smart Crop 1:1</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >1200×1200 px</span
+            >
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-step="redim"
+            class="step-btn text-left p-3 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change flex flex-col gap-1"
+          >
+            <div class="flex items-center justify-between gap-1">
+              <span
+                class="font-label text-label-sm text-light-on-surface-variant"
+                data-design-text-token="label-sm"
+                >4. Redim.</span
+              >
+              <span
+                class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+                data-design-text-token="mono-sm"
+                >65 ms</span
+              >
+            </div>
+            <span
+              class="font-title text-title-md text-light-on-surface"
+              data-design-text-token="title-md"
+              >800×800 px</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              data-design-text-token="mono-sm"
+              >Lanczos3</span
+            >
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-step="webp"
+            class="step-btn text-left p-3 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change flex flex-col gap-1"
+          >
+            <div class="flex items-center justify-between gap-1">
+              <span
+                class="font-label text-label-sm text-light-on-surface-variant"
+                data-design-text-token="label-sm"
+                >5. Sortie</span
+              >
+              <span
+                class="font-mono text-mono-sm text-light-primary tabular-nums"
+                data-design-text-token="mono-sm"
+                >100 ms</span
+              >
+            </div>
+            <span
+              class="font-title text-title-md text-light-on-surface"
+              data-design-text-token="title-md"
+              >WebP q=82</span
+            >
+            <span
+              class="font-mono text-mono-sm text-light-primary tabular-nums"
+              data-design-text-token="mono-sm"
+              >380 Ko (-91 %)</span
+            >
+          </button>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- SIBLING JOB ROW 2: EN COURS -->
+  <article
+    data-job-status="running"
+    class="job-row bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3"
+  >
+    <div class="flex items-center gap-3 min-w-0">
+      <img
+        src="https://lh3.googleusercontent.com/aida/ALJJyrAfi4CIW1qxb6JuvVAmPv0xT163BObCtWG-m89G1PXfyGlHoazhv0VHzLbhCrfc91wJz4nMtfSj9DE0jILnI8LgfV6ySdue6rCflfsRhoSOwPY_LKefygb612xUc4VO7QLCE7NLBNhZatg0Pd_Ze2G_EcMEJFcfSTu1E_39FSbSaxMJO7nzv1nl0640gLhCxV5Atpuhjs4VdBlTv36AJ_nHSSEkpNFFkc65XGRBTKmbQPbpGw"
+        alt="Miniature vase-terracotta-02.png"
+        class="w-11 h-11 rounded-sm object-cover border border-light-outline-variant shrink-0"
+      />
+      <div class="flex flex-col min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+          >
+            vase-terracotta-02.png
+          </h2>
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant"
+            data-design-text-token="mono-sm"
+            >#PF-2049</span
+          >
+        </div>
+        <p
+          class="font-body text-body-sm text-light-on-surface-variant"
+          data-design-text-token="body-sm"
+        >
+          Étape 3/5 · Recadrage intelligent en cours · 6,8 Mo source
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 shrink-0">
+      <div
+        class="w-24 h-1.5 rounded-full bg-light-surface-container overflow-hidden"
+        aria-label="Progression 60%"
+      >
+        <div class="h-full w-3/5 bg-light-secondary rounded-full"></div>
+      </div>
+      <!-- COMPONENT: badge-status -->
+      <span
+        data-component-id="badge-status"
+        data-component-type="badge"
+        data-component-variant="status"
+        role="status"
+        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-secondary border border-light-outline-variant font-label text-label-sm"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true"></span>
+        <span data-design-text-token="label-sm">En cours</span>
+      </span>
+    </div>
+  </article>
+
+  <!-- SIBLING JOB ROW 3: TERMINÉ -->
+  <article
+    data-job-status="done"
+    class="job-row bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3"
+  >
+    <div class="flex items-center gap-3 min-w-0">
+      <img
+        src="https://lh3.googleusercontent.com/aida/ALJJyrC1KSwh9AmFbc0GTWtWja-Q0maAZUNvmOn5Enr3Nx3J7_UnrdTCw9JpLODwk9NlcjBuefbYdmd4P0C0hTG1xzcy33yhrIJCR2eRlCw0yEgSDootKE0fA6U5RCfhiq5cWsKF4GY-URpVFmvchUxFAEfxHf1bWQ5eK52oNagVcbz7Qc4mZcVH0r8luWh25oHujcERxxCZoUiBjyI1Xr8P6Sh7Vtayd7wfySYByi9wNknkXut7uWpv"
+        alt="Miniature boitier-argent-09.raw"
+        class="w-11 h-11 rounded-sm object-cover border border-light-outline-variant shrink-0"
+      />
+      <div class="flex flex-col min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+          >
+            boitier-argent-09.raw
+          </h2>
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant"
+            data-design-text-token="mono-sm"
+            >#PF-2047</span
+          >
+        </div>
+        <p
+          class="font-body text-body-sm text-light-on-surface-variant"
+          data-design-text-token="body-sm"
+        >
+          5 étapes · 18,4 Mo → 510 Ko (-97 %) · AVIF 1200×1200 px
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 shrink-0">
+      <span
+        class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+        data-design-text-token="mono-sm"
+        >910 ms</span
+      >
+      <!-- COMPONENT: badge-success -->
+      <span
+        data-component-id="badge-success"
+        data-component-type="badge"
+        data-component-variant="success"
+        role="status"
+        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-variant text-light-primary border border-light-outline-variant font-label text-label-sm"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-light-primary" aria-hidden="true"></span>
+        <span data-design-text-token="label-sm">Terminé</span>
+      </span>
+    </div>
+  </article>
+
+  <!-- SIBLING JOB ROW 4: ERREUR -->
+  <article
+    data-job-status="error"
+    class="job-row bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3"
+  >
+    <div class="flex items-center gap-3 min-w-0">
+      <img
+        src="https://lh3.googleusercontent.com/aida/ALJJyrD6GWhv06VnVBJkRol0S5-9gKjASTl2nCghmSgJluvc13WC5Pey336wTOYNKDqpTSEE2HCj0-Fefhle7ekA8bS9uMX8wwGgMJH2aFxDJItor9gHKyaCGOcgvPZhIdu-HVR-SY-5Et3sCItuBOkjQ0rv5yAEMHxy9fPuNL5_GLqPxYxT51K64tJtYgHZV2ssi3h4rjvYoATVV2eqjzxCzHwMpiQ60w9_nUdzL1kwzO7vLuDdasRzBnmikg"
+        alt="Miniature banniere-printemps-hero.jpg"
+        class="w-11 h-11 rounded-sm object-cover border border-light-outline-variant shrink-0"
+      />
+      <div class="flex flex-col min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+          >
+            banniere-printemps-hero.jpg
+          </h2>
+          <span
+            class="font-mono text-mono-sm text-light-on-surface-variant"
+            data-design-text-token="mono-sm"
+            >#PF-2046</span
+          >
+        </div>
+        <p class="font-body text-body-sm text-light-error" data-design-text-token="body-sm">
+          Échec à l&#39;étape Détourage : délai dépassé (&gt; 5 000 ms) sur image 24 Mo
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+      <button
+        type="button"
+        class="px-3 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors duration-state-change"
+      >
+        <span data-design-text-token="label-sm">Relancer le job</span>
+      </button>
+      <!-- COMPONENT: badge-error -->
+      <span
+        data-component-id="badge-error"
+        data-component-type="badge"
+        data-component-variant="error"
+        role="status"
+        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-light-error" aria-hidden="true"></span>
+        <span data-design-text-token="label-sm">Erreur</span>
+      </span>
+    </div>
+  </article>
+</section>

@@ -1,0 +1,53 @@
+<section
+  aria-label="Cache et rétention"
+  class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-4"
+>
+  <header
+    class="pb-2 border-b border-light-surface-container flex items-center justify-between gap-2"
+  >
+    <h2
+      class="font-headline text-headline-md text-light-on-surface"
+      data-design-text-token="headline-md"
+    >
+      Cache &amp; purge
+    </h2>
+    <button
+      type="button"
+      class="px-3 py-1 rounded-sm bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change"
+    >
+      <span data-design-text-token="label-sm">Vider le cache</span>
+    </button>
+  </header>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div
+      class="p-3.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1"
+    >
+      <span
+        class="font-label text-label-sm text-light-on-surface-variant"
+        data-design-text-token="label-sm"
+        >TTL étapes intermédiaires</span
+      >
+      <span
+        class="font-mono text-mono-sm text-light-on-surface tabular-nums"
+        data-design-text-token="mono-sm"
+        >24 heures</span
+      >
+    </div>
+    <div
+      class="p-3.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1"
+    >
+      <span
+        class="font-label text-label-sm text-light-on-surface-variant"
+        data-design-text-token="label-sm"
+        >Occupation disque</span
+      >
+      <dd
+        class="font-mono text-mono-sm text-light-on-surface tabular-nums"
+        data-design-text-token="mono-sm"
+      >
+        4,8 Go / 20 Go
+      </dd>
+    </div>
+  </div>
+</section>

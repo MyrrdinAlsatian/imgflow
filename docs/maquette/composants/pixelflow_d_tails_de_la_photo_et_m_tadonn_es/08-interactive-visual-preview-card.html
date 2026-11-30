@@ -1,0 +1,73 @@
+<article
+  class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm flex flex-col gap-4"
+>
+  <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div
+      role="tablist"
+      aria-label="Versions de l&#39;image"
+      class="inline-flex items-center gap-1 p-1 rounded-md bg-light-surface-container border border-light-outline-variant"
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected="true"
+        data-preview="final"
+        class="preview-tab px-3 py-1.5 rounded-sm bg-light-surface-container-lowest text-light-on-surface shadow-sm font-label text-label-lg transition-colors duration-state-change"
+      >
+        <span data-design-text-token="label-lg">Final (WebP)</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected="false"
+        data-preview="cutout"
+        class="preview-tab px-3 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change"
+      >
+        <span data-design-text-token="label-lg">Détourage</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected="false"
+        data-preview="original"
+        class="preview-tab px-3 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change"
+      >
+        <span data-design-text-token="label-lg">Original</span>
+      </button>
+    </div>
+
+    <span
+      id="preview-meta"
+      class="font-mono text-mono-sm text-light-primary tabular-nums"
+      data-design-text-token="mono-sm"
+    >
+      800×800 px · 380 Ko
+    </span>
+  </header>
+
+  <div
+    class="rounded-sm overflow-hidden border border-light-outline-variant bg-light-surface-container-low"
+  >
+    <img
+      id="preview-img"
+      src="https://lh3.googleusercontent.com/aida/ALJJyrAdkLX8tk11Oh8sqsGGjijoVMa6MINUSJZW6MDT3zjSg89ZGjFLIMTM1CyhKR1NgEVmHbsNOJ36DOciHeXkSIV12suW0TU2SQDUuTd5sLqQ_3TFWD_hle6gi4DCVDfmkQLqDIaoeXAHagKtU5kC7WnjAy19VLKnQqXFOAfNBaF6FWTo8u4QvshU63Qfhq50rkCZ7OW1zjAulDDTrd6l13LmJoOX46jgstqMCp4muMYCM8AsTWpyOUfz6ss"
+      alt="Aperçu détaillé sneaker-trail-sage.jpg"
+      class="w-full h-72 sm:h-96 object-cover"
+    />
+  </div>
+
+  <footer class="flex flex-wrap items-center justify-between gap-2 pt-1">
+    <span
+      id="preview-caption"
+      class="font-body text-body-sm text-light-on-surface-variant"
+      data-design-text-token="body-sm"
+    >
+      Sortie optimisée après détourage, recadrage intelligent 1:1 et encodage WebP (q=82).
+    </span>
+    <span
+      class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+      data-design-text-token="mono-sm"
+      >SSIM 0,984</span
+    >
+  </footer>
+</article>
