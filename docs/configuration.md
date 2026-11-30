@@ -609,16 +609,50 @@ curl -f -o image.webp \
   http://127.0.0.1:8080/jobs/de4d6520-c804-46bb-812e-e221108c9cf9/outputs/image.webp
 ```
 
-- `GET /jobs/{jobId}` renvoie `200 OK` avec le statut, le pipeline, le nombre de
-  tentatives, `retryAt` (horodatage Unix en millisecondes ou `null`) et les
-  sorties disponibles. Les états terminaux sont `completed`, `failed` et
-  `cancelled`. Dès `published`, les sorties sont téléchargeables. Le suivi
+- `GET /jobs/{jobId}` renvoie rapidement le statut courant, le pipeline, le
+  nombre de tentatives, `retryAt` (horodatage Unix en millisecondes ou `null`)
+  et les sorties disponibles. Les états terminaux sont `completed`, `failed`
+  et `cancelled`. Dès `published`, les sorties sont téléchargeables. Le suivi
   retrouve aussi les jobs reçus par dossier surveillé.
+- `GET /jobs/{jobId}/details` ajoute l’historique des tentatives, les événements
+  de nœuds persistés et les liens de relance. Les jobs du moteur linéaire
+  n’ont pas d’historique de nœuds; les diagnostics détaillés restent dans les
+  journaux du service.
 - `GET /jobs/{jobId}/outputs/{name}` renvoie le fichier avec son type MIME.
   Une sortie demandée pendant l’attente du rendu renvoie `409 Conflict`.
   Un job inconnu ou une sortie introuvable renvoie `404 Not Found`. Les
   fichiers restent téléchargeables tant que leur lot est présent dans le
   répertoire de sortie configuré.
+- `GET /jobs` renvoie une page de jobs triée du plus récent au plus ancien.
+  Les paramètres facultatifs `status`, `pipeline`, `limit` et `offset`
+  filtrent et paginent le résultat. `limit` vaut 50 par défaut et ne dépasse
+  pas 100. `GET /jobs/metrics` renvoie les compteurs persistés, le taux de
+  réussite et la médiane des rendus publiés.
+- `GET /` et `GET /dashboard` servent l’interface de supervision. Elle filtre
+  par pipeline et statut, actualise la liste automatiquement, affiche les
+  tentatives et l’historique des nœuds du moteur graphe, et relie une relance
+  à son job source. Les jobs du moteur linéaire n’ont pas d’historique de nœuds.
+- Depuis l’interface, relance un job en échec; le service répond
+  `202 Accepted` avec l’identifiant du nouveau job, ou `200 OK` si cette relance
+  existe déjà. La route équivalente est
+  `POST /jobs/{jobId}/retry` avec `Content-Type: application/json` et le corps
+  `{}`. Un job inconnu renvoie `404`, un job qui n’est pas en échec `409`.
+- La page HTML ne contient aucune donnée de job. Hors boucle locale, les routes
+  de données, y compris les relances, exigent le jeton Bearer configuré.
+  L’interface le garde uniquement en mémoire pendant l’onglet. Les chemins
+  locaux et les diagnostics détaillés restent dans les journaux du service.
+
+```sh
+curl 'http://127.0.0.1:8080/jobs?status=failed&pipeline=photos&limit=50&offset=0'
+curl http://127.0.0.1:8080/jobs/metrics
+curl http://127.0.0.1:8080/jobs/de4d6520-c804-46bb-812e-e221108c9cf9/details
+curl -X POST http://127.0.0.1:8080/jobs/de4d6520-c804-46bb-812e-e221108c9cf9/retry \
+  -H 'Content-Type: application/json' -d '{}'
+```
+
+La [décision INF-02](adr/0038-job-monitor.md) décrit les limites de l’interface
+et la façon dont elle utilise l’historique SQLite.
+
 - L’envoi renvoie `400` pour un corps vide, `413` si la taille est dépassée,
   `415` si le type ou l’encodage HTTP est refusé et `422` si l’image est
   invalide ou ne correspond pas au type déclaré. Un POST binaire reçu

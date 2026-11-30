@@ -1,7 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import * as v from "valibot";
+import { JobRetryError } from "../application/job-control.ts";
 import { jobStatuses } from "../domain/job.ts";
+import type {
+  JobMonitor,
+  JobMonitorDetails,
+  JobMonitorFilter,
+  JobMonitorMetrics,
+  JobMonitorSummary,
+} from "../application/job-monitor.ts";
+import type { JobStatus } from "../domain/job.ts";
 import {
   ensureCancellationTable,
   ensureRecipeTable,
@@ -60,6 +70,162 @@ function retryParent(hasRetries: boolean): string {
   return hasRetries
     ? "(SELECT source_job_id FROM manual_retries WHERE job_id = jobs.id) AS retryOf"
     : "NULL AS retryOf";
+}
+
+const jobMonitorSummarySchema = v.object({
+  id: v.string(),
+  name: v.string(),
+  scope: v.string(),
+  status: v.picklist(jobStatuses),
+  attempts: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  retryAt: v.nullable(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  createdAt: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  updatedAt: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  retryOf: v.nullable(v.string()),
+});
+
+const jobMonitorAttemptSchema = v.object({
+  number: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+  startedAt: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  finishedAt: v.nullable(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  outcome: v.nullable(v.picklist(["published", "error", "interrupted", "cancelled"])),
+});
+
+const jobMonitorNodeSchema = v.object({
+  attempt: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+  nodeId: v.string(),
+  stepIndex: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  operation: v.string(),
+  variant: v.nullable(v.string()),
+  state: v.picklist(["running", "succeeded", "failed", "interrupted"]),
+  startedAt: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  finishedAt: v.nullable(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  durationMs: v.nullable(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+});
+
+/** Provides filtered job summaries and execution history without exposing retained paths. */
+export function createJobMonitor(directory: string): JobMonitor {
+  async function list(filter: JobMonitorFilter): Promise<readonly JobMonitorSummary[]> {
+    return withJournal(directory, true, (db) => {
+      const query = db.prepare(`
+        SELECT jobs.id, jobs.name, jobs.scope, jobs.status, jobs.attempts,
+          jobs.retry_at AS retryAt, jobs.created_at AS createdAt, jobs.updated_at AS updatedAt,
+          ${retryParent(hasRetryTable(db))}
+        FROM jobs
+        WHERE (? IS NULL OR jobs.status = ?) AND (? IS NULL OR jobs.scope = ?)
+        ORDER BY jobs.created_at DESC, jobs.id DESC
+        LIMIT ? OFFSET ?
+      `);
+
+      const rows = query.all(
+        filter.status,
+        filter.status,
+        filter.scope,
+        filter.scope,
+        filter.limit,
+        filter.offset,
+      );
+
+      return rows.map((row) => v.parse(jobMonitorSummarySchema, row));
+    });
+  }
+
+  async function inspect(id: string): Promise<JobMonitorDetails | undefined> {
+    return withJournal(directory, true, (db) => {
+      const hasRetries = hasRetryTable(db);
+
+      const row = db
+        .prepare(`
+          SELECT jobs.id, jobs.name, jobs.scope, jobs.status, jobs.attempts,
+            jobs.retry_at AS retryAt, jobs.created_at AS createdAt, jobs.updated_at AS updatedAt,
+            ${retryParent(hasRetries)}
+          FROM jobs WHERE jobs.id = ?
+        `)
+        .get(id);
+
+      if (!row) return undefined;
+
+      const job = v.parse(jobMonitorSummarySchema, row);
+
+      const attempts = db
+        .prepare(`
+          SELECT number, started_at AS startedAt, finished_at AS finishedAt, outcome
+          FROM job_attempts WHERE job_id = ? ORDER BY number
+        `)
+        .all(id)
+        .map((attempt) => v.parse(jobMonitorAttemptSchema, attempt));
+
+      const hasNodes = db
+        .prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'job_nodes'")
+        .get();
+
+      const nodes = hasNodes
+        ? db
+            .prepare(`
+              SELECT attempt, node_id AS nodeId, step_index AS stepIndex, operation, variant, state,
+                started_at AS startedAt, finished_at AS finishedAt,
+                CASE WHEN state IN ('succeeded', 'failed') THEN max(0, finished_at - started_at) END AS durationMs
+              FROM job_nodes WHERE job_id = ? ORDER BY attempt, position, node_id
+            `)
+            .all(id)
+            .map((node) => v.parse(jobMonitorNodeSchema, node))
+        : [];
+
+      const retryJobId = hasRetries ? (findRetry(db, id) ?? null) : null;
+
+      return {
+        ...job,
+        retryJobId,
+        attemptHistory: attempts,
+        nodeHistory: nodes,
+      };
+    });
+  }
+
+  async function metrics(): Promise<JobMonitorMetrics> {
+    const observed = await readJobMetrics(directory);
+    const counts = observed.jobs.byStatus;
+
+    const byStatus = {
+      claiming: counts.claiming ?? 0,
+      pending: counts.pending ?? 0,
+      running: counts.running ?? 0,
+      retry: counts.retry ?? 0,
+      published: counts.published ?? 0,
+      failing: counts.failing ?? 0,
+      completed: counts.completed ?? 0,
+      failed: counts.failed ?? 0,
+      cancelled: counts.cancelled ?? 0,
+    } satisfies Record<JobStatus, number>;
+
+    const completedJobs = byStatus.completed;
+    const failedJobs = byStatus.failed;
+    const terminalJobs = completedJobs + failedJobs + byStatus.cancelled;
+
+    const p50RenderMs = v.parse(
+      v.optional(v.nullable(v.pipe(v.number(), v.finite(), v.minValue(0))), null),
+      observed.publishedAttemptDurationMs?.p50,
+    );
+
+    return {
+      totalJobs: observed.jobs.total,
+      activeJobs:
+        byStatus.claiming +
+        byStatus.pending +
+        byStatus.running +
+        byStatus.retry +
+        byStatus.published +
+        byStatus.failing,
+      completedJobs,
+      failedJobs,
+      successRatePercent:
+        terminalJobs === 0 ? null : Math.round((completedJobs / terminalJobs) * 1000) / 10,
+      p50RenderMs,
+      byStatus,
+    };
+  }
+
+  return { list, inspect, metrics };
 }
 
 /**
@@ -194,9 +360,11 @@ export function queueManualRetry(
       .prepare("SELECT scope, name, layout, status, result_path FROM jobs WHERE id = ?")
       .get(id);
 
-    if (!source) throw new Error(`Job "${id}" was not found.`);
+    if (!source) throw new JobRetryError("not_found", `Job "${id}" was not found.`);
 
-    if (source.status !== "failed") throw new Error(`Job "${id}" must be failed to retry it.`);
+    if (source.status !== "failed") {
+      throw new JobRetryError("not_failed", `Job "${id}" must be failed to retry it.`);
+    }
 
     const { scope, name, layout, result_path: original } = source;
 
@@ -205,11 +373,13 @@ export function queueManualRetry(
       typeof name !== "string" ||
       typeof layout !== "string" ||
       typeof original !== "string"
-    )
-      throw new Error(`Job "${id}" has an incomplete failure record.`);
+    ) {
+      throw new JobRetryError("invalid_record", `Job "${id}" has an incomplete failure record.`);
+    }
 
     if (layouts && layouts.get(scope) !== layout) {
-      throw new Error(
+      throw new JobRetryError(
+        "layout_changed",
         `The current configuration has a different directory layout for job "${id}".`,
       );
     }
@@ -218,8 +388,9 @@ export function queueManualRetry(
 
     if (previous) return { id: previous, retryOf: id, queued: false };
 
-    if (!(await readFileStamp(original)))
-      throw new Error(`Retained original not found at "${original}".`);
+    if (!(await readFileStamp(original))) {
+      throw new JobRetryError("missing_original", `Retained original not found at "${original}".`);
+    }
 
     return writeJournal(db, () => {
       ensureRetryTable(db);

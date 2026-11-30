@@ -15,8 +15,17 @@ import {
   contactSheetPageCount,
 } from "../domain/contact-sheet.ts";
 import { exportManifestName } from "../domain/image-pipeline.ts";
+import { jobStatuses } from "../domain/job.ts";
 import type { JobRecord } from "../domain/job.ts";
 import type { JobStatus } from "../domain/job.ts";
+import type {
+  JobMonitor,
+  JobMonitorDetails,
+  JobMonitorMetrics,
+  JobMonitorSummary,
+} from "../application/job-monitor.ts";
+import { JobRetryError } from "../application/job-control.ts";
+import type { JobControl } from "../application/job-control.ts";
 import {
   isBatchOutput,
   maxBatchEnvelopeBytes,
@@ -41,6 +50,8 @@ import {
 } from "./job-multipart.ts";
 import { validateImageUpload } from "./sharp-image.ts";
 import { readFileStamp } from "./watch-files.ts";
+import { jobDashboardHtml } from "./job-dashboard.ts";
+import * as v from "valibot";
 
 /** Listener settings for the optional job API. */
 export type HttpSettings = Readonly<{ host: string; port: number; maxUploadBytes: number }>;
@@ -56,6 +67,14 @@ type HttpPipeline = Readonly<{
   submit(name: string, data: Buffer, recipeKey: string): Promise<JobRecord>;
 }>;
 
+type JobRetryResponse = Readonly<{
+  jobId: string;
+  retryOf: string;
+  status: JobStatus;
+  queued: boolean;
+  statusUrl: string;
+}>;
+
 type JobResponse = Readonly<{
   jobId: string;
   status: JobStatus;
@@ -65,6 +84,34 @@ type JobResponse = Readonly<{
     | Readonly<{ statusUrl: string; estimatedProcessingMs: number | null }>
     | Readonly<{ pipelineId: string; attempts: number; retryAt: number | null }>
   );
+
+type JobMonitorListItem = Readonly<{
+  jobId: string;
+  name: string;
+  pipelineId: string | null;
+  status: JobStatus;
+  attempts: number;
+  retryAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+  retryOf: string | null;
+}>;
+
+type JobMonitorListResponse = Readonly<{
+  jobs: readonly JobMonitorListItem[];
+  pipelineIds: readonly string[];
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+}>;
+
+type JobMonitorDetailResponse = JobMonitorListItem &
+  Readonly<{
+    retryJobId: string | null;
+    attemptHistory: JobMonitorDetails["attemptHistory"];
+    nodeHistory: JobMonitorDetails["nodeHistory"];
+    outputs: readonly { name: string; url: string }[];
+  }>;
 
 /** Public description of one recipe in the active preset catalog. */
 export type PresetSummary = Readonly<{ id: string; outputs: readonly string[] }>;
@@ -124,6 +171,8 @@ const variantName =
 
 const uploadRoute = /^\/pipelines\/([a-z0-9][a-z0-9_-]{0,63})\/jobs$/i;
 const jobRoute = /^\/jobs\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/outputs\/([^/]+))?$/;
+const jobDetailsRoute = /^\/jobs\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/details$/;
+const retryRoute = /^\/jobs\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/retry$/;
 
 const batchRoute =
   /^\/batches\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/outputs\/([^/]+))?$/;
@@ -139,6 +188,68 @@ const multipartErrorCodes = new Map([
   [415, "unsupported_media_type"],
   [503, "unavailable"],
 ]);
+
+const pageIntegerSchema = (minimum: number, maximum: number) =>
+  v.pipe(
+    v.string(),
+    v.regex(/^(?:0|[1-9][0-9]*)$/),
+    v.transform((value) => Number(value)),
+    v.safeInteger(),
+    v.minValue(minimum),
+    v.maxValue(maximum),
+  );
+
+function readPageInteger(
+  value: string | null,
+  parameter: string,
+  fallback: number,
+  minimum: number,
+  maximum: number,
+): number {
+  if (value === null) return fallback;
+
+  const parsed = v.safeParse(pageIntegerSchema(minimum, maximum), value);
+
+  if (!parsed.success) {
+    throw new HttpError(
+      400,
+      `Query parameter "${parameter}" must be an integer from ${minimum} to ${maximum}.`,
+    );
+  }
+
+  return parsed.output;
+}
+
+function monitorListItem(
+  job: JobMonitorSummary,
+  byScope: ReadonlyMap<string, HttpPipeline>,
+): JobMonitorListItem {
+  return {
+    jobId: job.id,
+    name: job.name,
+    pipelineId: byScope.get(job.scope)?.id ?? null,
+    status: job.status,
+    attempts: job.attempts,
+    retryAt: job.retryAt,
+    createdAt: job.createdAt,
+    updatedAt: job.updatedAt,
+    retryOf: job.retryOf,
+  };
+}
+
+function monitorDetailsResponse(
+  job: JobMonitorDetails,
+  byScope: ReadonlyMap<string, HttpPipeline>,
+  outputs: readonly { name: string; url: string }[],
+): JobMonitorDetailResponse {
+  return {
+    ...monitorListItem(job, byScope),
+    retryJobId: job.retryJobId,
+    attemptHistory: job.attemptHistory,
+    nodeHistory: job.nodeHistory,
+    outputs,
+  };
+}
 
 function isOutputName(name: string): boolean {
   return name === exportManifestName || variantName.test(name);
@@ -158,6 +269,10 @@ function json(
   status: number,
   value:
     | JobResponse
+    | JobMonitorListResponse
+    | JobMonitorDetailResponse
+    | JobMonitorMetrics
+    | JobRetryResponse
     | BatchResponse
     | PresetsResponse
     | CapabilitiesResponse
@@ -247,6 +362,8 @@ export async function startJobHttp(
   pipelines: readonly HttpPipeline[],
   readCatalog: () => HttpRecipeCatalog,
   findJob: (id: string) => JobRecord | undefined,
+  monitor: JobMonitor,
+  control: JobControl,
   estimateProcessingMs: (scope: string) => number | null,
   batches: Awaited<ReturnType<typeof openBatchJobs>>,
   logger: Logger,
@@ -275,6 +392,22 @@ export async function startJobHttp(
   }
 
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const path = request.url?.split("?", 1)[0] ?? "";
+
+    if (request.method === "GET" && (path === "/" || path === "/dashboard")) {
+      response.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Content-Security-Policy":
+          "default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+      });
+      response.end(jobDashboardHtml);
+
+      return;
+    }
+
     if (
       authorization &&
       !timingSafeEqual(authorization, hash(request.headers.authorization ?? ""))
@@ -283,7 +416,129 @@ export async function startJobHttp(
       throw new HttpError(401, "A valid bearer token is required.");
     }
 
-    const path = request.url?.split("?", 1)[0] ?? "";
+    if (request.method === "GET" && path === "/jobs/metrics") {
+      json(response, 200, await monitor.metrics());
+
+      return;
+    }
+
+    const retry = retryRoute.exec(path);
+
+    if (request.method === "POST" && retry) {
+      const contentType = request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase();
+
+      if (
+        contentType !== "application/json" ||
+        (request.headers["content-encoding"] ?? "identity") !== "identity"
+      ) {
+        throw new HttpError(415, "Send an uncompressed JSON retry request.");
+      }
+
+      const body = await readUpload(request, 1024);
+      let payload: unknown;
+
+      try {
+        payload = JSON.parse(body.toString("utf8"));
+      } catch (error) {
+        if (error instanceof SyntaxError) {
+          throw new HttpError(400, "The retry request must be an empty JSON object.");
+        }
+
+        throw error;
+      }
+
+      if (!v.safeParse(v.strictObject({}), payload).success) {
+        throw new HttpError(400, "The retry request must be an empty JSON object.");
+      }
+
+      const id = retry[1];
+
+      if (!id) throw new HttpError(404, "Job not found.");
+
+      const source = await monitor.inspect(id);
+
+      if (!source) throw new HttpError(404, "Job not found.");
+
+      if (source.status !== "failed") throw new HttpError(409, "Only failed jobs can be retried.");
+
+      let queued: Awaited<ReturnType<JobControl["retry"]>>;
+
+      try {
+        queued = await control.retry(id);
+      } catch (error) {
+        if (error instanceof JobRetryError) {
+          switch (error.code) {
+            case "not_found":
+              throw new HttpError(404, "Job not found.");
+            case "not_failed":
+              throw new HttpError(409, "Only failed jobs can be retried.");
+            case "layout_changed":
+              throw new HttpError(409, "The job uses a different pipeline layout.");
+            case "missing_original":
+              throw new HttpError(409, "The retained original is unavailable.");
+            case "invalid_record":
+              throw error;
+          }
+        }
+
+        throw error;
+      }
+
+      const retryJob = await monitor.inspect(queued.id);
+
+      if (!retryJob) throw new Error(`Retry job "${queued.id}" was not found in the journal.`);
+
+      response.setHeader("Location", `/jobs/${retryJob.id}`);
+      json(response, queued.queued ? 202 : 200, {
+        jobId: retryJob.id,
+        retryOf: queued.retryOf,
+        status: retryJob.status,
+        queued: queued.queued,
+        statusUrl: `/jobs/${retryJob.id}`,
+      });
+
+      return;
+    }
+
+    if (request.method === "GET" && path === "/jobs") {
+      const url = new URL(request.url ?? "/", "http://localhost");
+      const statusValue = url.searchParams.get("status");
+      let status: JobStatus | null = null;
+
+      if (statusValue !== null) {
+        const parsed = v.safeParse(v.picklist(jobStatuses), statusValue);
+
+        if (!parsed.success) throw new HttpError(400, "Invalid job status filter.");
+
+        status = parsed.output;
+      }
+
+      const pipelineId = url.searchParams.get("pipeline");
+      let scope: string | null = null;
+
+      if (pipelineId !== null) {
+        const pipeline = byId.get(pipelineId);
+
+        if (!pipeline) throw new HttpError(400, "Unknown pipeline filter.");
+
+        scope = pipeline.scope;
+      }
+
+      const limit = readPageInteger(url.searchParams.get("limit"), "limit", 50, 1, 100);
+      const offset = readPageInteger(url.searchParams.get("offset"), "offset", 0, 0, 1_000_000);
+      const found = await monitor.list({ limit: limit + 1, offset, status, scope });
+      const hasMore = found.length > limit;
+
+      json(response, 200, {
+        jobs: found.slice(0, limit).map((job) => monitorListItem(job, byScope)),
+        pipelineIds: [...byId.keys()].toSorted(),
+        limit,
+        offset,
+        hasMore,
+      });
+
+      return;
+    }
 
     if (request.method === "GET" && path === "/presets") {
       const presets = readCatalog().presets.toSorted((left, right) =>
@@ -580,16 +835,46 @@ export async function startJobHttp(
       return;
     }
 
+    const detailsMatch = jobDetailsRoute.exec(path);
+
+    if (request.method === "GET" && detailsMatch) {
+      const id = detailsMatch[1];
+
+      if (!id) throw new HttpError(404, "Job not found.");
+
+      const details = await monitor.inspect(id);
+
+      if (!details) throw new HttpError(404, "Job not found.");
+
+      const target = byScope.get(details.scope);
+      const ready = details.status === "published" || details.status === "completed";
+      const ref = { kind: "jobs", id } as const;
+
+      const names =
+        target && ready
+          ? await listOutputs(ref, await publishedNames(join(target.output, id)), isOutputName)
+          : [];
+
+      json(response, 200, monitorDetailsResponse(details, byScope, links(id, names)));
+
+      return;
+    }
+
     const match = jobRoute.exec(path);
 
     if (request.method !== "GET" || !match) throw new HttpError(404, "Route not found.");
-    const job = findJob(match[1] ?? "");
+    const id = match[1];
+
+    const requested = match[2];
+
+    if (!id) throw new HttpError(404, "Job not found.");
+
+    const job = findJob(id);
     const target = job && byScope.get(job.scope);
 
     if (!job || !target) throw new HttpError(404, "Job not found.");
     const directory = join(target.output, job.id);
     const ready = job.status === "published" || job.status === "completed";
-    const requested = match[2];
     const ref = { kind: "jobs", id: job.id } as const;
 
     if (!requested) {

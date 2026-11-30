@@ -5,6 +5,7 @@ import { setTimeout } from "node:timers/promises";
 import { watch } from "chokidar";
 import PQueue from "p-queue";
 import type { Logger } from "pino";
+import type { JobControl } from "../application/job-control.ts";
 import type { JobJournal } from "../application/job-journal.ts";
 import { processImage } from "../application/process-image.ts";
 import type { WebpConverter } from "../application/process-image.ts";
@@ -29,6 +30,7 @@ import {
 } from "./watch-files.ts";
 import type { WatchDirectories } from "./watch-files.ts";
 import { openJobJournal } from "./sqlite-journal.ts";
+import { createJobMonitor, queueManualRetry } from "./journal-admin.ts";
 import { startWatchHealth } from "./watch-health.ts";
 import type { WatchHealth } from "./watch-health.ts";
 import type { S3Input, S3InputObject, S3InputTarget } from "./s3-input.ts";
@@ -215,9 +217,11 @@ export async function runWatchFolders(
   let s3Input: S3Input | undefined;
 
   try {
-    journal.assertLayouts(
-      new Map(pipelines.map(({ directories }) => [directories.input, JSON.stringify(directories)])),
+    const layouts = new Map(
+      pipelines.map(({ directories }) => [directories.input, JSON.stringify(directories)]),
     );
+
+    journal.assertLayouts(layouts);
 
     if (reliability.s3) {
       const { openS3Archive } = await import("./s3-archive.ts");
@@ -256,6 +260,10 @@ export async function runWatchFolders(
         )
       : undefined;
 
+    const control: JobControl = {
+      retry: (id) => queueManualRetry(reliability.stateDirectory, id, layouts),
+    };
+
     const http =
       reliability.http && batches
         ? await startJobHttp(
@@ -291,6 +299,8 @@ export async function runWatchFolders(
             }),
             readCatalog,
             journal.find,
+            createJobMonitor(reliability.stateDirectory),
+            control,
             estimateProcessingMs,
             batches,
             logger,

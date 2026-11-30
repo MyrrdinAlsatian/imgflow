@@ -1,4 +1,4 @@
-import { readFile, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { copyFile, readFile, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { createServer as createHttpServer, request } from "node:http";
 import { createHash } from "node:crypto";
 import { createServer } from "node:net";
@@ -62,6 +62,7 @@ type ServiceOptions = {
   extraPreset?: boolean;
   s3Endpoint?: string;
   s3ConditionalWrites?: boolean;
+  pipelineEngine?: "linear" | "graph";
 };
 
 async function start(options: ServiceOptions = {}) {
@@ -108,6 +109,9 @@ presets:
     endpoint: ${options.s3Endpoint}${options.s3ConditionalWrites ? "\n    conditionalWrites: true" : ""}
 `
     : "";
+  const pipelineEngine = options.pipelineEngine
+    ? `  pipelineEngine: ${options.pipelineEngine}\n`
+    : "";
 
   await writeFile(
     config,
@@ -116,7 +120,7 @@ version: 1
 settings:
   maxRetries: 0
   logLevel: silent
-  http:
+${pipelineEngine}  http:
     port: ${port}
     maxUploadBytes: ${options.maxUploadBytes ?? (options.responsiveBudget === undefined ? 8192 : 2000000)}
 ${s3}${resources}${extraPreset}pipelines:
@@ -1165,6 +1169,132 @@ test("reports failed jobs without a downloadable output", async () => {
   expect(missing.status).toBe(404);
 });
 
+test("lists filtered jobs and exposes persisted node and retry history", async () => {
+  await start({ responsiveBudget: 1, pipelineEngine: "graph" });
+
+  const dashboard = await fetch(base + "/");
+  expect(dashboard.status).toBe(200);
+  expect(dashboard.headers.get("content-type")).toContain("text/html");
+  expect(await dashboard.text()).toContain("Image pipeline monitor");
+
+  const source = await readFile(new URL("./fixtures/oriented.jpg", import.meta.url));
+  const accepted = await upload(new Uint8Array(source));
+  expect(accepted.status).toBe(202);
+  const path = accepted.headers.get("location") ?? "";
+  const id = path.split("/").at(-1) ?? "";
+  await accepted.text();
+  await waitForStatus(path, { status: "failed", attempts: 1, outputs: [] });
+
+  const listed = await fetch(base + "/jobs?status=failed&pipeline=photos&limit=1");
+  expect(listed.status).toBe(200);
+  expect(await listed.json()).toMatchObject({
+    pipelineIds: ["photos"],
+    hasMore: false,
+    jobs: [{ jobId: id, name: "image.jpg", pipelineId: "photos", status: "failed" }],
+  });
+  const metrics = await fetch(base + "/jobs/metrics");
+  expect(metrics.status).toBe(200);
+  expect(await metrics.json()).toMatchObject({
+    totalJobs: 1,
+    activeJobs: 0,
+    completedJobs: 0,
+    failedJobs: 1,
+    successRatePercent: 0,
+    p50RenderMs: null,
+    byStatus: { failed: 1 },
+  });
+
+  const failed = await (await fetch(base + path + "/details")).json();
+  expect(failed).toMatchObject({
+    jobId: id,
+    status: "failed",
+    attemptHistory: [{ number: 1, outcome: "error" }],
+    nodeHistory: expect.arrayContaining([expect.objectContaining({ state: "failed" })]),
+  });
+  expect(failed).not.toHaveProperty("scope");
+  expect(failed).not.toHaveProperty("resultPath");
+
+  const retainedOriginal = join(root, "failed", id, "original", "image.jpg");
+  await rm(retainedOriginal);
+  const unavailableRetry = await fetch(base + `${path}/retry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  expect(unavailableRetry.status).toBe(409);
+  const unavailableRetryBody = v.parse(
+    v.object({ error: v.string() }),
+    await unavailableRetry.json(),
+  );
+  expect(unavailableRetryBody.error).toBe("The retained original is unavailable.");
+  expect(unavailableRetryBody.error).not.toContain(root);
+  await copyFile(new URL("./fixtures/oriented.jpg", import.meta.url), retainedOriginal);
+
+  const invalidRetry = await fetch(base + `${path}/retry`, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain" },
+    body: "{}",
+  });
+  expect(invalidRetry.status).toBe(415);
+
+  const retryAccepted = await fetch(base + `${path}/retry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  expect(retryAccepted.status).toBe(202);
+  const retryReceipt = v.parse(
+    v.object({
+      jobId: v.string(),
+      retryOf: v.string(),
+      status: v.string(),
+      queued: v.boolean(),
+    }),
+    await retryAccepted.json(),
+  );
+  expect(retryReceipt).toMatchObject({ retryOf: id, status: "pending", queued: true });
+
+  const duplicateRetry = await fetch(base + `${path}/retry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  expect(duplicateRetry.status).toBe(200);
+  expect(await duplicateRetry.json()).toMatchObject({
+    jobId: retryReceipt.jobId,
+    queued: false,
+  });
+
+  const [sourceDetails, retryDetails] = await Promise.all([
+    fetch(base + path + "/details").then(async (response) =>
+      v.parse(v.object({ retryJobId: v.nullable(v.string()) }), await response.json()),
+    ),
+    fetch(base + `/jobs/${retryReceipt.jobId}/details`).then(async (response) =>
+      v.parse(
+        v.object({
+          jobId: v.string(),
+          retryOf: v.nullable(v.string()),
+          status: v.string(),
+        }),
+        await response.json(),
+      ),
+    ),
+  ]);
+  expect(sourceDetails.retryJobId).toBe(retryReceipt.jobId);
+  expect(retryDetails).toMatchObject({
+    jobId: retryReceipt.jobId,
+    retryOf: id,
+    status: "pending",
+  });
+
+  const retryPendingJob = await fetch(base + `/jobs/${retryReceipt.jobId}/retry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  expect(retryPendingJob.status).toBe(409);
+});
+
 test("uses an explicitly defined preset without opening a watch pipeline for it", async () => {
   await start({ extraPreset: true });
 
@@ -1272,9 +1402,25 @@ test("requires the configured bearer token for discovery, polling and uploads", 
   const token = "test-secret";
   vi.stubEnv("PIXELFLOW_HTTP_TOKEN", token);
   await start({ token, extraPreset: true, manifest: true });
+  const dashboard = await fetch(base + "/");
+  expect(dashboard.status).toBe(200);
+  expect(await dashboard.text()).toContain("Image pipeline monitor");
   const unauthorized = await fetch(base + unknownJob);
   expect(unauthorized.status).toBe(401);
   expect(unauthorized.headers.get("www-authenticate")).toBe("Bearer");
+  const deniedJobs = await fetch(base + "/jobs");
+  expect(deniedJobs.status).toBe(401);
+  await deniedJobs.text();
+  const deniedMetrics = await fetch(base + "/jobs/metrics");
+  expect(deniedMetrics.status).toBe(401);
+  await deniedMetrics.text();
+  const deniedRetry = await fetch(base + `${unknownJob}/retry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  expect(deniedRetry.status).toBe(401);
+  await deniedRetry.text();
   const deniedList = await fetch(base + "/presets");
   expect(deniedList.status).toBe(401);
   await deniedList.text();
@@ -1293,6 +1439,15 @@ test("requires the configured bearer token for discovery, polling and uploads", 
       { id: "cards", outputs: ["card.png"] },
       { id: "photos", outputs: ["image.webp", "preview.jpg", "manifest.json"] },
     ],
+  });
+  const authorizedJobs = await fetch(base + "/jobs", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(authorizedJobs.status).toBe(200);
+  expect(await authorizedJobs.json()).toMatchObject({
+    jobs: [],
+    pipelineIds: ["photos"],
+    hasMore: false,
   });
   const denied = await upload("bytes", "image/jpeg", "wrong-token");
   expect(denied.status).toBe(401);
