@@ -23,3 +23,5 @@ await copyFile("node_modules/htmx.org/dist/htmx.min.js", "dist/ui/htmx.min.js");
 await copyTemplates("src/ui/shared", "dist/ui/shared");
 
 await copyTemplates("src/ui/entities", "dist/ui/entities");
+
+await copyTemplates("src/ui/pages", "dist/ui/pages");

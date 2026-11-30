@@ -1,6 +1,9 @@
-@import "tailwindcss" source(none);
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "./";
 @source "../../entities";
+@source "../../pages";
 
 @theme inline {
   --color-primary: var(--ui-primary);

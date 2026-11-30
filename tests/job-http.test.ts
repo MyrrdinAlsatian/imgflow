@@ -15,6 +15,7 @@ import * as sharpImage from "../src/infrastructure/sharp-image.ts";
 import * as sharpPipeline from "../src/infrastructure/sharp-pipeline.ts";
 import * as sharpSeries from "../src/infrastructure/sharp-series.ts";
 import { jobDashboardHtml } from "../src/ui/job-dashboard.ts";
+import { dashboard } from "../src/ui/dashboard.ts";
 
 let root: string;
 let port: number;
@@ -140,7 +141,7 @@ ${s3}${resources}${extraPreset}pipelines:
             name: preview${responsive}
 `,
   );
-  service = runConfiguredWatch(config, shutdown.signal, options.headless ? undefined : jobDashboardHtml);
+  service = runConfiguredWatch(config, shutdown.signal, options.headless ? undefined : dashboard);
   const authentication = options.token ? { Authorization: `Bearer ${options.token}` } : undefined;
   await Promise.race([
     service.then(() => {
@@ -1174,7 +1175,7 @@ test("reports failed jobs without a downloadable output", async () => {
 test("headless keeps the job API and omits the dashboard routes", async () => {
   await start({ headless: true });
 
-  for (const path of ["/", "/dashboard"]) {
+  for (const path of ["/", "/dashboard", "/ui/service", "/ui/storage", "/ui/components.css"]) {
     const response = await fetch(base + path);
     expect(response.status).toBe(404);
     expect(response.headers.get("content-type")).toContain("application/json");
@@ -1184,6 +1185,95 @@ test("headless keeps the job API and omits the dashboard routes", async () => {
   const jobs = await fetch(base + "/jobs");
   expect(jobs.status).toBe(200);
   expect(await jobs.json()).toMatchObject({ jobs: [] });
+});
+
+test("protects the service and storage views and reports configured values", async () => {
+  const token = "test-secret";
+  vi.stubEnv("PIXELFLOW_HTTP_TOKEN", token);
+  await start({ token });
+  const headers = { Authorization: `Bearer ${token}` };
+
+  for (const path of ["/ui/service", "/ui/storage"]) {
+    const unauthorized = await fetch(base + path);
+    expect(unauthorized.status).toBe(401);
+    expect(await unauthorized.text()).not.toContain(root);
+  }
+
+  const serviceView = await fetch(base + "/ui/service", { headers });
+  expect(serviceView.status).toBe(200);
+  expect(serviceView.headers.get("cache-control")).toBe("no-store");
+  const serviceHtml = await serviceView.text();
+  expect(serviceHtml).toContain("Job concurrency: 1");
+  expect(serviceHtml).toContain("Maximum retries after the first attempt: 0");
+  expect(serviceHtml).toContain("BEN2 mask cache is disabled");
+  expect(serviceHtml).toContain("Model cache:");
+  expect(serviceHtml).toContain(">models</span>");
+  expect(serviceHtml).not.toContain(root);
+
+  const storageView = await fetch(base + "/ui/storage", { headers });
+  expect(storageView.status).toBe(200);
+  const storageHtml = await storageView.text();
+  expect(storageHtml).toContain("Pipeline: photos");
+  expect(storageHtml).toContain("Address: input");
+  expect(storageHtml).toContain("Address: output");
+  expect(storageHtml).toContain("Connection: Directory exists");
+  expect(storageHtml).not.toContain(root);
+  expect(storageHtml).toContain("S3 ingestion is not configured");
+
+  const crossSite = await fetch(base + "/ui/storage/probe", { method: "POST", headers });
+  expect(crossSite.status).toBe(403);
+  const unauthorizedProbe = await fetch(base + "/ui/storage/probe", {
+    method: "POST",
+    headers: { "HX-Request": "true", "X-PixelFlow-Probe": "1" },
+  });
+  expect(unauthorizedProbe.status).toBe(401);
+});
+
+test("checks S3 volume only on an explicit authenticated request", async () => {
+  vi.stubEnv("AWS_ACCESS_KEY_ID", "test");
+  vi.stubEnv("AWS_SECRET_ACCESS_KEY", "test");
+  vi.stubEnv("PIXELFLOW_HTTP_TOKEN", "test-secret");
+  const requests: string[] = [];
+  const s3 = createHttpServer((request, response) => {
+    const url = new URL(request.url ?? "/", "http://localhost");
+    requests.push(url.searchParams.get("prefix") ?? "");
+    setTimeout(() => {
+      response.writeHead(200, { "Content-Type": "application/xml" });
+      response.end(`<?xml version="1.0"?>
+        <ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
+          <IsTruncated>false</IsTruncated>
+          <Contents><Key>pixelflow/jobs/file</Key><LastModified>2025-01-01T00:00:00.000Z</LastModified><Size>42</Size></Contents>
+        </ListBucketResult>`);
+    }, 100);
+  });
+  await new Promise<void>((resolve) => s3.listen(0, "127.0.0.1", resolve));
+  const address = s3.address();
+  if (!address || typeof address === "string") throw new Error("Expected a TCP address.");
+
+  try {
+    await start({ token: "test-secret", s3Endpoint: `http://127.0.0.1:${address.port}` });
+    const authorization = { Authorization: "Bearer test-secret" };
+    const page = await fetch(base + "/ui/storage", { headers: authorization });
+    const html = await page.text();
+    expect(html).toContain("Not checked");
+    expect(html).toContain("s3://pixelflow-tests");
+    expect(html).toContain("Shared S3 publication prefix: pixelflow/");
+    expect(requests).toEqual([]);
+
+    const request = () => fetch(base + "/ui/storage/probe", {
+      method: "POST",
+      headers: { ...authorization, "HX-Request": "true", "X-PixelFlow-Probe": "1" },
+    });
+    const [checked, concurrent] = await Promise.all([request(), request()]);
+    expect(checked.status).toBe(200);
+    expect(concurrent.status).toBe(200);
+    const checkedHtml = await checked.text();
+    expect(checkedHtml).toContain("Connection: Readable");
+    expect(checkedHtml).toContain("42 bytes");
+    expect(requests).toEqual(["pixelflow/"]);
+  } finally {
+    await new Promise<void>((resolve, reject) => s3.close((error) => error ? reject(error) : resolve()));
+  }
 });
 
 test("lists filtered jobs and exposes persisted node and retry history", async () => {

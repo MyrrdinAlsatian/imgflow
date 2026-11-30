@@ -1,4 +1,4 @@
 import { runCli } from "./cli.ts";
-import { jobDashboardHtml } from "./ui/job-dashboard.ts";
+import { dashboard } from "./ui/dashboard.ts";
 
-await runCli(jobDashboardHtml);
+await runCli(dashboard);

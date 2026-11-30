@@ -1,0 +1,91 @@
+<section aria-labelledby="storage-title" class="flex flex-col gap-4">
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 id="storage-title" class="font-headline text-headline-md text-on-surface">Storage</h2>
+      <p class="font-label text-label-lg text-on-surface-variant">Local folders and optional S3 locations</p>
+    </div>
+    @if(source || destination)
+      <button type="button" hx-post="/ui/storage/probe" hx-target="#management-content" hx-swap="innerHTML" hx-sync="#management-content:replace" hx-disabled-elt="this" hx-indicator="#storage-checking" hx-headers='{"X-PixelFlow-Probe":"1"}' class="rounded-sm border border-primary bg-primary px-3 py-2 font-label text-label-lg text-on-primary hover:bg-primary-container">
+        Check S3 connection and volume
+      </button>
+      <span id="storage-checking" class="htmx-indicator font-label text-label-lg text-on-surface-variant" role="status">Checking S3…</span>
+    @end
+  </header>
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <article class="rounded-md border border-outline-variant bg-surface-lowest p-4 shadow-sm">
+      <h3 class="font-headline text-headline-md text-on-surface">Ingestion source</h3>
+      @each(route in routes)
+        <div class="mt-3 rounded-sm border border-outline-variant bg-surface-low p-3">
+          <p class="font-label text-label-lg text-on-surface">Type: Local · Pipeline: {{ route.pipeline }}</p>
+          <p class="break-all font-mono text-mono-sm text-on-surface">Address: {{ route.input }}</p>
+          <p class="font-label text-label-lg text-on-surface">Connection: {{ route.inputStatusLabel }}</p>
+        </div>
+      @end
+      @if(source)
+        <div class="mt-3 rounded-sm border border-outline-variant bg-surface-low p-3">
+          <p class="font-label text-label-lg text-on-surface">Type: S3</p>
+          <p class="font-label text-label-lg text-on-surface">Address: <span class="font-mono text-mono-sm">{{ source.address }}</span></p>
+          <p class="font-label text-label-lg text-on-surface">Region: {{ source.region }}</p>
+          @each(prefix in source.displayPrefixes)
+            <p class="break-all font-mono text-mono-sm text-on-surface-variant">Prefix: {{ prefix }}</p>
+          @end
+          @if(source.endpoint)
+            <p class="break-all font-label text-label-lg text-on-surface">Endpoint: {{ source.endpoint }}</p>
+          @end
+          <p class="font-label text-label-lg text-on-surface">Connection: {{ source.status }}</p>
+          <p class="font-label text-label-lg text-on-surface">Volume: {{ source.volume }}</p>
+        </div>
+      @else
+        <p class="font-label text-label-lg text-on-surface-variant">S3 ingestion is not configured.</p>
+      @end
+    </article>
+    <article class="rounded-md border border-outline-variant bg-surface-lowest p-4 shadow-sm">
+      <h3 class="font-headline text-headline-md text-on-surface">Destination</h3>
+      @each(route in routes)
+        <div class="mt-3 rounded-sm border border-outline-variant bg-surface-low p-3">
+          <p class="font-label text-label-lg text-on-surface">Type: Local · Pipeline: {{ route.pipeline }}</p>
+          <p class="break-all font-mono text-mono-sm text-on-surface">Address: {{ route.output }}</p>
+          <p class="font-label text-label-lg text-on-surface">Connection: {{ route.outputStatusLabel }}</p>
+        </div>
+      @end
+      @if(destination)
+        <div class="mt-3 rounded-sm border border-outline-variant bg-surface-low p-3">
+          <p class="font-label text-label-lg text-on-surface">Type: S3</p>
+          <p class="font-label text-label-lg text-on-surface">Address: <span class="font-mono text-mono-sm">{{ destination.address }}</span></p>
+          <p class="font-label text-label-lg text-on-surface">Region: {{ destination.region }}</p>
+          @each(prefix in destination.displayPrefixes)
+            <p class="break-all font-mono text-mono-sm text-on-surface-variant">Prefix: {{ prefix }}</p>
+          @end
+          @if(destination.endpoint)
+            <p class="break-all font-label text-label-lg text-on-surface">Endpoint: {{ destination.endpoint }}</p>
+          @end
+          <p class="font-label text-label-lg text-on-surface">Connection: {{ destination.status }}</p>
+          <p class="font-label text-label-lg text-on-surface">Volume: {{ destination.volume }}</p>
+        </div>
+      @else
+        <p class="font-label text-label-lg text-on-surface-variant">S3 publication is not configured.</p>
+      @end
+    </article>
+  </div>
+  <article class="rounded-md border border-outline-variant bg-surface-lowest p-4 shadow-sm">
+    <h3 class="font-headline text-headline-md text-on-surface">Automatic folder routing</h3>
+    @each(route in routes)
+      <div class="mt-3 rounded-sm border border-outline-variant bg-surface-low p-3">
+        <p class="font-label text-label-lg text-on-surface">Pipeline: {{ route.pipeline }}</p>
+        <p class="break-all font-mono text-mono-sm text-on-surface-variant">Input: {{ route.input }}</p>
+        @if(route.displayS3InputPrefix)
+          <p class="break-all font-mono text-mono-sm text-on-surface-variant">S3 input prefix: {{ route.displayS3InputPrefix }}</p>
+        @end
+        <p class="break-all font-mono text-mono-sm text-on-surface-variant">Output: {{ route.output }}</p>
+        @if(destination)
+          @each(prefix in destination.displayPrefixes)
+            <p class="break-all font-mono text-mono-sm text-on-surface-variant">Shared S3 publication prefix: {{ prefix }}</p>
+          @end
+        @end
+      </div>
+    @else
+      <p class="font-label text-label-lg text-on-surface-variant">No configured routes.</p>
+    @end
+  </article>
+  <p class="font-label text-label text-on-surface-variant">Local paths are relative to the configuration folder. Directory presence does not guarantee read or write access. A successful S3 check confirms read access only; volume excludes historical versions.</p>
+</section>

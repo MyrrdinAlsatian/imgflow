@@ -1,0 +1,40 @@
+<section aria-labelledby="service-title" class="flex flex-col gap-4">
+  <header>
+    <h2 id="service-title" class="font-headline text-headline-md text-on-surface">Service settings</h2>
+    <p class="font-label text-label-lg text-on-surface-variant">Current runtime configuration. Local paths are relative to the configuration folder.</p>
+  </header>
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <article class="rounded-md border border-outline-variant bg-surface-lowest p-4 shadow-sm">
+      <h3 class="font-headline text-headline-md text-on-surface">AI models</h3>
+      @each(model in overview.models)
+        <p class="font-label text-label-lg text-on-surface">
+          {{ model.name }} —
+          @if(model.loaded)
+            Loaded
+          @else
+            Configured, not currently loaded
+          @end
+        </p>
+      @else
+        <p class="font-label text-label-lg text-on-surface-variant">No AI model is configured in active recipes.</p>
+      @end
+    </article>
+    <article class="rounded-md border border-outline-variant bg-surface-lowest p-4 shadow-sm">
+      <h3 class="font-headline text-headline-md text-on-surface">Concurrency and queue</h3>
+      <p class="font-label text-label-lg text-on-surface">Job concurrency: {{ overview.concurrency }}</p>
+      <p class="font-label text-label-lg text-on-surface">Inference concurrency: {{ overview.inferenceConcurrency }}</p>
+      <p class="font-label text-label-lg text-on-surface">In-memory queue: {{ overview.queued }} waiting, {{ overview.running }} running</p>
+      <p class="font-label text-label-lg text-on-surface">Maximum retries after the first attempt: {{ overview.maxRetries }}</p>
+    </article>
+    <article class="rounded-md border border-outline-variant bg-surface-lowest p-4 shadow-sm lg:col-span-2">
+      <h3 class="font-headline text-headline-md text-on-surface">Cache</h3>
+      <p class="font-label text-label-lg text-on-surface">Model cache: <span class="font-mono text-mono-sm">{{ overview.modelCache }}</span></p>
+      @if(overview.maskCache)
+        <p class="font-label text-label-lg text-on-surface">BEN2 mask cache: <span class="font-mono text-mono-sm">{{ overview.maskCache.path }}</span></p>
+        <p class="font-label text-label-lg text-on-surface">Maximum: {{ overview.maskCache.maxBytes }} bytes · Retention: {{ overview.maskCache.maxAgeSeconds }} seconds</p>
+      @else
+        <p class="font-label text-label-lg text-on-surface-variant">BEN2 mask cache is disabled.</p>
+      @end
+    </article>
+  </div>
+</section>

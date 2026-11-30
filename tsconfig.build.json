@@ -9,6 +9,8 @@
     "src/main.ts",
     "src/infrastructure/healthcheck.ts",
     "src/ui/shared/ui/index.ts",
-    "src/ui/entities/job/index.ts"
+    "src/ui/entities/job/index.ts",
+    "src/ui/pages/service-settings/ui/index.ts",
+    "src/ui/pages/storage/ui/index.ts"
   ]
 }

@@ -634,15 +634,32 @@ curl -f -o image.webp \
   par pipeline et statut, actualise la liste automatiquement, affiche les
   tentatives et l’historique des nœuds du moteur graphe, et relie une relance
   à son job source. Les jobs du moteur linéaire n’ont pas d’historique de nœuds.
+- Les vues **Service** et **Storage** présentent en lecture seule les modèles
+  configurés et effectivement chargés, la concurrence, la file en mémoire,
+  les nouvelles tentatives, les caches, les dossiers locaux et les préfixes
+  S3 par pipeline. Les valeurs sont celles du service en cours ; les recettes
+  peuvent être rechargées, mais les chemins et les paramètres structurels
+  nécessitent un redémarrage. Les chemins locaux sont affichés par rapport au
+  dossier du fichier de configuration ; sur un autre volume, le chemin est
+  masqué. Pour le stockage local, l’état indique la présence du dossier et ne
+  garantit pas les droits de lecture ou d’écriture.
+- La vérification S3 est déclenchée uniquement par le bouton de la vue. Elle
+  parcourt les objets courants sous les préfixes configurés, en dédupliquant
+  les préfixes d’ingestion qui se recouvrent, puis additionne leurs tailles.
+  Elle peut entraîner des frais de requêtes S3. Un accès en lecture réussi ne
+  garantit pas les droits d’écriture ; une erreur ou une expiration ne produit
+  pas de volume partiel. Le résultat n’est pas mémorisé entre deux visites.
 - Depuis l’interface, relance un job en échec; le service répond
   `202 Accepted` avec l’identifiant du nouveau job, ou `200 OK` si cette relance
   existe déjà. La route équivalente est
   `POST /jobs/{jobId}/retry` avec `Content-Type: application/json` et le corps
   `{}`. Un job inconnu renvoie `404`, un job qui n’est pas en échec `409`.
-- La page HTML ne contient aucune donnée de job. Hors boucle locale, les routes
-  de données, y compris les relances, exigent le jeton Bearer configuré.
-  L’interface le garde uniquement en mémoire pendant l’onglet. Les chemins
-  locaux et les diagnostics détaillés restent dans les journaux du service.
+- La page HTML initiale ne contient aucune donnée de job ni de configuration.
+  Lorsqu’un jeton est configuré, les vues de paramètres et de stockage, les
+  routes de données et les relances exigent ce jeton Bearer. Il est obligatoire
+  hors boucle locale. L’interface le garde uniquement en mémoire pendant
+  l’onglet. Les vues de stockage affichent les chemins locaux ; les diagnostics
+  détaillés restent dans les journaux du service.
 
 ```sh
 curl 'http://127.0.0.1:8080/jobs?status=failed&pipeline=photos&limit=50&offset=0'

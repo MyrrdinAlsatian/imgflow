@@ -1,8 +1,50 @@
 import { describe, expect, test } from "vitest";
 import { badge, button, card, imagePreview, tabs, text } from "../src/ui/shared/ui/index.ts";
 import { jobRow, kanbanCard } from "../src/ui/entities/job/index.ts";
+import { dashboard } from "../src/ui/dashboard.ts";
 
 describe("UI components", () => {
+  test("escapes management data and distinguishes configured and loaded models", () => {
+    const html = dashboard.service({
+      models: [{ name: "<BEN2>", loaded: false }, { name: "UltraFace", loaded: true }],
+      concurrency: 2,
+      queued: 3,
+      running: 1,
+      inferenceConcurrency: 1,
+      maxRetries: 4,
+      modelCache: "<unsafe>",
+      maskCache: { path: "cache", maxBytes: 123, maxAgeSeconds: 456 },
+    });
+
+    expect(html).toContain("&lt;BEN2&gt;");
+    expect(html).not.toContain("<BEN2>");
+    expect(html).toContain("Configured, not currently loaded");
+    expect(html).toContain("Loaded");
+    expect(html).toContain("3 waiting, 1 running");
+    expect(html).toContain("&lt;unsafe&gt;");
+    expect(html).toContain("123 bytes");
+    expect(html).toContain("456 seconds");
+    const storage = dashboard.storage({
+      routes: [{ pipeline: "<script>", input: "<input>", output: "<output>", inputStatus: "present", outputStatus: "missing", s3InputPrefix: "" }],
+      source: {
+        bucket: "input-bucket",
+        region: "us-east-1",
+        endpoint: null,
+        prefixes: [""],
+        result: { status: "failed", bytes: null },
+      },
+      destination: null,
+    });
+    expect(storage).not.toContain("<script>");
+    expect(storage).toContain("&lt;script&gt;");
+    expect(storage).toContain("&lt;input&gt;");
+    expect(storage).toContain("(bucket root)");
+    expect(storage).toContain("Directory unavailable");
+    expect(storage).toContain("s3://input-bucket");
+    expect(storage).toContain("Check failed; see service logs");
+    expect(storage).toContain("Volume: Not available");
+  });
+
   test("escapes untrusted labels and composes status badges inside cards", () => {
     const markup = card({
       title: '<script>alert("title")</script>',

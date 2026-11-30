@@ -1,8 +1,9 @@
-import { join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import PQueue from "p-queue";
 import pino from "pino";
 import type { BackgroundRemover } from "../application/background-remover.ts";
 import type { FaceDetector } from "../application/face-detector.ts";
+import type { Dashboard, ServiceOverview } from "../application/service-overview.ts";
 import { recipeOutputNames } from "../domain/image-pipeline.ts";
 import { cacheBackgroundRemover } from "./foreground-mask-cache.ts";
 import type { MaskCacheLimits } from "./foreground-mask-cache.ts";
@@ -67,6 +68,7 @@ function modelSlot<T extends { close: () => Promise<void> }>(open: (key: string)
   }
 
   return {
+    current: () => current?.key,
     async get(key: string) {
       if (current?.key === key) return current.adapter;
       await close();
@@ -91,9 +93,17 @@ function modelSlot<T extends { close: () => Promise<void> }>(open: (key: string)
 export async function runConfiguredWatch(
   file: string,
   shutdown: AbortSignal,
-  dashboard?: string,
+  dashboard?: Dashboard,
 ): Promise<void> {
   const path = resolve(file);
+  const base = dirname(path);
+
+  const displayPath = (location: string) => {
+    const result = relative(base, location);
+
+    return isAbsolute(result) ? "On another volume (path hidden)" : result || ".";
+  };
+
   const initialRevision = await configRevision(path).catch(() => undefined);
   const initial = await loadWatchConfig(path);
   const { settings, pipelines } = initial;
@@ -168,6 +178,8 @@ export async function runConfiguredWatch(
     const configured = new Map<string, ActiveWatchRecipe>();
     const validatedImages = new Set<string>();
     const resources = new Map<string, string>();
+    const ben2Keys = new Set<string>();
+    const ultraFaceKeys = new Set<string>();
     let faceModelKey: string | undefined;
 
     for (const { id, path } of candidate.resources) {
@@ -191,6 +203,10 @@ export async function runConfiguredWatch(
 
       const key = await store.save(pipelineEngine, steps);
       const recipe = await store.load(key);
+
+      if (recipe.ben2) ben2Keys.add(recipe.ben2);
+
+      if (recipe.ultraFace) ultraFaceKeys.add(recipe.ultraFace);
 
       if (recipe.ultraFace) faceModelKey = recipe.ultraFace;
 
@@ -230,7 +246,15 @@ export async function runConfiguredWatch(
       });
     }
 
-    return { configured, maskCache, resources, engine: pipelineEngine, faceModelKey };
+    return {
+      configured,
+      maskCache,
+      resources,
+      engine: pipelineEngine,
+      faceModelKey,
+      ben2Keys,
+      ultraFaceKeys,
+    };
   }
 
   try {
@@ -309,7 +333,33 @@ export async function runConfiguredWatch(
       settings.concurrency,
       logger,
       signal,
-      { ...settings, dashboard },
+      {
+        ...settings,
+        dashboard,
+        displayPath,
+        serviceOverview(): Omit<ServiceOverview, "queued" | "running"> {
+          const models = [
+            { name: "BEN2", keys: active.ben2Keys, loaded: ben2.current() },
+            { name: "UltraFace", keys: active.ultraFaceKeys, loaded: ultraFace.current() },
+          ];
+
+          return {
+            models: models.flatMap(({ name, keys, loaded }) =>
+              keys.size ? [{ name, loaded: loaded !== undefined && keys.has(loaded) }] : [],
+            ),
+            concurrency: settings.concurrency,
+            inferenceConcurrency: 1,
+            maxRetries: settings.maxRetries,
+            modelCache: displayPath(settings.modelCache),
+            maskCache: active.maskCache
+              ? {
+                  ...active.maskCache,
+                  path: displayPath(join(settings.stateDirectory, "cache", "ben2")),
+                }
+              : null,
+          };
+        },
+      },
       () => ({
         engine: active.engine,
         imageResourceIds: Array.from(active.resources.keys()),

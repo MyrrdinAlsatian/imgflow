@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/main.ts",
-    "dev:ui": "node --watch src/main.ts",
+    "dev": "pnpm run dev:ui",
+    "dev:ui": "pnpm run build:ui-assets && node --watch src/main.ts",
     "dev:headless": "node --watch src/headless.ts",
     "start": "node dist/main.js",
     "start:ui": "node dist/main.js",

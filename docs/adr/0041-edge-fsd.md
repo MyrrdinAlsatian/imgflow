@@ -4,6 +4,7 @@
 - Date : 2026-11-30
 - Périmètre : composants de la variante avec interface
 - Remplace : [0040](0040-htmx-components.md)
+- Complétée par : [0042](0042-vues-supervision.md)
 
 ## Contexte
 

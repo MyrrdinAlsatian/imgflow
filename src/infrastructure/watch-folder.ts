@@ -7,6 +7,11 @@ import PQueue from "p-queue";
 import type { Logger } from "pino";
 import type { JobControl } from "../application/job-control.ts";
 import type { JobJournal } from "../application/job-journal.ts";
+import type {
+  Dashboard,
+  ServiceOverview,
+  StorageOverview,
+} from "../application/service-overview.ts";
 import { processImage } from "../application/process-image.ts";
 import type { WebpConverter } from "../application/process-image.ts";
 import { processWatchJob } from "../application/process-watch-job.ts";
@@ -34,6 +39,7 @@ import { createJobMonitor, queueManualRetry } from "./journal-admin.ts";
 import { startWatchHealth } from "./watch-health.ts";
 import type { WatchHealth } from "./watch-health.ts";
 import type { S3Input, S3InputObject, S3InputTarget } from "./s3-input.ts";
+import { localStorageStatus, probeS3 } from "./storage-overview.ts";
 
 /** Directory and conversion settings shared by all jobs in a watch session. */
 type WatchSettings = WebpSettings & {
@@ -142,7 +148,9 @@ type Reliability = Readonly<{
   maxRetries: number;
   scanIntervalSeconds: number;
   http?: HttpSettings | undefined;
-  dashboard?: string | undefined;
+  dashboard?: Dashboard | undefined;
+  serviceOverview?: (() => Omit<ServiceOverview, "queued" | "running">) | undefined;
+  displayPath?: ((path: string) => string) | undefined;
   s3?: ArtifactTarget | undefined;
   s3Input?: S3InputTarget | undefined;
 }>;
@@ -250,6 +258,113 @@ export async function runWatchFolders(
     const queue = new PQueue({ concurrency });
     const schedules = new Map<string, (id: string) => void>();
 
+    async function storageOverview(
+      displayPath: (path: string) => string,
+    ): Promise<StorageOverview> {
+      const routes = await Promise.all(
+        pipelines.flatMap((pipeline) =>
+          "id" in pipeline
+            ? [
+                (async () => {
+                  const [inputStatus, outputStatus] = await Promise.all([
+                    localStorageStatus(pipeline.directories.input, logger),
+                    localStorageStatus(pipeline.directories.output, logger),
+                  ]);
+
+                  return {
+                    pipeline: pipeline.id,
+                    input: displayPath(pipeline.directories.input),
+                    output: displayPath(pipeline.directories.output),
+                    inputStatus,
+                    outputStatus,
+                    s3InputPrefix: pipeline.s3Input?.prefix ?? null,
+                  };
+                })(),
+              ]
+            : [],
+        ),
+      );
+
+      const sourcePrefixes = routes.flatMap(({ s3InputPrefix }) =>
+        s3InputPrefix === null ? [] : [s3InputPrefix],
+      );
+
+      const source = reliability.s3Input
+        ? {
+            bucket: reliability.s3Input.bucket,
+            region: reliability.s3Input.region,
+            endpoint: reliability.s3Input.endpoint ?? null,
+            prefixes: sourcePrefixes,
+            result: {
+              status: sourcePrefixes.length ? "unverified" : "unused",
+              bytes: null,
+            } as const,
+          }
+        : null;
+
+      const destination = reliability.s3
+        ? {
+            bucket: reliability.s3.bucket,
+            region: reliability.s3.region,
+            endpoint: reliability.s3.endpoint ?? null,
+            prefixes: [reliability.s3.prefix ? `${reliability.s3.prefix}/` : ""],
+            result: { status: "unverified", bytes: null } as const,
+          }
+        : null;
+
+      return { routes, source, destination };
+    }
+
+    let inspection: Promise<StorageOverview> | undefined;
+    const serviceSettings = reliability.serviceOverview;
+    const displayPath = reliability.displayPath;
+
+    const management =
+      serviceSettings && displayPath
+        ? {
+            service: () => ({
+              ...serviceSettings(),
+              queued: queue.size,
+              running: queue.pending,
+            }),
+            storage: () => storageOverview(displayPath),
+            async probeStorage(): Promise<StorageOverview> {
+              if (inspection) return inspection;
+
+              inspection = (async () => {
+                const overview = await storageOverview(displayPath);
+
+                const [sourceResult, destinationResult] = await Promise.all([
+                  reliability.s3Input && overview.source
+                    ? probeS3(reliability.s3Input, overview.source.prefixes, signal, logger)
+                    : null,
+                  reliability.s3 && overview.destination
+                    ? probeS3(reliability.s3, overview.destination.prefixes, signal, logger)
+                    : null,
+                ]);
+
+                return {
+                  ...overview,
+                  source:
+                    overview.source && sourceResult
+                      ? { ...overview.source, result: sourceResult }
+                      : null,
+                  destination:
+                    overview.destination && destinationResult
+                      ? { ...overview.destination, result: destinationResult }
+                      : null,
+                };
+              })();
+
+              try {
+                return await inspection;
+              } finally {
+                inspection = undefined;
+              }
+            },
+          }
+        : undefined;
+
     const batches = reliability.http
       ? await openBatchJobs(
           reliability.stateDirectory,
@@ -308,6 +423,7 @@ export async function runWatchFolders(
             signal,
             mirror,
             reliability.dashboard,
+            management,
           )
         : undefined;
 

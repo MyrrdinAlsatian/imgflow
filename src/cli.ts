@@ -3,6 +3,7 @@
 import { extname } from "node:path";
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { processImage } from "./application/process-image.ts";
+import type { Dashboard } from "./application/service-overview.ts";
 import { validateWebpSettings } from "./domain/image.ts";
 
 const webpOptions =
@@ -75,7 +76,7 @@ async function withShutdown(run: (signal: AbortSignal) => Promise<void>): Promis
 }
 
 /** Runs one command with the optional built-in HTTP dashboard. */
-export async function runCli(dashboard?: string): Promise<void> {
+export async function runCli(dashboard?: Dashboard): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
 
   try {

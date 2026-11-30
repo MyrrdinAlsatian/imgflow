@@ -26,6 +26,11 @@ import type {
 } from "../application/job-monitor.ts";
 import { JobRetryError } from "../application/job-control.ts";
 import type { JobControl } from "../application/job-control.ts";
+import type {
+  Dashboard,
+  ServiceOverview,
+  StorageOverview,
+} from "../application/service-overview.ts";
 import {
   isBatchOutput,
   maxBatchEnvelopeBytes,
@@ -368,7 +373,12 @@ export async function startJobHttp(
   logger: Logger,
   shutdown: AbortSignal,
   mirror?: Pick<ArtifactMirror, "list" | "open">,
-  dashboard?: string,
+  dashboard?: Dashboard,
+  management?: Readonly<{
+    service(): ServiceOverview;
+    storage(): Promise<StorageOverview>;
+    probeStorage(): Promise<StorageOverview>;
+  }>,
 ): Promise<{ close(): Promise<void> }> {
   const token = process.env.PIXELFLOW_HTTP_TOKEN;
 
@@ -403,11 +413,29 @@ export async function startJobHttp(
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "no-store",
         "Content-Security-Policy":
-          "default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+          "default-src 'none'; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
         "Referrer-Policy": "no-referrer",
         "X-Content-Type-Options": "nosniff",
       });
-      response.end(dashboard);
+      response.end(dashboard.html);
+
+      return;
+    }
+
+    if (
+      dashboard &&
+      request.method === "GET" &&
+      (path === "/ui/components.css" || path === "/ui/htmx.min.js")
+    ) {
+      const name = path === "/ui/components.css" ? "components.css" : "htmx.min.js";
+      const asset = await dashboard.asset(name);
+      response.writeHead(200, {
+        "Content-Type":
+          name === "components.css" ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      });
+      response.end(asset);
 
       return;
     }
@@ -418,6 +446,44 @@ export async function startJobHttp(
     ) {
       response.setHeader("WWW-Authenticate", "Bearer");
       throw new HttpError(401, "A valid bearer token is required.");
+    }
+
+    if (
+      dashboard &&
+      management &&
+      request.method === "GET" &&
+      (path === "/ui/service" || path === "/ui/storage")
+    ) {
+      const html =
+        path === "/ui/service"
+          ? dashboard.service(management.service())
+          : dashboard.storage(await management.storage());
+
+      response.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      response.end(html);
+
+      return;
+    }
+
+    if (dashboard && management && request.method === "POST" && path === "/ui/storage/probe") {
+      if (
+        request.headers["hx-request"] !== "true" ||
+        request.headers["x-pixelflow-probe"] !== "1"
+      ) {
+        throw new HttpError(403, "Storage inspection requires an explicit HTMX request.");
+      }
+
+      const html = dashboard.storage(await management.probeStorage());
+      response.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      response.end(html);
+
+      return;
     }
 
     if (request.method === "GET" && path === "/jobs/metrics") {

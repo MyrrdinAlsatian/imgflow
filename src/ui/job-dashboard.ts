@@ -4,6 +4,8 @@ export const jobDashboardHtml = `<!doctype html>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>PixelFlow job monitor</title>
+    <link rel="stylesheet" href="/ui/components.css">
+    <script defer src="/ui/htmx.min.js"></script>
     <style>
       :root {
         color-scheme: light;
@@ -45,7 +47,7 @@ export const jobDashboardHtml = `<!doctype html>
       .brand-mark { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 6px; color: #fff; background: var(--primary); font-family: var(--font-display); font-size: 15px; font-weight: 700; }
       .brand-name { font-family: var(--font-display); font-size: 18px; font-weight: 600; }
       .primary-nav { gap: 4px; margin-left: 20px; }
-      .nav-link { border: 1px solid transparent; border-radius: 6px; padding: 7px 10px; color: var(--on-surface-variant); font-size: 13px; font-weight: 500; text-decoration: none; transition: background 100ms ease-out, color 100ms ease-out; }
+      .nav-link { border: 1px solid transparent; border-radius: 6px; padding: 7px 10px; color: var(--on-surface-variant); background: transparent; font-size: 13px; font-weight: 500; text-decoration: none; transition: background 100ms ease-out, color 100ms ease-out; }
       .nav-link:hover { color: var(--on-surface); }
       .nav-link[aria-current="page"] { border-color: var(--outline-variant); color: var(--on-surface); background: var(--surface-low); }
       .top-actions { gap: 12px; }
@@ -58,6 +60,7 @@ export const jobDashboardHtml = `<!doctype html>
       .button:disabled { cursor: not-allowed; opacity: 0.45; }
 
       .page { display: flex; flex-direction: column; gap: 24px; width: min(1280px, calc(100% - 48px)); margin: 0 auto; padding: 32px 0 48px; }
+      .job-page { display: flex; flex-direction: column; gap: 24px; }
       .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
       .eyebrow { margin: 0 0 4px; color: var(--on-surface-variant); font-size: 11px; font-weight: 500; letter-spacing: 0.2px; text-transform: uppercase; }
       h1, h2, h3, h4, p { margin-top: 0; }
@@ -184,8 +187,10 @@ export const jobDashboardHtml = `<!doctype html>
           <span class="brand-mark" aria-hidden="true">PF</span>
           <span class="brand-name">PixelFlow</span>
           <nav class="primary-nav" aria-label="Primary navigation">
-            <a class="nav-link" href="#overview">Overview</a>
-            <a class="nav-link" href="#jobs" aria-current="page">Jobs</a>
+            <a class="nav-link job-navigation" href="#overview">Overview</a>
+            <a class="nav-link job-navigation" href="#jobs" aria-current="page">Jobs</a>
+            <button class="nav-link" type="button" id="service-view" hx-get="/ui/service" hx-target="#management-content" hx-swap="innerHTML" hx-sync="#management-content:replace">Service</button>
+            <button class="nav-link" type="button" id="storage-view" hx-get="/ui/storage" hx-target="#management-content" hx-swap="innerHTML" hx-sync="#management-content:replace">Storage</button>
           </nav>
         </div>
         <div class="top-actions">
@@ -196,6 +201,7 @@ export const jobDashboardHtml = `<!doctype html>
     </header>
 
     <main class="page" id="overview">
+      <div class="job-page" id="job-page">
       <section class="page-heading" aria-labelledby="page-title">
         <div>
           <p class="eyebrow">Operations</p>
@@ -244,6 +250,7 @@ export const jobDashboardHtml = `<!doctype html>
         <span class="page-label" id="page-label">Page 1</span>
         <button class="button" id="next" type="button" disabled>Next</button>
       </nav>
+      </div>
 
       <section class="auth-panel" id="authentication" hidden>
         <h2>Authentication required</h2>
@@ -257,6 +264,7 @@ export const jobDashboardHtml = `<!doctype html>
         <p class="auth-note">The token stays in memory and is not added to URLs or browser storage.</p>
       </section>
       <p class="notice" id="notice" role="status"></p>
+      <section id="management-content" aria-live="polite"></section>
     </main>
 
     <script>
@@ -272,10 +280,13 @@ export const jobDashboardHtml = `<!doctype html>
       const authenticationForm = document.getElementById("authentication-form");
       const tokenInput = document.getElementById("token");
       const notice = document.getElementById("notice");
+      const jobPage = document.getElementById("job-page");
+      const managementContent = document.getElementById("management-content");
       let offset = 0;
       let selectedStatus = "";
       let bearerToken = "";
       let authenticationRequired = false;
+      let managementPath = "";
       let hasMore = false;
       let selectedJobId = "";
       let panels = new Map();
@@ -284,6 +295,61 @@ export const jobDashboardHtml = `<!doctype html>
         notice.textContent = message;
         notice.className = isError ? "notice error" : "notice";
       }
+
+      function selectNavigation(current) {
+        document.querySelectorAll(".primary-nav .nav-link").forEach(function (link) {
+          if (link === current) link.setAttribute("aria-current", "page");
+          else link.removeAttribute("aria-current");
+        });
+      }
+
+      document.querySelectorAll(".job-navigation").forEach(function (link) {
+        link.addEventListener("click", function () {
+          managementPath = "";
+          managementContent.innerHTML = "";
+          jobPage.hidden = false;
+          selectNavigation(link);
+        });
+      });
+      [["service-view", "/ui/service"], ["storage-view", "/ui/storage"]].forEach(function (entry) {
+        const button = document.getElementById(entry[0]);
+        button.addEventListener("click", function () {
+          managementPath = entry[1];
+          managementContent.innerHTML = "";
+          jobPage.hidden = true;
+          selectNavigation(button);
+        });
+      });
+      document.body.addEventListener("htmx:config:request", function (event) {
+        const path = event.detail.ctx.request.action;
+        if (bearerToken && (path === "/ui/service" || path === "/ui/storage" || path === "/ui/storage/probe")) {
+          event.detail.ctx.request.headers.Authorization = "Bearer " + bearerToken;
+        }
+      });
+      document.body.addEventListener("htmx:before:response", function (event) {
+        const path = event.detail.ctx.request.action;
+        if (!managementPath || (path === "/ui/service" && managementPath !== path) ||
+            ((path === "/ui/storage" || path === "/ui/storage/probe") && managementPath !== "/ui/storage")) {
+          event.preventDefault();
+          return;
+        }
+        const status = event.detail.ctx.response.status;
+        if (status >= 400) {
+          event.preventDefault();
+          if (status === 401) {
+            authenticationRequired = true;
+            authenticationPanel.hidden = false;
+            setNotice("Enter the bearer token to view service settings.", true);
+          } else {
+            setNotice("The service view could not be loaded.", true);
+          }
+        } else {
+          setNotice("", false);
+        }
+      });
+      document.body.addEventListener("htmx:error", function () {
+        setNotice("The service view could not be loaded.", true);
+      });
 
       async function requestJson(path, options) {
         const headers = options && options.headers ? Object.assign({}, options.headers) : {};
@@ -711,6 +777,9 @@ export const jobDashboardHtml = `<!doctype html>
         bearerToken = tokenInput.value.trim();
         void loadJobs();
         void loadMetrics();
+        if (managementPath) {
+          void htmx.ajax("GET", managementPath, { target: "#management-content", swap: "innerHTML" });
+        }
       });
 
       void loadJobs();
