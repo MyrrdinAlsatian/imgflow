@@ -23,9 +23,43 @@ import { dropShadowDefaults } from "../domain/drop-shadow.ts";
 import { defaultMaxRetries, defaultScanIntervalSeconds } from "../domain/job.ts";
 import type { WatchDirectories } from "./watch-files.ts";
 
+type LoadedWatchPipeline = Readonly<{
+  id: string;
+  steps: PipelineStep[];
+  directories: WatchDirectories;
+  s3Input?: Readonly<{ prefix: string }> | undefined;
+}>;
+
 const pathSchema = v.pipe(
   v.string(),
   v.check((value) => value.trim().length > 0, "Expected a path."),
+);
+
+const s3BucketSchema = v.pipe(v.string(), v.regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/));
+
+const s3RegionSchema = v.optional(v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/)), "us-east-1");
+
+const s3EndpointSchema = v.pipe(
+  v.string(),
+  v.url(),
+  v.check((value) => {
+    const url = URL.parse(value);
+
+    return (
+      url !== null &&
+      ["https:", "http:"].includes(url.protocol) &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash
+    );
+  }, "Expected an HTTP or HTTPS endpoint without credentials, query or fragment."),
+);
+
+const s3InputPrefixSchema = v.pipe(
+  v.string(),
+  v.regex(/^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*\/?$/i),
+  v.transform((value) => (value.endsWith("/") ? value : `${value}/`)),
 );
 
 const nameSchema = v.pipe(
@@ -313,32 +347,23 @@ export const recipeSteps = v.pipe(v.array(step), v.minLength(1));
 const settings = v.strictObject({
   s3: v.optional(
     v.strictObject({
-      bucket: v.pipe(v.string(), v.regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/)),
-      region: v.optional(v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/)), "us-east-1"),
+      bucket: s3BucketSchema,
+      region: s3RegionSchema,
       prefix: v.optional(
         v.pipe(v.string(), v.regex(/^(?:[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*)?$/i)),
         "pixelflow",
       ),
-      endpoint: v.optional(
-        v.pipe(
-          v.string(),
-          v.url(),
-          v.check((value) => {
-            const url = URL.parse(value);
-
-            return (
-              url !== null &&
-              ["https:", "http:"].includes(url.protocol) &&
-              !url.username &&
-              !url.password &&
-              !url.search &&
-              !url.hash
-            );
-          }, "Expected an HTTP or HTTPS endpoint without credentials, query or fragment."),
-        ),
-      ),
+      endpoint: v.optional(s3EndpointSchema),
       forcePathStyle: v.optional(v.boolean()),
       conditionalWrites: v.optional(v.boolean()),
+    }),
+  ),
+  s3Input: v.optional(
+    v.strictObject({
+      bucket: s3BucketSchema,
+      region: s3RegionSchema,
+      endpoint: v.optional(s3EndpointSchema),
+      forcePathStyle: v.optional(v.boolean()),
     }),
   ),
   http: v.optional(
@@ -384,6 +409,7 @@ const schema = v.strictObject({
         archive: pathSchema,
         failed: pathSchema,
         processing: v.optional(pathSchema),
+        s3Input: v.optional(v.strictObject({ prefix: s3InputPrefixSchema })),
         steps: recipeSteps,
       }),
     ),
@@ -547,6 +573,12 @@ export async function loadWatchConfig(file: string) {
 
     const pipelineIds = new Set(Object.keys(result.output.pipelines));
 
+    for (const [id, pipeline] of Object.entries(result.output.pipelines)) {
+      if (pipeline.s3Input && !result.output.settings.s3Input) {
+        throw new Error(`pipelines.${id}.s3Input: requires settings.s3Input.`);
+      }
+    }
+
     const presets = Object.entries(result.output.presets).map(([id, { steps }]) => {
       const prefix = `presets.${id}`;
 
@@ -567,7 +599,7 @@ export async function loadWatchConfig(file: string) {
       },
     ];
 
-    const pipelines = [];
+    const pipelines: LoadedWatchPipeline[] = [];
 
     for (const [id, pipeline] of Object.entries(result.output.pipelines)) {
       const prefix = `pipelines.${id}`;
@@ -608,11 +640,17 @@ export async function loadWatchConfig(file: string) {
         failed: resolve(base, directoryFields.failed),
       };
 
-      pipelines.push({
+      const configuredPipeline = {
         id,
         steps: resolveRecipeImages(steps, base),
         directories,
-      });
+      };
+
+      if (pipeline.s3Input === undefined) {
+        pipelines.push(configuredPipeline);
+      } else {
+        pipelines.push({ ...configuredPipeline, s3Input: pipeline.s3Input });
+      }
     }
 
     return {

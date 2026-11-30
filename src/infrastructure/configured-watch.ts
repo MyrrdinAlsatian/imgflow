@@ -30,6 +30,7 @@ function restartSettings({ settings, pipelines }: WatchConfig) {
     stateDirectory,
     http,
     s3,
+    s3Input,
     concurrency,
     stabilityMs,
     maxRetries,
@@ -38,13 +39,14 @@ function restartSettings({ settings, pipelines }: WatchConfig) {
   } = settings;
 
   const directories = pipelines
-    .map(({ id, directories }) => ({ id, directories }))
+    .map(({ id, directories, s3Input }) => ({ id, directories, s3Input }))
     .sort((left, right) => left.id.localeCompare(right.id));
 
   return JSON.stringify({
     stateDirectory,
     http,
     s3,
+    s3Input,
     concurrency,
     stabilityMs,
     maxRetries,
@@ -277,22 +279,28 @@ export async function runConfiguredWatch(file: string, shutdown: AbortSignal): P
     );
 
     await runWatchFolders(
-      pipelines.map(({ id, directories }) => ({
-        id,
-        directories,
-        stabilityMs: settings.stabilityMs,
-        select,
-        active() {
-          const recipe = active.configured.get(id);
+      pipelines.map(({ id, directories, s3Input }) => {
+        const configuredPipeline = {
+          id,
+          directories,
+          stabilityMs: settings.stabilityMs,
+          select,
+          active() {
+            const recipe = active.configured.get(id);
 
-          if (!recipe) throw new Error(`No active recipe for pipeline "${id}".`);
+            if (!recipe) throw new Error(`No active recipe for pipeline "${id}".`);
 
-          return recipe;
-        },
-        async resolve(key: string) {
-          return renderer(await recipes.load(key), active.maskCache);
-        },
-      })),
+            return recipe;
+          },
+          async resolve(key: string) {
+            return renderer(await recipes.load(key), active.maskCache);
+          },
+        };
+
+        if (s3Input === undefined) return configuredPipeline;
+
+        return { ...configuredPipeline, s3Input };
+      }),
       settings.concurrency,
       logger,
       signal,

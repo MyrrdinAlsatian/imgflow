@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { setTimeout } from "node:timers/promises";
@@ -31,6 +31,7 @@ import type { WatchDirectories } from "./watch-files.ts";
 import { openJobJournal } from "./sqlite-journal.ts";
 import { startWatchHealth } from "./watch-health.ts";
 import type { WatchHealth } from "./watch-health.ts";
+import type { S3Input, S3InputObject, S3InputTarget } from "./s3-input.ts";
 
 /** Directory and conversion settings shared by all jobs in a watch session. */
 type WatchSettings = WebpSettings & {
@@ -125,6 +126,7 @@ type WatchPipeline = Readonly<{
     | Readonly<{ render: JobRenderer }>
     | Readonly<{
         id: string;
+        s3Input?: Readonly<{ prefix: string }> | undefined;
         active(): ActiveWatchRecipe;
         select(
           selection: JobRecipeSelection,
@@ -139,7 +141,43 @@ type Reliability = Readonly<{
   scanIntervalSeconds: number;
   http?: HttpSettings | undefined;
   s3?: ArtifactTarget | undefined;
+  s3Input?: S3InputTarget | undefined;
 }>;
+
+/** Gives an object generation the same job identity across scans and service restarts. */
+function s3InputJobId(target: S3InputTarget, pipelineId: string, object: S3InputObject): string {
+  const digest = createHash("sha256")
+    .update(
+      JSON.stringify([
+        target.bucket,
+        target.endpoint ?? null,
+        pipelineId,
+        object.key,
+        object.etag ?? null,
+        object.lastModified.toISOString(),
+        object.size,
+      ]),
+    )
+    .digest();
+
+  digest[6] = ((digest[6] ?? 0) & 0x0f) | 0x80;
+  digest[8] = ((digest[8] ?? 0) & 0x3f) | 0x80;
+
+  const hex = digest.subarray(0, 16).toString("hex");
+
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function s3InputName(key: string): string {
+  const basename = key.split("/").at(-1) ?? "";
+
+  const safe = basename
+    .replace(/[^a-z0-9._-]/gi, "_")
+    .replace(/[. ]+$/g, "")
+    .slice(0, 120);
+
+  return `s3-${safe || "object"}`;
+}
 
 /**
  * Prepares all storage adapters before opening watchers. One queue limits jobs across all inputs.
@@ -174,6 +212,7 @@ export async function runWatchFolders(
   );
 
   let s3: ReturnType<typeof import("./s3-archive.ts").openS3Archive> | undefined;
+  let s3Input: S3Input | undefined;
 
   try {
     journal.assertLayouts(
@@ -183,6 +222,11 @@ export async function runWatchFolders(
     if (reliability.s3) {
       const { openS3Archive } = await import("./s3-archive.ts");
       s3 = openS3Archive(reliability.s3);
+    }
+
+    if (reliability.s3Input) {
+      const { openS3Input } = await import("./s3-input.ts");
+      s3Input = openS3Input(reliability.s3Input);
     }
 
     const mirror = s3?.mirror;
@@ -302,6 +346,7 @@ export async function runWatchFolders(
               reliability,
               health,
               schedules,
+              s3Input,
             );
           } catch (error) {
             failure.abort(error);
@@ -321,6 +366,7 @@ export async function runWatchFolders(
 
     if (failure.signal.aborted) throw failure.signal.reason;
   } finally {
+    s3Input?.close();
     s3?.close();
     close();
   }
@@ -336,17 +382,26 @@ async function watchPipeline(
     recoverableJobs,
     uploadRecipe,
     restoreRetry,
+    storeStream,
   }: Awaited<ReturnType<typeof openWatchStorage>>,
   queue: PQueue,
   logger: Logger,
   signal: AbortSignal,
   failure: AbortController,
   journal: JobJournal,
-  { maxRetries, scanIntervalSeconds }: Reliability,
+  reliability: Reliability,
   health: WatchHealth | undefined,
   schedules: Map<string, (id: string) => void>,
+  s3Input: S3Input | undefined,
 ): Promise<void> {
+  const { maxRetries, scanIntervalSeconds } = reliability;
   const { directories, stabilityMs } = pipeline;
+  const configuredPipeline = "id" in pipeline ? pipeline : undefined;
+
+  if (configuredPipeline?.s3Input && (!reliability.s3Input || !s3Input)) {
+    throw new Error(`Pipeline "${configuredPipeline.id}" requires an S3 input connection.`);
+  }
+
   const inputs = new Map<string, Promise<void>>();
   const jobs = new Map<string, Promise<void>>();
   const changed = new Set<string>();
@@ -461,6 +516,86 @@ async function watchPipeline(
     }
 
     return false;
+  }
+
+  async function importS3Object(object: S3InputObject): Promise<void> {
+    if (!configuredPipeline?.s3Input || !reliability.s3Input || !s3Input) return;
+
+    const target = reliability.s3Input;
+
+    const job = {
+      id: s3InputJobId(target, configuredPipeline.id, object),
+      name: s3InputName(object.key),
+      scope: input,
+    };
+
+    const existing = journal.find(job.id);
+
+    if (existing) {
+      if (
+        existing.status !== "completed" &&
+        existing.status !== "failed" &&
+        existing.status !== "cancelled"
+      ) {
+        scheduleJob(existing.id);
+      }
+
+      return;
+    }
+
+    try {
+      const recipe = configuredPipeline.active();
+      const body = await s3Input.get(object, signal);
+
+      if (!body) {
+        logger.debug({ key: object.key }, "S3 input object changed before it was imported");
+
+        return;
+      }
+
+      await storeStream(job, body, object.size, recipe.key);
+
+      const admitted = journal.find(job.id) ?? journal.add(job, layout, null, recipe.key);
+      scheduleJob(admitted.id);
+      logger.info(
+        { jobId: job.id, key: object.key, bytes: object.size },
+        "S3 input object imported",
+      );
+    } catch (error) {
+      if (!signal.aborted) {
+        logger.error(
+          { jobId: job.id, key: object.key, err: error },
+          "Could not import S3 input object",
+        );
+      }
+    }
+  }
+
+  async function importS3Objects(): Promise<void> {
+    const source = configuredPipeline?.s3Input;
+
+    if (!source || !s3Input) return;
+
+    try {
+      for await (const object of s3Input.list(source.prefix, signal)) {
+        if (signal.aborted) return;
+
+        if (queue.size > 0) break;
+
+        await importS3Object(object);
+      }
+    } catch (error) {
+      if (!signal.aborted) {
+        logger.error({ prefix: source.prefix, err: error }, "Could not list S3 input objects");
+      }
+    }
+  }
+
+  async function pollS3Input(): Promise<void> {
+    while (!signal.aborted) {
+      await importS3Objects();
+      await pause(scanIntervalSeconds * 1000);
+    }
   }
 
   /** Waits for persisted retry deadlines outside the shared job queue. */
@@ -582,6 +717,7 @@ async function watchPipeline(
 
   schedules.set(input, scheduleJob);
   const scanning = reconcile();
+  const importing = configuredPipeline?.s3Input ? pollS3Input() : Promise.resolve();
   await new Promise<void>((resolve) => {
     if (signal.aborted) resolve();
     else signal.addEventListener("abort", () => resolve(), { once: true });
@@ -591,7 +727,7 @@ async function watchPipeline(
   try {
     await watcher.close();
   } finally {
-    await Promise.all([scanning, ...inputs.values(), ...jobs.values()]);
+    await Promise.all([scanning, importing, ...inputs.values(), ...jobs.values()]);
   }
 
   logger.info({ input }, "Watch folder stopped");

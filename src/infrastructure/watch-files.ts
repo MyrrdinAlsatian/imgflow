@@ -16,6 +16,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
+import type { Readable } from "node:stream";
 import type { JobIdentity, JobRecord } from "../domain/job.ts";
 import type { ClaimedImage, WatchJobStorage } from "../application/process-watch-job.ts";
 import type { ArtifactMirror } from "./artifact-mirror.ts";
@@ -358,19 +359,45 @@ export async function openWatchStorage(
     },
   };
 
+  async function storeInput(
+    job: JobIdentity,
+    recipeId: string | undefined,
+    writeOriginal: (path: string) => Promise<void>,
+  ): Promise<void> {
+    const target = claimed(job);
+    const staging = join(processing, `.upload-${job.id}`);
+
+    await mkdir(staging, { mode: 0o700 });
+
+    try {
+      await writeOriginal(join(staging, target.name));
+
+      if (recipeId !== undefined) {
+        await writeFile(join(staging, uploadRecipeName), recipeId, {
+          flag: "wx",
+          mode: 0o600,
+          flush: true,
+        });
+      }
+
+      if (process.platform !== "win32") await syncPath(staging, "r");
+
+      await rename(staging, dirname(target.path));
+
+      if (process.platform !== "win32") await syncPath(processing, "r");
+    } finally {
+      await rm(staging, { recursive: true, force: true });
+    }
+  }
+
   return {
     input,
     storage,
     claimed,
     /** Publishes a flushed HTTP original and recipe reference together for recovery. */
     async storeUpload(job: JobIdentity, data: Buffer, recipeId?: string): Promise<void> {
-      const target = claimed(job);
-      const staging = join(processing, `.upload-${job.id}`);
-
-      await mkdir(staging, { mode: 0o700 });
-
-      try {
-        const file = await open(join(staging, target.name), "wx", 0o600);
+      await storeInput(job, recipeId, async (path) => {
+        const file = await open(path, "wx", 0o600);
 
         try {
           await file.writeFile(data);
@@ -378,21 +405,60 @@ export async function openWatchStorage(
         } finally {
           await file.close();
         }
+      });
+    },
+    /** Streams a remote original into processing without buffering the object in memory. */
+    async storeStream(
+      job: JobIdentity,
+      body: Readable,
+      expectedLength: number,
+      recipeId?: string,
+    ): Promise<void> {
+      if (!Number.isSafeInteger(expectedLength) || expectedLength < 0) {
+        body.destroy();
 
-        if (recipeId !== undefined) {
-          await writeFile(join(staging, uploadRecipeName), recipeId, {
-            flag: "wx",
-            mode: 0o600,
-            flush: true,
-          });
+        throw new Error("Expected a non-negative S3 object length.");
+      }
+
+      const target = claimed(job);
+      const existing = await readFileStamp(target.path);
+
+      if (existing) {
+        body.destroy();
+
+        if (existing.size === BigInt(expectedLength)) return;
+        throw new Error(`Existing S3 original has a different length: "${target.path}".`);
+      }
+
+      let received = 0;
+
+      async function* checkedBody(): AsyncGenerator<Uint8Array> {
+        for await (const chunk of body) {
+          if (!(chunk instanceof Uint8Array)) {
+            throw new Error("S3 input stream emitted a non-binary chunk.");
+          }
+
+          received += chunk.byteLength;
+
+          if (received > expectedLength) {
+            throw new Error("S3 input stream exceeded the listed object length.");
+          }
+
+          yield chunk;
         }
-        if (process.platform !== "win32") await syncPath(staging, "r");
 
-        await rename(staging, dirname(target.path));
+        if (received !== expectedLength) {
+          throw new Error("S3 input stream did not match the listed object length.");
+        }
+      }
 
-        if (process.platform !== "win32") await syncPath(processing, "r");
-      } finally {
-        await rm(staging, { recursive: true, force: true });
+      try {
+        await storeInput(job, recipeId, (path) =>
+          writeFile(path, checkedBody(), { flag: "wx", mode: 0o600, flush: true }),
+        );
+      } catch (error) {
+        body.destroy();
+        throw error;
       }
     },
     /** Reads the recipe reference left by HTTP before the durable job record existed. */

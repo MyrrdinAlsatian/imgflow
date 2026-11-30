@@ -7,6 +7,7 @@
     "data/**",
     "models/**",
     "tools/oxlint/anti-slop/**",
-    "pnpm-lock.yaml"
+    "pnpm-lock.yaml",
+    "tests/**"
   ]
 }

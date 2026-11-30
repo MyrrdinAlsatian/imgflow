@@ -149,6 +149,59 @@ node dist/main.js batch normalize ./examples/contact-sheets.yaml
 
 [Exemple YAML](../examples/contact-sheets.yaml) · [Décision BAT-03](adr/0035-contact-sheets.md)
 
+## Importer les entrées depuis S3
+
+L’import S3 complète le dossier `watch` existant. Les deux sources
+alimentent le même pipeline. Le bloc global `settings.s3Input` configure
+la connexion; chaque pipeline sélectionne un préfixe avec `s3Input.prefix`.
+
+```yaml
+settings:
+  scanIntervalSeconds: 30
+  s3Input:
+    bucket: pixelflow-incoming
+    region: us-east-1
+    endpoint: http://127.0.0.1:9000
+    forcePathStyle: true
+
+pipelines:
+  gallery:
+    watch: ./data/input/gallery
+    processing: ./data/processing/gallery
+    output: ./data/output/gallery
+    archive: ./data/archive/gallery
+    failed: ./data/failed/gallery
+    s3Input:
+      prefix: incoming/gallery/
+    steps:
+      - type: export
+        variants: [{ format: webp }]
+```
+
+Le service examine le préfixe au démarrage puis toutes les
+`scanIntervalSeconds` secondes (60 par défaut). Tous les objets déjà
+présents sont candidats à l’import, puis les nouveaux objets le deviennent.
+Les objets inchangés ne créent pas de doublon après un redémarrage. Une
+nouvelle génération sous la même clé crée un job distinct.
+
+PixelFlow conserve les objets dans le bucket. Il télécharge leur contenu en
+flux dans le répertoire local de traitement, puis suit le cycle normal
+d’archivage, de reprise ou de quarantaine. Le nom local est formé du dernier
+segment de la clé, préfixé par `s3-`; les caractères non portables sont
+remplacés par `_`. Les marqueurs de dossier vides sont ignorés.
+
+Choisis un préfixe dont le volume d’objets existants est maîtrisé : la
+première activation importe aussi les objets déjà présents. Le service utilise
+`s3:ListBucket` et `s3:GetObject`. Si l’objet change entre son listing et son
+téléchargement, la condition ETag empêche d’admettre une autre génération; le
+prochain scan réessaie avec ses nouvelles métadonnées.
+
+Les identifiants utilisent les mêmes variables d’environnement et la chaîne
+du SDK que la [réplication des sorties](#répliquer-les-sorties-vers-s3).
+`settings.s3Input` ne réplique pas les sorties. Pour activer aussi leur
+réplication, configure séparément `settings.s3`.
+[Décision INF-01](adr/0037-s3-input.md)
+
 ## Répliquer les sorties vers S3
 
 Ajoute `settings.s3` au YAML pour répliquer les nouveaux lots publiés.

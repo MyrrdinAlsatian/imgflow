@@ -43,6 +43,7 @@ préférence qui ne contraint pas la suite du projet.
 - [ADR 0034 · Dépôt HTTP des séries](0034-http-batches.md)
 - [ADR 0035 · Planches-contact paginées](0035-contact-sheets.md)
 - [ADR 0036 · Réplication des sorties vers S3](0036-s3-output-mirror.md)
+- [ADR 0037 · Import des entrées depuis S3](0037-s3-input.md)
 
 ## Format
 

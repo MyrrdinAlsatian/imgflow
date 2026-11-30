@@ -451,6 +451,47 @@ pipelines:
   }
 });
 
+test("validates S3 input settings and normalizes the pipeline prefix", async () => {
+  const yaml = `
+version: 1
+settings:
+  s3Input:
+    bucket: pixelflow-input
+    endpoint: http://127.0.0.1:9000
+pipelines:
+  gallery:
+    watch: input
+    output: output
+    archive: archive
+    failed: failed
+    s3Input:
+      prefix: incoming/gallery
+    steps:
+      - type: export
+        variants: [{ format: webp }]
+`;
+
+  await writeFile(config, yaml);
+  expect(await loadWatchConfig(config)).toMatchObject({
+    settings: { s3Input: { bucket: "pixelflow-input", region: "us-east-1" } },
+    pipelines: [{ s3Input: { prefix: "incoming/gallery/" } }],
+  });
+
+  await writeFile(
+    config,
+    yaml.replace(
+      "settings:\n  s3Input:\n    bucket: pixelflow-input\n    endpoint: http://127.0.0.1:9000\n",
+      "settings: {}\n",
+    ),
+  );
+  await expect(loadWatchConfig(config)).rejects.toThrow(
+    "pipelines.gallery.s3Input: requires settings.s3Input",
+  );
+
+  await writeFile(config, yaml.replace("incoming/gallery", "incoming/../gallery"));
+  await expect(loadWatchConfig(config)).rejects.toThrow("pipelines.gallery.s3Input.prefix");
+});
+
 test("validates manifest analysis options", async () => {
   const yaml = `
 version: 1
