@@ -1,0 +1,273 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PixelFlow — Settings : Modèles IA &amp; concurrence</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#00652C',
+        'on-success': '#FFFFFF',
+        'warning': '#9A3412',
+        'on-warning': '#FFFFFF',
+        'info': '#006398',
+        'on-info': '#FFFFFF',
+        'light-primary': '#00652C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#15803D',
+        'light-on-primary-container': '#D3FFD5',
+        'light-secondary': '#006398',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#5BB8FE',
+        'light-on-secondary-container': '#00476E',
+        'light-tertiary': '#97344A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#B64C62',
+        'light-on-tertiary-container': '#FFF1F1',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF9',
+        'light-on-background': '#191C1C',
+        'light-surface': '#F8FAF9',
+        'light-surface-dim': '#D8DADA',
+        'light-surface-bright': '#F8FAF9',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F3',
+        'light-surface-container': '#ECEEED',
+        'light-surface-container-high': '#E6E9E8',
+        'light-surface-container-highest': '#E1E3E2',
+        'light-on-surface': '#191C1C',
+        'light-surface-variant': '#DAE6D7',
+        'light-on-surface-variant': '#3F493F',
+        'light-outline': '#6F7A6E',
+        'light-outline-variant': '#BECABC',
+        'light-inverse-surface': '#2E3131',
+        'light-inverse-on-surface': '#EFF1F0',
+        'light-inverse-primary': '#79DB8D',
+        'dark-primary': '#79DB8D',
+        'dark-on-primary': '#003916',
+        'dark-primary-container': '#15803D',
+        'dark-on-primary-container': '#D3FFD5',
+        'dark-secondary': '#93CCFF',
+        'dark-on-secondary': '#003351',
+        'dark-secondary-container': '#3198DC',
+        'dark-on-secondary-container': '#001221',
+        'dark-tertiary': '#FFB2BD',
+        'dark-on-tertiary': '#630A25',
+        'dark-tertiary-container': '#B64C62',
+        'dark-on-tertiary-container': '#FFF1F1',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111414',
+        'dark-on-background': '#E1E3E2',
+        'dark-surface': '#111414',
+        'dark-surface-dim': '#111414',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0F',
+        'dark-surface-container-low': '#191C1C',
+        'dark-surface-container': '#1D2020',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323535',
+        'dark-on-surface': '#E1E3E2',
+        'dark-surface-variant': '#3F493F',
+        'dark-on-surface-variant': '#BECABC',
+        'dark-outline': '#889487',
+        'dark-outline-variant': '#3F493F',
+        'dark-inverse-surface': '#E1E3E2',
+        'dark-inverse-on-surface': '#2E3131',
+        'dark-inverse-primary': '#006D30',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Geist:wght@400;500;600&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Navigation Shell -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-4 min-w-0">
+          <div class="flex items-center gap-2.5 shrink-0">
+            <div class="w-8 h-8 rounded-sm bg-light-primary text-light-on-primary flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[18px]">layers</span>
+            </div>
+            <span class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">PixelFlow</span>
+          </div>
+
+          <nav aria-label="Navigation principale" class="flex flex-wrap items-center gap-1">
+            <a href="../pipeline-monitor/PipelineMonitor.html" class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Overview</span>
+            </a>
+            <a href="../pipeline-kanban/PipelineKanban.html" class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Jobs</span>
+            </a>
+            <a href="../pipelines-editor/PipelinesEditor.html" class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Pipelines</span>
+            </a>
+            <a href="../playground/Playground.html" class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Playground</span>
+            </a>
+            <a href="../storage-config/StorageConfig.html" class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Storage</span>
+            </a>
+            <a href="./Settings.html" aria-current="page" class="px-2.5 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant font-label text-label-lg text-light-on-surface">
+              <span data-design-text-token="label-lg">Settings</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Enregistrer</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6">
+
+      <section class="flex flex-col gap-1">
+        <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">
+          Paramètres du service
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+          Réglez les modèles IA par défaut, le cache intermédiaire et la concurrence des workers.
+        </p>
+      </section>
+
+      <!-- Section 1: Modèles IA -->
+      <section aria-label="Modèles IA" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-4">
+        <header class="pb-2 border-b border-light-surface-container flex items-center justify-between gap-2">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Modèles IA</h2>
+          <span class="font-mono text-mono-sm text-light-primary" data-design-text-token="mono-sm">GPU T4 actif</span>
+        </header>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-3.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Modèle de détourage</span>
+            <span class="font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm">alpha-matting-v2 (Précis)</span>
+          </div>
+          <div class="p-3.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Détection recadrage</span>
+            <span class="font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm">saliency-vit-b16</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Concurrence & Workers -->
+      <section aria-label="Concurrence et file" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-4">
+        <header class="pb-2 border-b border-light-surface-container flex items-center justify-between gap-2">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Concurrence &amp; file d&#39;attente</h2>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">4 workers</span>
+        </header>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="p-3.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Workers parallèles</span>
+            <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">4</span>
+          </div>
+          <div class="p-3.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Timeout par job</span>
+            <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">5 000 ms</span>
+          </div>
+          <div class="p-3.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Tentatives auto</span>
+            <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">2 relances</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Cache & Rétention -->
+      <section aria-label="Cache et rétention" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-4">
+        <header class="pb-2 border-b border-light-surface-container flex items-center justify-between gap-2">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Cache &amp; purge</h2>
+          <button type="button" class="px-3 py-1 rounded-sm bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-sm">Vider le cache</span>
+          </button>
+        </header>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-3.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">TTL étapes intermédiaires</span>
+            <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">24 heures</span>
+          </div>
+          <div class="p-3.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Occupation disque</span>
+            <dd class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">4,8 Go / 20 Go</dd>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+
+</body></html>

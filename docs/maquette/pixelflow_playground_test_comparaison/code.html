@@ -1,0 +1,301 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PixelFlow — Playground : Test &amp; comparaison</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#00652C',
+        'on-success': '#FFFFFF',
+        'warning': '#9A3412',
+        'on-warning': '#FFFFFF',
+        'info': '#006398',
+        'on-info': '#FFFFFF',
+        'light-primary': '#00652C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#15803D',
+        'light-on-primary-container': '#D3FFD5',
+        'light-secondary': '#006398',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#5BB8FE',
+        'light-on-secondary-container': '#00476E',
+        'light-tertiary': '#97344A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#B64C62',
+        'light-on-tertiary-container': '#FFF1F1',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF9',
+        'light-on-background': '#191C1C',
+        'light-surface': '#F8FAF9',
+        'light-surface-dim': '#D8DADA',
+        'light-surface-bright': '#F8FAF9',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F3',
+        'light-surface-container': '#ECEEED',
+        'light-surface-container-high': '#E6E9E8',
+        'light-surface-container-highest': '#E1E3E2',
+        'light-on-surface': '#191C1C',
+        'light-surface-variant': '#DAE6D7',
+        'light-on-surface-variant': '#3F493F',
+        'light-outline': '#6F7A6E',
+        'light-outline-variant': '#BECABC',
+        'light-inverse-surface': '#2E3131',
+        'light-inverse-on-surface': '#EFF1F0',
+        'light-inverse-primary': '#79DB8D',
+        'dark-primary': '#79DB8D',
+        'dark-on-primary': '#003916',
+        'dark-primary-container': '#15803D',
+        'dark-on-primary-container': '#D3FFD5',
+        'dark-secondary': '#93CCFF',
+        'dark-on-secondary': '#003351',
+        'dark-secondary-container': '#3198DC',
+        'dark-on-secondary-container': '#001221',
+        'dark-tertiary': '#FFB2BD',
+        'dark-on-tertiary': '#630A25',
+        'dark-tertiary-container': '#B64C62',
+        'dark-on-tertiary-container': '#FFF1F1',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111414',
+        'dark-on-background': '#E1E3E2',
+        'dark-surface': '#111414',
+        'dark-surface-dim': '#111414',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0F',
+        'dark-surface-container-low': '#191C1C',
+        'dark-surface-container': '#1D2020',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323535',
+        'dark-on-surface': '#E1E3E2',
+        'dark-surface-variant': '#3F493F',
+        'dark-on-surface-variant': '#BECABC',
+        'dark-outline': '#889487',
+        'dark-outline-variant': '#3F493F',
+        'dark-inverse-surface': '#E1E3E2',
+        'dark-inverse-on-surface': '#2E3131',
+        'dark-inverse-primary': '#006D30',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Geist:wght@400;500;600&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Navigation Shell -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-4 min-w-0">
+          <div class="flex items-center gap-2.5 shrink-0">
+            <div class="w-8 h-8 rounded-sm bg-light-primary text-light-on-primary flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[18px]">layers</span>
+            </div>
+            <span class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">PixelFlow</span>
+          </div>
+
+          <nav aria-label="Navigation principale" class="flex flex-wrap items-center gap-1">
+            <a href="../pipeline-monitor/PipelineMonitor.html" class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Overview</span>
+            </a>
+            <a href="../pipeline-kanban/PipelineKanban.html" class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Jobs</span>
+            </a>
+            <a href="../pipelines-editor/PipelinesEditor.html" class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Pipelines</span>
+            </a>
+            <a href="./Playground.html" aria-current="page" class="px-2.5 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant font-label text-label-lg text-light-on-surface">
+              <span data-design-text-token="label-lg">Playground</span>
+            </a>
+            <a href="../storage-config/StorageConfig.html" class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Storage</span>
+            </a>
+            <a href="../settings/Settings.html" class="px-2.5 py-1.5 rounded-sm font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Settings</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- COMPONENT: button-with-icon -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">science</span>
+            <span data-design-text-token="label-lg">Tester le pipeline</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6">
+
+      <!-- Page Heading & Test Controls -->
+      <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="flex flex-col gap-1">
+          <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">
+            Playground de test
+          </h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Testez un pipeline sur une image d&#39;exemple et comparez le rendu avant/après avant mise en production.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="px-3 py-1.5 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-2">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Pipeline :</span>
+            <span class="font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm">ecommerce-webp</span>
+          </div>
+          <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload</span>
+            <span data-design-text-token="label-lg">Importer une image</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Side-by-Side Before / After Comparison -->
+      <section aria-label="Comparaison avant et après" class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+        <!-- BEFORE -->
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm flex flex-col gap-3 h-full">
+          <header class="flex items-center justify-between gap-2">
+            <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Avant · Image source</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">3200×2400 · 4,2 Mo · JPG</span>
+          </header>
+          <div class="rounded-sm overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrD6GWhv06VnVBJkRol0S5-9gKjASTl2nCghmSgJluvc13WC5Pey336wTOYNKDqpTSEE2HCj0-Fefhle7ekA8bS9uMX8wwGgMJH2aFxDJItor9gHKyaCGOcgvPZhIdu-HVR-SY-5Et3sCItuBOkjQ0rv5yAEMHxy9fPuNL5_GLqPxYxT51K64tJtYgHZV2ssi3h4rjvYoATVV2eqjzxCzHwMpiQ60w9_nUdzL1kwzO7vLuDdasRzBnmikg" alt="Image originale avant traitement" class="w-full h-72 sm:h-80 object-cover">
+          </div>
+          <footer class="flex items-center justify-between gap-2 pt-1">
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Fichier : sneaker-trail-sage.jpg</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">sRGB</span>
+          </footer>
+        </article>
+
+        <!-- AFTER -->
+        <article class="bg-light-surface-container-lowest border border-light-primary rounded-md p-4 shadow-sm flex flex-col gap-3 h-full">
+          <header class="flex items-center justify-between gap-2">
+            <span class="font-title text-title-md text-light-primary" data-design-text-token="title-md">Après · Sortie WebP</span>
+            <span class="font-mono text-mono-sm text-light-primary tabular-nums" data-design-text-token="mono-sm">800×800 · 380 Ko (-91 %)</span>
+          </header>
+          <div class="rounded-sm overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAdkLX8tk11Oh8sqsGGjijoVMa6MINUSJZW6MDT3zjSg89ZGjFLIMTM1CyhKR1NgEVmHbsNOJ36DOciHeXkSIV12suW0TU2SQDUuTd5sLqQ_3TFWD_hle6gi4DCVDfmkQLqDIaoeXAHagKtU5kC7WnjAy19VLKnQqXFOAfNBaF6FWTo8u4QvshU63Qfhq50rkCZ7OW1zjAulDDTrd6l13LmJoOX46jgstqMCp4muMYCM8AsTWpyOUfz6ss" alt="Résultat après exécution du pipeline" class="w-full h-72 sm:h-80 object-cover">
+          </div>
+          <footer class="flex items-center justify-between gap-2 pt-1">
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">4 étapes exécutées en 680 ms</span>
+            <span class="font-mono text-mono-sm text-light-primary tabular-nums" data-design-text-token="mono-sm">SSIM 0,984</span>
+          </footer>
+        </article>
+      </section>
+
+      <!-- Quick Parameter Overrides & Sample Picker -->
+      <section aria-label="Paramètres de simulation" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <article class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm flex flex-col gap-3">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+            Paramètres rapides de test
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-3 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Détourage IA</span>
+              <span class="font-mono text-mono-sm text-light-primary" data-design-text-token="mono-sm">Activé (v2)</span>
+            </div>
+            <div class="p-3 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Smart Crop</span>
+              <span class="font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm">1:1 · 800×800</span>
+            </div>
+            <div class="p-3 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Qualité WebP</span>
+              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">82 / 100</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm flex flex-col gap-3">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+            Jeu d&#39;images de test
+          </h2>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" class="p-1.5 rounded-sm bg-light-surface-container-low border-2 border-light-primary flex flex-col gap-1">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrD6GWhv06VnVBJkRol0S5-9gKjASTl2nCghmSgJluvc13WC5Pey336wTOYNKDqpTSEE2HCj0-Fefhle7ekA8bS9uMX8wwGgMJH2aFxDJItor9gHKyaCGOcgvPZhIdu-HVR-SY-5Et3sCItuBOkjQ0rv5yAEMHxy9fPuNL5_GLqPxYxT51K64tJtYgHZV2ssi3h4rjvYoATVV2eqjzxCzHwMpiQ60w9_nUdzL1kwzO7vLuDdasRzBnmikg" alt="Sneaker" class="w-full h-14 object-cover rounded-xs">
+              <span class="font-label text-label-sm text-light-on-surface truncate w-full text-center" data-design-text-token="label-sm">Sneaker</span>
+            </button>
+            <button type="button" class="p-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary flex flex-col gap-1">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAfi4CIW1qxb6JuvVAmPv0xT163BObCtWG-m89G1PXfyGlHoazhv0VHzLbhCrfc91wJz4nMtfSj9DE0jILnI8LgfV6ySdue6rCflfsRhoSOwPY_LKefygb612xUc4VO7QLCE7NLBNhZatg0Pd_Ze2G_EcMEJFcfSTu1E_39FSbSaxMJO7nzv1nl0640gLhCxV5Atpuhjs4VdBlTv36AJ_nHSSEkpNFFkc65XGRBTKmbQPbpGw" alt="Vase" class="w-full h-14 object-cover rounded-xs">
+              <span class="font-label text-label-sm text-light-on-surface truncate w-full text-center" data-design-text-token="label-sm">Vase</span>
+            </button>
+            <button type="button" class="p-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary flex flex-col gap-1">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrC1KSwh9AmFbc0GTWtWja-Q0maAZUNvmOn5Enr3Nx3J7_UnrdTCw9JpLODwk9NlcjBuefbYdmd4P0C0hTG1xzcy33yhrIJCR2eRlCw0yEgSDootKE0fA6U5RCfhiq5cWsKF4GY-URpVFmvchUxFAEfxHf1bWQ5eK52oNagVcbz7Qc4mZcVH0r8luWh25oHujcERxxCZoUiBjyI1Xr8P6Sh7Vtayd7wfySYByi9wNknkXut7uWpv" alt="Boîtier" class="w-full h-14 object-cover rounded-xs">
+              <span class="font-label text-label-sm text-light-on-surface truncate w-full text-center" data-design-text-token="label-sm">Boîtier</span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+    </main>
+  </div>
+
+
+</body></html>
