@@ -1,0 +1,36 @@
+<button
+  type="button"
+  @if(variant === 'icon')
+    aria-label="{{ label }}"
+  @end
+  @if(disabled)
+    disabled
+  @end
+  @if(request)
+    @if(request.method === 'get')
+      hx-get="{{ request.path }}"
+    @else
+      hx-post="{{ request.path }}"
+    @end
+    hx-target="#{{ request.target }}"
+    hx-swap="{{ request.swap }}"
+  @end
+  class="inline-flex items-center justify-center gap-2 rounded-sm border font-label text-label-lg transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45 {{ spacing }} {{ style }}"
+>
+  @if(icon)
+    <svg aria-hidden="true" class="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      @if(icon === 'refresh')
+        <path d="M20 11a8 8 0 0 0-14-5L4 8m0-4v4h4m-4 5a8 8 0 0 0 14 5l2-2m0 4v-4h-4"/>
+      @elseif(icon === 'play')
+        <path d="m8 5 11 7-11 7z"/>
+      @elseif(icon === 'add')
+        <path d="M12 5v14M5 12h14"/>
+      @else
+        <path d="m15 18-6-6 6-6"/>
+      @end
+    </svg>
+  @end
+  @if(variant !== 'icon')
+    <span>{{ label }}</span>
+  @end
+</button>

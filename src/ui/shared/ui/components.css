@@ -1,0 +1,74 @@
+@import "tailwindcss" source(none);
+@source "./";
+@source "../../entities";
+
+@theme inline {
+  --color-primary: var(--ui-primary);
+  --color-on-primary: var(--ui-on-primary);
+  --color-primary-container: var(--ui-primary-container);
+  --color-secondary: var(--ui-secondary);
+  --color-error: var(--ui-error);
+  --color-error-container: var(--ui-error-container);
+  --color-on-error-container: var(--ui-on-error-container);
+  --color-surface-lowest: var(--ui-surface-lowest);
+  --color-surface-low: var(--ui-surface-low);
+  --color-surface-container: var(--ui-surface-container);
+  --color-surface-variant: var(--ui-surface-variant);
+  --color-on-surface: var(--ui-on-surface);
+  --color-on-surface-variant: var(--ui-on-surface-variant);
+  --color-outline-variant: var(--ui-outline-variant);
+  --font-headline: Outfit, "Segoe UI", sans-serif;
+  --font-label: Geist, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --text-headline-md: 18px;
+  --text-headline-md--line-height: 26px;
+  --text-headline-md--font-weight: 600;
+  --text-headline-md--letter-spacing: -0.1px;
+  --text-label: 11px;
+  --text-label--line-height: 16px;
+  --text-label--font-weight: 500;
+  --text-label--letter-spacing: 0.2px;
+  --text-label-lg: 13px;
+  --text-label-lg--line-height: 18px;
+  --text-label-lg--font-weight: 500;
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 18px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+}
+
+:root {
+  --ui-primary: #00652c;
+  --ui-on-primary: #ffffff;
+  --ui-primary-container: #15803d;
+  --ui-secondary: #006398;
+  --ui-error: #ba1a1a;
+  --ui-error-container: #ffdad6;
+  --ui-on-error-container: #93000a;
+  --ui-surface-lowest: #ffffff;
+  --ui-surface-low: #f2f4f3;
+  --ui-surface-container: #eceeed;
+  --ui-surface-variant: #dae6d7;
+  --ui-on-surface: #191c1c;
+  --ui-on-surface-variant: #3f493f;
+  --ui-outline-variant: #becabc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ui-primary: #79db8d;
+    --ui-on-primary: #003916;
+    --ui-primary-container: #15803d;
+    --ui-secondary: #93ccff;
+    --ui-error: #ffb4ab;
+    --ui-error-container: #93000a;
+    --ui-on-error-container: #ffdad6;
+    --ui-surface-lowest: #0b0f0f;
+    --ui-surface-low: #191c1c;
+    --ui-surface-container: #1d2020;
+    --ui-surface-variant: #3f493f;
+    --ui-on-surface: #e1e3e2;
+    --ui-on-surface-variant: #becabc;
+    --ui-outline-variant: #3f493f;
+  }
+}

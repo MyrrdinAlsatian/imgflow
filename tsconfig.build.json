@@ -5,5 +5,10 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "include": ["src/main.ts", "src/infrastructure/healthcheck.ts"]
+  "include": [
+    "src/main.ts",
+    "src/infrastructure/healthcheck.ts",
+    "src/ui/shared/ui/index.ts",
+    "src/ui/entities/job/index.ts"
+  ]
 }

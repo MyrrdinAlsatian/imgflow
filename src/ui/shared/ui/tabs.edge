@@ -1,0 +1,13 @@
+<nav aria-label="{{ label }}" class="flex flex-wrap gap-1.5">
+  @each(item in items)
+    <a href="{{ item.href }}"
+      @if(item.current)
+        aria-current="page"
+      @end
+      @if(target)
+        hx-get="{{ item.href }}" hx-target="#{{ target }}" hx-swap="innerHTML"
+      @end
+      class="inline-flex items-center rounded-sm border px-3 py-1.5 font-label text-label-lg transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {{ item.style }}"
+    >{{ item.label }}</a>
+  @end
+</nav>

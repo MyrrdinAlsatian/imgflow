@@ -1,0 +1,13 @@
+<article class="flex flex-col gap-2.5 rounded-md border border-outline-variant bg-surface-lowest p-3 shadow-sm">
+  @if(imagePath)
+    <img class="h-28 w-full rounded-sm object-cover" src="{{ imagePath }}" alt="{{ name }}">
+  @end
+  <h2 class="font-label text-label-lg text-on-surface">{{ name }}</h2>
+  <div class="flex items-center justify-between gap-2 font-mono text-mono-sm text-on-surface-variant tabular-nums">
+    <span>{{ pipeline }}</span><span>{{ details }}</span>
+  </div>
+  @if(progress !== undefined)
+    @include('shared/ui/progress')
+  @end
+  {{{ statusBadge }}}
+</article>

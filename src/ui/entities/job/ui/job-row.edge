@@ -1,0 +1,16 @@
+<article class="flex flex-col justify-between gap-3 rounded-md border border-outline-variant bg-surface-lowest p-4 shadow-sm md:flex-row md:items-center">
+  <div class="min-w-0">
+    <h2 class="font-label text-label-lg text-on-surface">{{ name }}</h2>
+    <span class="font-mono text-mono-sm text-on-surface-variant">{{ id }}</span>
+    <p class="font-label text-label-lg text-on-surface-variant">{{ details }}</p>
+  </div>
+  <div class="flex flex-wrap items-center gap-3">
+    @if(progress !== undefined)
+      @include('shared/ui/progress')
+    @end
+    {{{ statusBadge }}}
+    @each(action in actions)
+      {{{ action }}}
+    @end
+  </div>
+</article>

@@ -1,0 +1,6 @@
+<article class="flex flex-col gap-3 rounded-md border border-outline-variant bg-surface-lowest p-4 shadow-sm">
+  <h2 class="font-headline text-headline-md text-on-surface">{{ title }}</h2>
+  @each(fragment in content)
+    {{{ fragment }}}
+  @end
+</article>

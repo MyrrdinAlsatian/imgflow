@@ -44,6 +44,10 @@ SQLite enregistre la prise en charge avant le déplacement de l’original, puis
 
 Une étape appelle un port pour une opération externe. L’adaptateur implémente le port et reçoit ses paramètres à la construction. Cette direction permet de tester le moteur avec un double d’inférence. Les [règles métier](domain.md) fixent les conditions de réussite indépendamment de l’adaptateur.
 
+Le socle de composants HTML de la variante avec interface est décrit dans la
+[décision Edge et FSD](adr/0041-edge-fsd.md). Il ne modifie pas
+encore le tableau de bord ni les routes HTTP existantes.
+
 ## Cycle de vie cible sur disque
 
 | Répertoire         | Rôle                                                           |

@@ -11,6 +11,7 @@ RUN --mount=type=cache,id=pixelflow-pnpm,target=/pnpm/store,sharing=locked \
     corepack pnpm install --frozen-lockfile --store-dir /pnpm/store
 COPY tsconfig.json tsconfig.build.json tsconfig.headless.json ./
 COPY src/ ./src/
+COPY scripts/copy-ui-assets.mjs ./scripts/
 
 FROM build-dependencies AS build-ui
 RUN corepack pnpm build:ui
