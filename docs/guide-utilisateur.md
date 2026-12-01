@@ -1,5 +1,9 @@
 # Guide utilisateur
 
+Pour construire une recette image pas à pas, consulte le
+[guide très simple des étapes](./guide-des-etapes.md). Il explique l'ordre
+conseillé, les choix de cadrage et plusieurs usages de ThumbHash.
+
 PixelFlow transforme des images fixes, surveille des dossiers et peut recevoir
 des traitements par HTTP. Ce guide aide à choisir le parcours, déposer les
 fichiers correctement et retrouver le résultat.

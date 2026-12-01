@@ -1,5 +1,9 @@
 # Exemples PixelFlow
 
+Si tu découvres les pipelines, commence par le
+[guide très simple des étapes](../docs/guide-des-etapes.md), notamment la partie
+sur les aperçus ThumbHash.
+
 Les exemples se lancent depuis la racine du dépôt. Compile une fois avant les
 commandes locales :
 
