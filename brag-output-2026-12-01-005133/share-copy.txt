@@ -1,0 +1,1 @@
+PixelFlow turns one local image into finished pipeline variants—and leaves every job state where you can find it.

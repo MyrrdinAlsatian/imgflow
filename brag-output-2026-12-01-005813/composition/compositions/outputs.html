@@ -1,0 +1,145 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Geist";
+      src: url("assets/fonts/Geist.woff2") format("woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2") format("woff2");
+      font-weight: 100 900;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      color: var(--color-ink, #e1e3e2);
+      font-family: "Geist", sans-serif;
+    }
+    #out-stage {
+      position: absolute;
+      inset: 0;
+    }
+    #out-title {
+      position: absolute;
+      left: 192px;
+      top: 118px;
+      font-family: var(--font-display, "Outfit"), sans-serif;
+      font-size: 112px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.045em;
+      white-space: nowrap;
+    }
+    #out-title span {
+      display: inline-block;
+    }
+    #out-path {
+      position: absolute;
+      left: 196px;
+      top: 262px;
+      font-family: "Geist Mono", monospace;
+      font-size: 32px;
+      color: #becabc;
+    }
+    #out-row {
+      position: absolute;
+      left: 192px;
+      top: 470px;
+      width: 1536px;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .out-card {
+      flex: 0 0 auto;
+      overflow: hidden;
+      border: 2px solid #3f493f;
+      border-radius: 16px;
+      background: #191c1c;
+    }
+    .out-image {
+      position: relative;
+      height: 306px;
+      display: grid;
+      place-items: center;
+      background-color: #1d2020;
+      background-image: repeating-conic-gradient(#272b2a 0% 25%, #1d2020 0% 50%);
+      background-size: 36px 36px;
+    }
+    .out-image img {
+      display: block;
+      object-fit: contain;
+    }
+    .out-meta {
+      padding: 16px 16px 18px;
+      border-top: 2px solid #3f493f;
+      font-family: "Geist Mono", monospace;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .out-name {
+      font-weight: 500;
+      color: var(--color-ink, #e1e3e2);
+    }
+    .out-size {
+      margin-top: 6px;
+      color: #becabc;
+    }
+  </style>
+  <div id="root" data-composition-id="outputs" data-width="1920" data-height="1080">
+    <div id="out-stage">
+      <h2 id="out-title">
+        <span id="out-w1">One</span> <span id="out-w2">drop.</span> <span id="out-w3">Four</span> <span id="out-w4">WebPs.</span>
+      </h2>
+      <p id="out-path">data/output/9370eaa5-…/</p>
+      <div id="out-row">
+        <div id="out-c1" class="out-card" style="width: 410px">
+          <div class="out-image"><img src="assets/images/image.webp" alt="image.webp output" style="width: 406px; height: 304px" /></div>
+          <div class="out-meta"><p class="out-name">image.webp</p><p class="out-size">1600 × 1200</p></div>
+        </div>
+        <div id="out-c2" class="out-card" style="width: 410px">
+          <div class="out-image"><img src="assets/images/blurred-pixelated.webp" alt="blurred-pixelated.webp output" style="width: 406px; height: 304px" /></div>
+          <div class="out-meta"><p class="out-name">blurred-pixelated.webp</p><p class="out-size">1600 × 1200</p></div>
+        </div>
+        <div id="out-c3" class="out-card" style="width: 340px">
+          <div class="out-image"><img src="assets/images/thumbnail-512.webp" alt="thumbnail-512.webp output" style="width: 240px; height: 180px" /></div>
+          <div class="out-meta"><p class="out-name">thumbnail-512.webp</p><p class="out-size">512 × 384</p></div>
+        </div>
+        <div id="out-c4" class="out-card" style="width: 340px">
+          <div class="out-image"><img src="assets/images/thumbnail-256.webp" alt="thumbnail-256.webp output" style="width: 120px; height: 90px" /></div>
+          <div class="out-meta"><p class="out-name">thumbnail-256.webp</p><p class="out-size">256 × 192</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // Each word lifts from the outline grey to ink; the payoff words land in the accent.
+      const words = [
+        ["#out-w1", "#e1e3e2"],
+        ["#out-w2", "#e1e3e2"],
+        ["#out-w3", "#79db8d"],
+        ["#out-w4", "#79db8d"],
+      ];
+      words.forEach(function (w, i) {
+        tl.fromTo(w[0], { color: "#2a302c", opacity: 0.6 }, { color: w[1], opacity: 1, duration: 0.16, ease: "power2.out" }, 0.08 + i * 0.09);
+      });
+      tl.fromTo("#out-path", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power3.out" }, 0.5);
+
+      // beat-grid: card 1 at 8.52 s, card 2 at 9.02 s, card 3 at 9.52 s, card 4 at 10.02 s
+      ["#out-c1", "#out-c2", "#out-c3", "#out-c4"].forEach(function (id, i) {
+        tl.fromTo(id, { opacity: 0, y: 70, filter: "blur(6px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out" }, 1.02 + i * 0.5);
+      });
+
+      // Whip out to the left; the monitor whips in from the right.
+      tl.to("#out-stage", { x: -160, opacity: 0, filter: "blur(10px)", duration: 0.24, ease: "power3.in" }, 4.74);
+
+      window.__timelines["outputs"] = tl;
+    })();
+  </script>
+</template>

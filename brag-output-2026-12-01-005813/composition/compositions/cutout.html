@@ -1,0 +1,215 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Geist";
+      src: url("assets/fonts/Geist.woff2") format("woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2") format("woff2");
+      font-weight: 100 900;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      color: var(--color-ink, #e1e3e2);
+      font-family: "Geist", sans-serif;
+    }
+    #cut-glow {
+      position: absolute;
+      left: 70px;
+      top: 50px;
+      width: 1200px;
+      height: 960px;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, rgb(121 219 141 / 26%), rgb(121 219 141 / 0%));
+      opacity: 0.4;
+    }
+    #cut-frame {
+      position: absolute;
+      left: 190px;
+      top: 170px;
+      width: 960px;
+      height: 720px;
+      border: 3px solid #3f493f;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #0b0f0f;
+      box-shadow: 0 40px 100px rgb(0 0 0 / 45%);
+    }
+    /* Mechanism adapted from the registry's before-after-wipe: one --cut-split value drives the clip and the divider. */
+    #cut-stage {
+      --cut-split: 0;
+      position: absolute;
+      inset: 0;
+    }
+    .cut-layer,
+    .cut-layer img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .cut-layer img {
+      object-fit: cover;
+    }
+    #cut-after {
+      clip-path: inset(0 calc((100 - var(--cut-split)) * 1%) 0 0);
+      background-color: #1d2020;
+      background-image: repeating-conic-gradient(#272b2a 0% 25%, #1d2020 0% 50%);
+      background-size: 48px 48px;
+    }
+    #cut-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(var(--cut-split) * 1%);
+      width: 8px;
+      margin-left: -4px;
+      background: var(--color-accent, #79db8d);
+      box-shadow: 0 0 28px 6px rgb(121 219 141 / 55%);
+      opacity: 0;
+    }
+    #cut-side {
+      position: absolute;
+      left: 1196px;
+      top: 168px;
+      width: 532px;
+    }
+    #cut-eyebrow {
+      font-family: "Geist Mono", monospace;
+      font-size: 30px;
+      color: var(--color-accent, #79db8d);
+    }
+    #cut-steps {
+      margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .cut-step {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      height: 78px;
+      padding: 0 18px;
+      border: 2px solid #3f493f;
+      border-radius: 14px;
+      background: #191c1c;
+      font-family: "Geist Mono", monospace;
+      font-size: 28px;
+      letter-spacing: -0.01em;
+      color: #becabc;
+      white-space: nowrap;
+    }
+    .cut-step b {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: #272b2a;
+      color: #becabc;
+      font-size: 28px;
+      font-weight: 500;
+    }
+    #cut-caption {
+      margin-top: 44px;
+      font-family: var(--font-display, "Outfit"), sans-serif;
+      font-size: 52px;
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+    }
+    #cut-caption span {
+      display: block;
+    }
+    .cut-accent {
+      color: var(--color-accent, #79db8d);
+    }
+  </style>
+  <div id="root" data-composition-id="cutout" data-width="1920" data-height="1080">
+    <div id="cut-glow"></div>
+    <div id="cut-frame">
+      <div id="cut-stage">
+        <div id="cut-before" class="cut-layer"><img src="assets/images/photo.jpg" alt="Sample photo before background removal" /></div>
+        <div id="cut-after" class="cut-layer"><img src="assets/images/cutout.png" alt="Sample photo after background removal" /></div>
+        <div id="cut-divider"></div>
+      </div>
+    </div>
+    <div id="cut-side">
+      <p id="cut-eyebrow">pipeline: web</p>
+      <div id="cut-steps">
+        <div id="cut-s1" class="cut-step"><b>1</b><span>normalize</span></div>
+        <div id="cut-s2" class="cut-step"><b>2</b><span>resize · 1600 px</span></div>
+        <div id="cut-s3" class="cut-step"><b>3</b><span>remove-background · BEN2</span></div>
+        <div id="cut-s4" class="cut-step"><b>4</b><span>export · 4 variants</span></div>
+      </div>
+      <h2 id="cut-caption">
+        <span id="cut-l1">BEN2 removes</span>
+        <span id="cut-l2">the background.</span>
+        <span id="cut-l3" class="cut-accent">On CPU. Offline.</span>
+      </h2>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const SCENE_START = 3;
+      const BASS = [0,36,0,63,0,58,0,56,0,54,0,53,0,52,0,52,0,5,0,46,0,45,0,46,0,46,0,46,0,45,0,44,0,44,0,44,0,45,0,45,0,42,0,42,0,43,0,43,0,44,0,45,0,48,0,47,0,45,0,45,0,43,0,37,0,36,0,37,0,38,0,39,0,41,0,44,0,43,0,41,0,42,0,42,0,4,0,39,0,39,0,37,0,37,0,38,0,4,0,41,0,38,0,39,0,4,0,36,0,35,0,36,0,37,0,37,0,38,0,38,0,22,0,3,0,38,0,35,0,34,0,35,0,37,0,37,0,33,0,32,0,31,0,32,0,31,0,31,0,31,0,3,0,28,0,28,0,29,0,28,0,27,0,26,0,26,0,25,0,26,0,27,0,28,0,27,0,26,0,26,0,26,0,25,0,24,0,25,0,25,0,26,0,28,0,3,0,29,0,26,0,26,0,25,0,23,0,22,0,22,0,21,0,21,0,22,0,24,0,24,0,24,0,24,0,25,0,23,0,22,0,22,0,23,0,23,0,23,0,26,0,4,0,49,0,43,0,41,0,4,0,4,0,41,0,43,0,41,0,38,0,38,0,39,0,4,0,41,0,41,0,4,0,39,0,39,0,41,0,41,0,38,0,38,0,38,0,38,0,38,0,4,0,45,0,44,0,48,0,63,0,58,0,43,0,39,0,38,0,38,0,39,0,42,0,45,0,43,0,41,0,41,0,42,0,39,0,38,0,37,0,36,0,36,0,37,0,4,0,4,0,38,0,38,0,39,0,37,0,35,0,35,0,35,0,36,0,38,0,4,0,39,0,42,0,31,0,31,0,32,0,31,0,32,0,33,0,3,0,3,0,3,0,3,0,32,0,32,0,32,0,32,0,29,0,3,0,32,0,32,0,3,0,3,0,3,0,31,0,32,0,33,0,37,0,35,0,32,0,32,0,32,0,3,0,29,0,29,0,29,0,28,0,3,0,32,0,3,0,28,0,3,0,31,0,29,0,27,0,28,0,27,0,26,0,27,0,28,0,27,0,26,0,26,0,28,0,26,0,24,0,24,0,25,0,26,0,27,0,29,0,47,0,57,0,56,0,54,0,54,0,54,0,55,0,55,0,51,0,47,0,47,0,48,0,48,0,48,0,48,0,46,0,44,0,45,0,47,0,47,0,47,0,46,0,46,0,46,0,47,0,48,0,49,0,48,0,47,0,47,0,46,0,42,0,4,0,42,0,42,0,43,0,45,0,48,0,46,0,45,0,46,0,48,0,47,0,45,0,44,0,43,0,42,0,42,0,45,0,46,0,43,0,44,0,46,0,45,0,42,0,43,0,44,0,48,0,52,0,51,0,33,0,35,0,37,0,35,0,34,0,34,0,36,0,37,0,32,0,31,0,31,0,32,0,33,0,33,0,33,0,31,0,29,0,29,0,29,0,29,0,27,0,27,0,26,0,26,0,26,0,26,0,26,0,25,0,25,0,26,0,26,0,25,0,25,0,25,0,26,0,27,0,27,0,3,0,28,0,27,0,27,0,25,0,23,0,22,0,22,0,22,0,21,0,22,0,24,0,24,0,24,0,25,0,25,0,23,0,22,0,23,0,23,0,23,0,24,0,26,0,39,0,48,0,43,0,41,0,41,0,42,0,44,0,46,0,43,0,41,0,4,0,41,0,42,0,42,0,44,0,43,0,41,0,4,0,42,0,43,0,42,0,41,0,4,0,39,0,4,0,41,0,44,0,44,0,43,0,43,0,41,0,37,0,36,0,38,0,39,0,4,0,43,0,44,0,42,0,4,0,41,0,42,0,4,0,39,0,39,0,39,0,37,0,37,0,39,0,4,0,38,0,38,0,38,0,38,0,36,0,36,0,36,0,36,0,37,0,39,0,48,0,44,0,34,0,33,0,34,0,33,0,33,0,35,0,32,0,31,0,31,0,31,0,31,0,32,0,34,0,33,0,31,0,31,0,33,0,33,0,32,0,32,0,32,0,33,0,33,0,33,0,37,0,35,0,35,0,4,0,36,0,33,0,28,0,26,0,27,0,27,0,3,0,33,0,3,0,3,0,3,0,31,0,31,0,28,0,29,0,27,0,25,0,26,0,27,0,27,0,26,0,27,0,29,0,27,0,26,0,27,0,27,0,28,0,28,0,27,0,64,1,0,0,78,0,59,0,46,0,52,0,57,0,59,0,57,0,53,0,53,0,55,0,55,0,56,0,55,0,67,0,85,1,0,0,42,0,38,0,45,0,49,0,52,0,52,0,52,0,53,0,53,0,53,0,53,0,52,0,54,0,68,0,86,0,46,0,32,0,46,0,52,0,54,0,53,0,54,0,56,0,56,0,55,0,54,0,52,0,59,0,91,0,78,0,53,0,39,0,42,0,47,0,51,0,48,0,48,0,49,0,51,0,53,0,53,0,49,0,61,0,77,0,87,0,53,0,43,0,5,0,53,0,54,0,48,0,47,0,46,0,47,0,47,0,47,0,46,0,69,0,83,0,94,0,48,0,31,0,38,0,41,0,41,0,4,0,41,0,42,0,44,0,43,0,45,0,45,0,56,0,75,0,83,0,35,0,3,0,37,0,4,0,42,0,4,0,4,0,4,0,41,0,38,0,37,0,33,0,55,0,71,0,78,0,39,0,25,0,28,0,31,0,31,0,3,0,28,0,28,0,29,0,28,0,29,0,3,0,64,0,81,0,91,0,66,0,46,0,46,0,5,0,5,0,47,0,44,0,44,0,46,0,46,0,47,0,47,0,64,0,82,0,92,0,36,0,22,0,38,0,43,0,45,0,45,0,46,0,47,0,49,0,48,0,48,0,41];
+      const tl = gsap.timeline({ paused: true });
+
+      // Arrives slightly large, matching the file that rushed in from the drop scene.
+      tl.fromTo("#cut-frame", { opacity: 0, scale: 1.06, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 0);
+      tl.fromTo("#cut-eyebrow", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.12);
+      ["#cut-s1", "#cut-s2", "#cut-s3", "#cut-s4"].forEach(function (id, i) {
+        tl.fromTo(id, { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.35, ease: "expo.out" }, 0.14 + i * 0.06);
+      });
+
+      // beat-grid: chips light at 3.52, 4.02, 4.52, 5.52 s (local 0.52, 1.02, 1.52, 2.52)
+      const lightAt = [0.52, 1.02, 1.52, 2.52];
+      lightAt.forEach(function (t, i) {
+        const id = "#cut-s" + (i + 1);
+        tl.to(id, { borderColor: "#79db8d", backgroundColor: "#1d2a21", color: "#e1e3e2", duration: 0.12, ease: "power2.out" }, t);
+        tl.to(id + " b", { backgroundColor: "#79db8d", color: "#003916", duration: 0.12, ease: "power2.out" }, t);
+        if (i < lightAt.length - 1) {
+          tl.to(id, { borderColor: "#3f493f", backgroundColor: "#191c1c", color: "#becabc", duration: 0.2, ease: "power2.out" }, lightAt[i + 1]);
+        }
+      });
+
+      // beat-locked: BEN2 wipe starts on the 4.52 s beat with the reveal hit.
+      tl.fromTo("#cut-divider", { opacity: 0 }, { opacity: 1, duration: 0.1, ease: "power1.out" }, 1.52);
+      tl.fromTo("#cut-stage", { "--cut-split": 0 }, { "--cut-split": 100, duration: 0.9, ease: "power2.inOut" }, 1.52);
+      tl.to("#cut-divider", { opacity: 0, duration: 0.15, ease: "power1.in" }, 2.38);
+
+      ["#cut-l1", "#cut-l2", "#cut-l3"].forEach(function (id, i) {
+        tl.fromTo(id, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power3.out" }, 1.62 + i * 0.1);
+      });
+
+      // Audio-reactive glow: smoothed per-frame bass from assets/audio-energy.json.
+      const fps = 30;
+      const first = Math.round(SCENE_START * fps);
+      const EXIT = 4.28;
+      for (let f = 0; f < Math.round(EXIT * fps); f++) {
+        let sum = 0;
+        let n = 0;
+        for (let k = -3; k <= 3; k++) {
+          const v = BASS[first + f + k];
+          if (v !== undefined) {
+            sum += v;
+            n++;
+          }
+        }
+        const bass = n ? sum / n : 0;
+        tl.set("#cut-glow", { opacity: 0.3 + bass * 0.45 }, f / fps);
+      }
+
+      tl.to(["#cut-frame", "#cut-side"], { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, EXIT);
+      tl.to("#cut-glow", { opacity: 0, scale: 0.9, duration: 0.18, ease: "power3.in" }, EXIT);
+
+      window.__timelines["cutout"] = tl;
+    })();
+  </script>
+</template>

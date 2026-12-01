@@ -1,0 +1,1 @@
+Drop one photo into a folder. PixelFlow cuts out the background with BEN2 on your CPU and hands back four web-ready WebPs, with no network needed once the model is cached.

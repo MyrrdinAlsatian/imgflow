@@ -1,0 +1,422 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Geist";
+      src: url("assets/fonts/Geist.woff2") format("woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2") format("woff2");
+      font-weight: 100 900;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      color: var(--color-ink, #e1e3e2);
+      font-family: "Geist", sans-serif;
+    }
+    #mon-screen {
+      position: absolute;
+      left: 160px;
+      top: 116px;
+      width: 1600px;
+      height: 848px;
+      overflow: hidden;
+      border: 2px solid #3f493f;
+      border-radius: 22px;
+      background: #111414;
+      box-shadow: 0 40px 110px rgb(0 0 0 / 50%);
+    }
+    .mon-topbar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      height: 86px;
+      padding: 0 40px;
+      border-bottom: 2px solid #3f493f;
+      background: #0b0f0f;
+    }
+    .mon-mark {
+      display: grid;
+      place-items: center;
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      background: #79db8d;
+      color: #003916;
+      font-family: var(--font-display, "Outfit"), sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .mon-brand {
+      font-family: var(--font-display, "Outfit"), sans-serif;
+      font-size: 30px;
+      font-weight: 600;
+    }
+    .mon-nav {
+      display: flex;
+      gap: 6px;
+      margin-left: 28px;
+    }
+    .mon-nav span {
+      padding: 10px 16px;
+      border: 2px solid transparent;
+      border-radius: 10px;
+      color: #becabc;
+      font-size: 22px;
+      font-weight: 500;
+    }
+    .mon-nav .mon-current {
+      border-color: #3f493f;
+      background: #191c1c;
+      color: #e1e3e2;
+    }
+    .mon-hint {
+      margin-left: auto;
+      color: #becabc;
+      font-size: 20px;
+    }
+    .mon-button {
+      padding: 10px 18px;
+      border: 2px solid #3f493f;
+      border-radius: 10px;
+      background: #0b0f0f;
+      font-size: 21px;
+      font-weight: 500;
+    }
+    .mon-body {
+      padding: 30px 40px 0;
+    }
+    .mon-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+    .mon-eyebrow {
+      color: #becabc;
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .mon-h1 {
+      margin-top: 6px;
+      font-family: var(--font-display, "Outfit"), sans-serif;
+      font-size: 44px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .mon-subtitle {
+      margin-top: 6px;
+      color: #becabc;
+      font-size: 28px;
+    }
+    .mon-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 18px;
+      border: 2px solid #3f493f;
+      border-radius: 999px;
+      font-size: 28px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .mon-pill::before {
+      content: "";
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .mon-live {
+      color: #79db8d;
+      background: #3f493f;
+      font-size: 20px;
+    }
+    .mon-running {
+      color: #93ccff;
+      background: #003351;
+    }
+    .mon-published {
+      color: #79db8d;
+      background: #3f493f;
+    }
+    .mon-chips {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 8px;
+      margin-top: 24px;
+    }
+    .mon-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border: 2px solid #3f493f;
+      border-radius: 10px;
+      background: #191c1c;
+      color: #becabc;
+      font-size: 20px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .mon-chip.mon-current {
+      border-color: #79db8d;
+      background: #0b0f0f;
+      color: #e1e3e2;
+    }
+    .mon-count {
+      position: relative;
+      display: inline-block;
+      min-width: 14px;
+      font-family: "Geist Mono", monospace;
+      font-size: 19px;
+    }
+    .mon-count i {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-style: normal;
+    }
+    .mon-job {
+      margin-top: 24px;
+      overflow: hidden;
+      border: 2px solid #3f493f;
+      border-radius: 16px;
+      background: #0b0f0f;
+    }
+    .mon-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 26px;
+    }
+    .mon-file {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .mon-filemark {
+      display: grid;
+      place-items: center;
+      width: 66px;
+      height: 66px;
+      border: 2px solid #3f493f;
+      border-radius: 10px;
+      background: #191c1c;
+      color: #93ccff;
+      font-family: "Geist Mono", monospace;
+      font-size: 18px;
+      font-weight: 500;
+    }
+    .mon-name {
+      font-size: 32px;
+      font-weight: 600;
+    }
+    .mon-id {
+      margin-top: 4px;
+      color: #becabc;
+      font-family: "Geist Mono", monospace;
+      font-size: 19px;
+    }
+    .mon-meta {
+      margin-top: 4px;
+      color: #becabc;
+      font-size: 20px;
+    }
+    .mon-badge-slot {
+      position: relative;
+      width: 210px;
+      height: 52px;
+    }
+    .mon-badge-slot .mon-pill {
+      position: absolute;
+      right: 0;
+      top: 0;
+    }
+    .mon-inspector {
+      padding: 20px 26px 24px;
+      border-top: 2px solid #3f493f;
+      background: #191c1c;
+    }
+    .mon-h3 {
+      font-family: var(--font-display, "Outfit"), sans-serif;
+      font-size: 28px;
+      font-weight: 600;
+    }
+    .mon-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .mon-panel {
+      min-height: 150px;
+      padding: 18px 20px;
+      border: 2px solid #3f493f;
+      border-radius: 14px;
+      background: #0b0f0f;
+    }
+    .mon-h4 {
+      color: #becabc;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .mon-attempt {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+    }
+    .mon-attempt-title {
+      font-size: 28px;
+      font-weight: 500;
+    }
+    .mon-attempt-time {
+      margin-top: 4px;
+      color: #becabc;
+      font-family: "Geist Mono", monospace;
+      font-size: 18px;
+    }
+    .mon-outputs {
+      position: relative;
+      margin-top: 16px;
+      height: 88px;
+    }
+    .mon-empty {
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: #becabc;
+      font-size: 28px;
+    }
+    .mon-links {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 26px;
+      width: 100%;
+    }
+    .mon-links span {
+      color: #79db8d;
+      font-size: 28px;
+      text-decoration: underline;
+      text-underline-offset: 5px;
+      white-space: nowrap;
+    }
+  </style>
+  <div id="root" data-composition-id="monitor" data-width="1920" data-height="1080">
+    <div id="mon-screen">
+      <header class="mon-topbar" data-layout-ignore>
+        <span class="mon-mark" data-layout-ignore>PF</span>
+        <span class="mon-brand" data-layout-ignore>PixelFlow</span>
+        <nav class="mon-nav" data-layout-ignore><span data-layout-ignore>Overview</span><span class="mon-current" data-layout-ignore>Jobs</span><span data-layout-ignore>Service</span><span data-layout-ignore>Storage</span></nav>
+        <span class="mon-hint" data-layout-ignore>Auto-refresh every 5 s</span>
+        <span class="mon-button" data-layout-ignore>Refresh</span>
+      </header>
+      <div class="mon-body">
+        <div class="mon-heading">
+          <div>
+            <p class="mon-eyebrow" data-layout-ignore>Operations</p>
+            <h1 class="mon-h1">Image pipeline monitor</h1>
+            <p class="mon-subtitle">Follow persisted job states, attempts and pipeline node history.</p>
+          </div>
+          <span class="mon-pill mon-live" data-layout-ignore>Auto-refresh active</span>
+        </div>
+        <div class="mon-chips" data-layout-ignore>
+          <span class="mon-chip mon-current" data-layout-ignore>All <span class="mon-count" data-layout-ignore>1</span></span>
+          <span class="mon-chip" data-layout-ignore>Claiming <span class="mon-count" data-layout-ignore>0</span></span>
+          <span class="mon-chip" data-layout-ignore>Pending <span class="mon-count" data-layout-ignore>0</span></span>
+          <span class="mon-chip" data-layout-ignore>Running <span class="mon-count" data-layout-ignore><i id="mon-run-1" data-layout-ignore>1</i><i id="mon-run-0" data-layout-ignore>0</i>&nbsp;</span></span>
+          <span class="mon-chip" data-layout-ignore>Retry <span class="mon-count" data-layout-ignore>0</span></span>
+          <span class="mon-chip" data-layout-ignore>Published <span class="mon-count" data-layout-ignore><i id="mon-pub-0" data-layout-ignore>0</i><i id="mon-pub-1" data-layout-ignore>1</i>&nbsp;</span></span>
+          <span class="mon-chip" data-layout-ignore>Failing <span class="mon-count" data-layout-ignore>0</span></span>
+          <span class="mon-chip" data-layout-ignore>Completed <span class="mon-count" data-layout-ignore>0</span></span>
+          <span class="mon-chip" data-layout-ignore>Failed <span class="mon-count" data-layout-ignore>0</span></span>
+          <span class="mon-chip" data-layout-ignore>Cancelled <span class="mon-count" data-layout-ignore>0</span></span>
+        </div>
+        <article id="mon-job" class="mon-job">
+          <div class="mon-summary">
+            <div class="mon-file">
+              <span class="mon-filemark" data-layout-ignore>IMG</span>
+              <div>
+                <p class="mon-name">photo.jpg</p>
+                <p class="mon-id" data-layout-ignore>9370eaa5-9092-4990-af1d-3879556181b5</p>
+                <p class="mon-meta" data-layout-ignore>web · Dec 1, 2026, 12:58 AM</p>
+              </div>
+            </div>
+            <div class="mon-badge-slot" data-layout-allow-overlap>
+              <span id="mon-job-running" class="mon-pill mon-running">running</span>
+              <span id="mon-job-published" class="mon-pill mon-published">published</span>
+            </div>
+          </div>
+          <section class="mon-inspector">
+            <h3 class="mon-h3">Persisted execution history</h3>
+            <div class="mon-grid">
+              <div class="mon-panel">
+                <h4 class="mon-h4" data-layout-ignore>Attempts</h4>
+                <div class="mon-attempt">
+                  <div>
+                    <p class="mon-attempt-title">Attempt 1</p>
+                    <p class="mon-attempt-time" data-layout-ignore>Dec 1, 2026, 12:58 AM</p>
+                  </div>
+                  <div class="mon-badge-slot" data-layout-allow-overlap>
+                    <span id="mon-att-running" class="mon-pill mon-running">running</span>
+                    <span id="mon-att-published" class="mon-pill mon-published">published</span>
+                  </div>
+                </div>
+              </div>
+              <div class="mon-panel">
+                <h4 class="mon-h4" data-layout-ignore>Published outputs</h4>
+                <div class="mon-outputs" data-layout-allow-overlap>
+                  <p id="mon-empty" class="mon-empty">No published outputs.</p>
+                  <div class="mon-links">
+                    <span id="mon-o1">image.webp</span>
+                    <span id="mon-o2">blurred-pixelated.webp</span>
+                    <span id="mon-o3">thumbnail-256.webp</span>
+                    <span id="mon-o4">thumbnail-512.webp</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </article>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // Whip in from the right, matching the outputs scene's exit.
+      tl.fromTo("#mon-screen", { x: 180, opacity: 0, filter: "blur(10px)" }, { x: 0, opacity: 1, filter: "blur(0px)", duration: 0.34, ease: "expo.out" }, 0);
+
+      tl.set(["#mon-job-published", "#mon-att-published", "#mon-run-0", "#mon-pub-1"], { opacity: 0 }, 0);
+      tl.set(["#mon-o1", "#mon-o2", "#mon-o3", "#mon-o4"], { opacity: 0 }, 0);
+
+      // beat-grid: the job publishes on the 13.52 s beat, with the click.
+      const FLIP = 1.02;
+      tl.to(["#mon-job-running", "#mon-att-running", "#mon-run-1", "#mon-pub-0"], { opacity: 0, duration: 0.12, ease: "power2.in" }, FLIP);
+      tl.fromTo(["#mon-job-published", "#mon-att-published", "#mon-run-0", "#mon-pub-1"], { opacity: 0, filter: "blur(4px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out", immediateRender: false }, FLIP + 0.06);
+      tl.fromTo("#mon-job", { borderColor: "#3f493f" }, { borderColor: "#79db8d", duration: 0.15, ease: "power2.out", immediateRender: false }, FLIP);
+      tl.to("#mon-job", { borderColor: "#3f493f", duration: 0.6, ease: "power2.inOut" }, FLIP + 0.6);
+
+      // beat-grid: outputs list at 14.02, 14.52, 15.02, 15.52 s, then the set holds.
+      tl.to("#mon-empty", { opacity: 0, duration: 0.12, ease: "power2.in" }, 1.4);
+      ["#mon-o1", "#mon-o2", "#mon-o3", "#mon-o4"].forEach(function (id, i) {
+        tl.fromTo(id, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power3.out", immediateRender: false }, 1.52 + i * 0.5);
+      });
+
+      tl.to("#mon-screen", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, 4.3);
+
+      window.__timelines["monitor"] = tl;
+    })();
+  </script>
+</template>

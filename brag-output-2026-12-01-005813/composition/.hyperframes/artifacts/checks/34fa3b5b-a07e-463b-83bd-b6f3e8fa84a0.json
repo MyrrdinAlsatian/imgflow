@@ -1,0 +1,848 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 6
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 3,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-drop\" is 0.19s but its slot (data-duration) is 0.60s — the slot is shortened to the media length when rendered. Set data-duration to ~0.19s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "20.5",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-wipe\" is 0.19s but its slot (data-duration) is 0.50s — the slot is shortened to the media length when rendered. Set data-duration to ~0.19s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "20.5",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-publish\" is 0.01s but its slot (data-duration) is 0.30s — the slot is shortened to the media length when rendered. Set data-duration to ~0.01s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "20.5",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      }
+    ]
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 1,
+    "findings": [
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.139,
+        "selector": "#drop-folder-tab",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1235,
+          "top": 483.5,
+          "right": 1406.61,
+          "bottom": 517.5,
+          "width": 171.61,
+          "height": 34
+        },
+        "containerSelector": "#drop-file > img:nth-of-type(1)",
+        "text": "data/input/",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.44,
+        "dataAttributes": {},
+        "sourceFile": "compositions/drop.html",
+        "bbox": {
+          "x": 1235,
+          "y": 483.5,
+          "width": 171.61,
+          "height": 34
+        },
+        "firstSeen": 1.139,
+        "lastSeen": 1.139,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.139
+        ]
+      }
+    ],
+    "duration": 20.5,
+    "samples": [
+      1.139,
+      3.417,
+      5.694,
+      7.972,
+      10.25,
+      12.528,
+      14.806,
+      17.083,
+      19.361
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 1,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.139,
+      5.694,
+      10.25,
+      14.806,
+      19.361
+    ],
+    "checked": 81,
+    "passed": 81
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 5,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "first_frame_empty",
+        "severity": "warning",
+        "message": "Frame 0 is covered by #ground: an opaque element over the canvas hides every other clip, and the first frame is the thumbnail on social players. Move it below the content; see canvas_covered.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 2 text elements stay under it for 0.5 s or more, the smallest \"photo.jpg\" at 24 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "photo.jpg",
+        "selector": "#drop-file > p:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/drop.html",
+        "bbox": {
+          "x": 1355.9,
+          "y": 150.59,
+          "width": 132.02,
+          "height": 43.55
+        },
+        "time": 0.875,
+        "times": [
+          0.25,
+          0.875
+        ],
+        "fontPx": 24,
+        "floorPx": 28,
+        "seconds": 2,
+        "elements": [
+          {
+            "selector": "#drop-file > p:nth-of-type(1)",
+            "text": "photo.jpg",
+            "fontPx": 24,
+            "time": 0.875,
+            "seconds": 2
+          },
+          {
+            "selector": "#drop-folder-tab",
+            "text": "data/input/",
+            "fontPx": 26,
+            "time": 0.25,
+            "seconds": 2.75
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 9 text elements stay under it for 0.5 s or more, the smallest \"1\" at 20 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "1",
+        "selector": "#cut-s1 > b:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/cutout.html",
+        "bbox": {
+          "x": 1261.71,
+          "y": 256,
+          "width": 12,
+          "height": 26
+        },
+        "time": 3.25,
+        "times": [
+          3.25,
+          3.25,
+          3.25,
+          3.375,
+          3.375,
+          3.375,
+          3.375,
+          3.375,
+          3.375
+        ],
+        "fontPx": 20,
+        "floorPx": 28,
+        "seconds": 4.25,
+        "elements": [
+          {
+            "selector": "#cut-s1 > b:nth-of-type(1)",
+            "text": "1",
+            "fontPx": 20,
+            "time": 3.25,
+            "seconds": 4.25
+          },
+          {
+            "selector": "#cut-s2 > b:nth-of-type(1)",
+            "text": "2",
+            "fontPx": 20,
+            "time": 3.375,
+            "seconds": 4.125
+          },
+          {
+            "selector": "#cut-s3 > b:nth-of-type(1)",
+            "text": "3",
+            "fontPx": 20,
+            "time": 3.375,
+            "seconds": 4.125
+          },
+          {
+            "selector": "#cut-s4 > b:nth-of-type(1)",
+            "text": "4",
+            "fontPx": 20,
+            "time": 3.375,
+            "seconds": 4.125
+          },
+          {
+            "selector": "#cut-eyebrow",
+            "text": "pipeline: web",
+            "fontPx": 26,
+            "time": 3.25,
+            "seconds": 4.25
+          },
+          {
+            "selector": "#cut-s1 > span:nth-of-type(1)",
+            "text": "normalize",
+            "fontPx": 26,
+            "time": 3.25,
+            "seconds": 4.25
+          },
+          {
+            "selector": "#cut-s2 > span:nth-of-type(1)",
+            "text": "resize · 1600 px",
+            "fontPx": 26,
+            "time": 3.375,
+            "seconds": 4.125
+          },
+          {
+            "selector": "#cut-s3 > span:nth-of-type(1)",
+            "text": "remove-background · BEN2",
+            "fontPx": 26,
+            "time": 3.375,
+            "seconds": 4.125
+          },
+          {
+            "selector": "#cut-s4 > span:nth-of-type(1)",
+            "text": "export · 4 variants",
+            "fontPx": 26,
+            "time": 3.375,
+            "seconds": 4.125
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 8 text elements stay under it for 0.5 s or more, the smallest \"1600 × 1200\" at 20 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "1600 × 1200",
+        "selector": "#out-c1 > div:nth-of-type(2) > p:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/outputs.html",
+        "bbox": {
+          "x": 214,
+          "y": 870.63,
+          "width": 132,
+          "height": 26
+        },
+        "time": 8.625,
+        "times": [
+          8.625,
+          8.625,
+          9.125,
+          9.125,
+          9.625,
+          9.625,
+          10.125,
+          10.125
+        ],
+        "fontPx": 20,
+        "floorPx": 28,
+        "seconds": 3.875,
+        "elements": [
+          {
+            "selector": "#out-c1 > div:nth-of-type(2) > p:nth-of-type(2)",
+            "text": "1600 × 1200",
+            "fontPx": 20,
+            "time": 8.625,
+            "seconds": 3.875
+          },
+          {
+            "selector": "#out-c2 > div:nth-of-type(2) > p:nth-of-type(2)",
+            "text": "1600 × 1200",
+            "fontPx": 20,
+            "time": 9.125,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#out-c3 > div:nth-of-type(2) > p:nth-of-type(2)",
+            "text": "512 × 384",
+            "fontPx": 20,
+            "time": 9.625,
+            "seconds": 2.875
+          },
+          {
+            "selector": "#out-c4 > div:nth-of-type(2) > p:nth-of-type(2)",
+            "text": "256 × 192",
+            "fontPx": 20,
+            "time": 10.125,
+            "seconds": 2.375
+          },
+          {
+            "selector": "#out-c1 > div:nth-of-type(2) > p:nth-of-type(1)",
+            "text": "image.webp",
+            "fontPx": 22,
+            "time": 8.625,
+            "seconds": 3.875
+          },
+          {
+            "selector": "#out-c2 > div:nth-of-type(2) > p:nth-of-type(1)",
+            "text": "blurred-pixelated.webp",
+            "fontPx": 22,
+            "time": 9.125,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#out-c3 > div:nth-of-type(2) > p:nth-of-type(1)",
+            "text": "thumbnail-512.webp",
+            "fontPx": 22,
+            "time": 9.625,
+            "seconds": 2.875
+          },
+          {
+            "selector": "#out-c4 > div:nth-of-type(2) > p:nth-of-type(1)",
+            "text": "thumbnail-256.webp",
+            "fontPx": 22,
+            "time": 10.125,
+            "seconds": 2.375
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 48 text elements stay under it for 0.5 s or more, the smallest \"Operations\" at 17 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Operations",
+        "selector": "p.mon-eyebrow",
+        "dataAttributes": {},
+        "sourceFile": "compositions/monitor.html",
+        "bbox": {
+          "x": 225.09,
+          "y": 202,
+          "width": 115.92,
+          "height": 22
+        },
+        "time": 12.625,
+        "times": [
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          13.75,
+          13.75,
+          13.75,
+          13.75,
+          14.125,
+          14.625,
+          15.125,
+          15.625
+        ],
+        "fontPx": 17,
+        "floorPx": 28,
+        "seconds": 4.375,
+        "elements": [
+          {
+            "selector": "p.mon-eyebrow",
+            "text": "Operations",
+            "fontPx": 17,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-grid > div:nth-of-type(1) > h4:nth-of-type(1)",
+            "text": "Attempts",
+            "fontPx": 17,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-grid > div:nth-of-type(2) > h4:nth-of-type(1)",
+            "text": "Published outputs",
+            "fontPx": 17,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "span.mon-filemark",
+            "text": "IMG",
+            "fontPx": 18,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "p.mon-attempt-time",
+            "text": "Dec 1, 2026, 12:58 AM",
+            "fontPx": 18,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "span.mon-pill.mon-live",
+            "text": "Auto-refresh active",
+            "fontPx": 19,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "span.mon-chip.mon-current > span:nth-of-type(1)",
+            "text": "1",
+            "fontPx": 19,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(2) > span:nth-of-type(1)",
+            "text": "0",
+            "fontPx": 19,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "0",
+            "fontPx": 19,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "#mon-run-1",
+            "text": "1",
+            "fontPx": 19,
+            "time": 12.625,
+            "seconds": 1.125
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(5) > span:nth-of-type(1)",
+            "text": "0",
+            "fontPx": 19,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "#mon-pub-0",
+            "text": "0",
+            "fontPx": 19,
+            "time": 12.625,
+            "seconds": 1.125
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(7) > span:nth-of-type(1)",
+            "text": "0",
+            "fontPx": 19,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(8) > span:nth-of-type(1)",
+            "text": "0",
+            "fontPx": 19,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(9) > span:nth-of-type(1)",
+            "text": "0",
+            "fontPx": 19,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(10) > span:nth-of-type(1)",
+            "text": "0",
+            "fontPx": 19,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "p.mon-id",
+            "text": "9370eaa5-9092-4990-af1d-3879556181b5",
+            "fontPx": 19,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "#mon-job-running",
+            "text": "running",
+            "fontPx": 19,
+            "time": 12.625,
+            "seconds": 1.125
+          },
+          {
+            "selector": "#mon-att-running",
+            "text": "running",
+            "fontPx": 19,
+            "time": 12.625,
+            "seconds": 1.125
+          },
+          {
+            "selector": "#mon-run-0",
+            "text": "0",
+            "fontPx": 19,
+            "time": 13.75,
+            "seconds": 3.25
+          },
+          {
+            "selector": "#mon-pub-1",
+            "text": "1",
+            "fontPx": 19,
+            "time": 13.75,
+            "seconds": 3.25
+          },
+          {
+            "selector": "#mon-job-published",
+            "text": "published",
+            "fontPx": 19,
+            "time": 13.75,
+            "seconds": 3.25
+          },
+          {
+            "selector": "#mon-att-published",
+            "text": "published",
+            "fontPx": 19,
+            "time": 13.75,
+            "seconds": 3.25
+          },
+          {
+            "selector": "span.mon-hint",
+            "text": "Auto-refresh every 5 s",
+            "fontPx": 20,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "span.mon-chip.mon-current",
+            "text": "All",
+            "fontPx": 20,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(2)",
+            "text": "Claiming",
+            "fontPx": 20,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(3)",
+            "text": "Pending",
+            "fontPx": 20,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(4)",
+            "text": "Running",
+            "fontPx": 20,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(5)",
+            "text": "Retry",
+            "fontPx": 20,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(6)",
+            "text": "Published",
+            "fontPx": 20,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(7)",
+            "text": "Failing",
+            "fontPx": 20,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(8)",
+            "text": "Completed",
+            "fontPx": 20,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(9)",
+            "text": "Failed",
+            "fontPx": 20,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "div.mon-chips > span:nth-of-type(10)",
+            "text": "Cancelled",
+            "fontPx": 20,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "p.mon-meta",
+            "text": "web · Dec 1, 2026, 12:58 AM",
+            "fontPx": 20,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "span.mon-button",
+            "text": "Refresh",
+            "fontPx": 21,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "#mon-empty",
+            "text": "No published outputs.",
+            "fontPx": 21,
+            "time": 12.625,
+            "seconds": 1.375
+          },
+          {
+            "selector": "span.mon-mark",
+            "text": "PF",
+            "fontPx": 22,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "nav.mon-nav > span:nth-of-type(1)",
+            "text": "Overview",
+            "fontPx": 22,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "nav.mon-nav > span:nth-of-type(2)",
+            "text": "Jobs",
+            "fontPx": 22,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "nav.mon-nav > span:nth-of-type(3)",
+            "text": "Service",
+            "fontPx": 22,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "nav.mon-nav > span:nth-of-type(4)",
+            "text": "Storage",
+            "fontPx": 22,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "p.mon-subtitle",
+            "text": "Follow persisted job states, attempts and pipeline node history.",
+            "fontPx": 22,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "p.mon-attempt-title",
+            "text": "Attempt 1",
+            "fontPx": 23,
+            "time": 12.625,
+            "seconds": 4.375
+          },
+          {
+            "selector": "#mon-o1",
+            "text": "image.webp",
+            "fontPx": 23,
+            "time": 14.125,
+            "seconds": 2.875
+          },
+          {
+            "selector": "#mon-o2",
+            "text": "blurred-pixelated.webp",
+            "fontPx": 23,
+            "time": 14.625,
+            "seconds": 2.375
+          },
+          {
+            "selector": "#mon-o3",
+            "text": "thumbnail-256.webp",
+            "fontPx": 23,
+            "time": 15.125,
+            "seconds": 1.875
+          },
+          {
+            "selector": "#mon-o4",
+            "text": "thumbnail-512.webp",
+            "fontPx": 23,
+            "time": 15.625,
+            "seconds": 1.375
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 164
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

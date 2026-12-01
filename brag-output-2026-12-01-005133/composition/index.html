@@ -1,0 +1,338 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"color-ground","type":"color","label":"Background","default":"#111414"},
+    {"id":"color-ink","type":"color","label":"Text","default":"#e1e3e2"},
+    {"id":"color-accent","type":"color","label":"Accent","default":"#79db8d"},
+    {"id":"font-display","type":"string","label":"Display font","default":"Outfit"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: var(--color-ground);
+        --ink: var(--color-ink);
+        --accent: var(--color-accent);
+        --blue: #93ccff;
+        --surface: #191c1c;
+        --surface-low: #1d2020;
+        --outline: #3f493f;
+        --font-display: var(--font-display);
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--ground);
+        color: var(--ink);
+        font-family: Inter, "Segoe UI", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--ground);
+        font-family: var(--font-display);
+      }
+      .clip { position: absolute; }
+      .eyebrow {
+        color: var(--accent);
+        font: 700 28px/1 Outfit, sans-serif;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .headline {
+        color: var(--ink);
+        font: 700 116px/0.98 Outfit, sans-serif;
+        letter-spacing: -0.055em;
+      }
+      .subhead {
+        color: #becabc;
+        font: 500 34px/1.25 Inter, "Segoe UI", sans-serif;
+      }
+      .accent { color: var(--accent); }
+      .screen {
+        left: 180px;
+        top: 135px;
+        width: 1560px;
+        height: 810px;
+        border: 2px solid var(--outline);
+        border-radius: 24px;
+        background: #0b0f0f;
+        box-shadow: 0 32px 90px rgb(0 0 0 / 36%);
+        overflow: hidden;
+      }
+      .topbar {
+        height: 88px;
+        border-bottom: 2px solid var(--outline);
+        display: flex;
+        align-items: center;
+        padding: 0 34px;
+        gap: 22px;
+        background: #0b0f0f;
+      }
+      .mark {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: #79db8d;
+        color: #003916;
+        font: 800 28px/1 Outfit, sans-serif;
+      }
+      .brand-name { font: 700 29px/1 Outfit, sans-serif; }
+      .nav { display: flex; gap: 10px; margin-left: 34px; }
+      .nav span {
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 12px 14px;
+        color: #becabc;
+        font: 600 28px/1 Inter, sans-serif;
+      }
+      .nav .active { border-color: #79db8d; color: #e1e3e2; background: #191c1c; }
+      .refresh { margin-left: auto; color: #becabc; font: 500 28px/1 Inter, sans-serif; }
+      .screen-body { padding: 34px; }
+      .screen-title { font: 700 42px/1 Outfit, sans-serif; }
+      .subtitle { margin-top: 8px; color: #becabc; font: 500 28px/1 Inter, sans-serif; }
+      .metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 28px; }
+      .metric {
+        height: 150px;
+        border: 2px solid var(--outline);
+        border-radius: 14px;
+        background: #191c1c;
+        padding: 24px;
+      }
+      .metric-label { color: #becabc; font: 700 28px/1 Inter, sans-serif; }
+      .metric-value { display: block; margin-top: 40px; font: 700 42px/1 Outfit, sans-serif; }
+      .filters { display: flex; gap: 10px; margin-top: 28px; }
+      .filter {
+        border: 2px solid var(--outline);
+        border-radius: 8px;
+        padding: 11px 16px;
+        color: #becabc;
+        background: #191c1c;
+        font: 700 28px/1 Inter, sans-serif;
+      }
+      .filter.active { border-color: #79db8d; color: #e1e3e2; }
+      .job-row {
+        height: 112px;
+        margin-top: 24px;
+        border: 2px solid var(--outline);
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        padding: 18px 22px;
+        background: #191c1c;
+      }
+      .filemark {
+        width: 76px;
+        height: 76px;
+        border: 2px solid var(--outline);
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        color: #93ccff;
+        background: #1d2020;
+        font: 700 28px/1 "IBM Plex Mono", monospace;
+      }
+      .job-copy { margin-left: 18px; }
+      .job-name { font: 700 28px/1 Outfit, sans-serif; }
+      .job-meta { margin-top: 10px; color: #becabc; font: 500 28px/1 "IBM Plex Mono", monospace; }
+      .status {
+        margin-left: auto;
+        border: 2px solid #79db8d;
+        border-radius: 999px;
+        padding: 12px 18px;
+        color: #79db8d;
+        background: #3f493f;
+        font: 700 28px/1 Inter, sans-serif;
+      }
+      .pipeline {
+        left: 230px;
+        top: 150px;
+        width: 1460px;
+        height: 780px;
+        display: grid;
+        grid-template-columns: 1fr 240px 1fr;
+        align-items: center;
+      }
+      .node {
+        border: 3px solid var(--outline);
+        border-radius: 24px;
+        background: var(--surface);
+        text-align: center;
+        padding: 52px 24px;
+      }
+      .node strong { display: block; font: 700 44px/1 Outfit, sans-serif; }
+      .node span { display: block; margin-top: 18px; color: #becabc; font: 600 28px/1 Inter, sans-serif; }
+      .arrow {
+        height: 8px;
+        position: relative;
+        background: #79db8d;
+      }
+      .arrow::after {
+        content: "";
+        position: absolute;
+        right: -4px;
+        top: -15px;
+        border-left: 30px solid #79db8d;
+        border-top: 19px solid transparent;
+        border-bottom: 19px solid transparent;
+      }
+      .kicker {
+        left: 140px;
+        top: 160px;
+        width: 1640px;
+        text-align: center;
+      }
+      .logo-mark {
+        left: 790px;
+        top: 300px;
+        width: 340px;
+        height: 340px;
+        border-radius: 72px;
+        display: grid;
+        place-items: center;
+        color: #003916;
+        background: #79db8d;
+        font: 900 150px/1 Outfit, sans-serif;
+        box-shadow: 0 38px 120px rgb(121 219 141 / 18%);
+      }
+      .logo-name {
+        left: 0;
+        top: 690px;
+        width: 1920px;
+        text-align: center;
+        font: 800 96px/1 Outfit, sans-serif;
+        letter-spacing: -0.05em;
+      }
+      .logo-tag {
+        left: 0;
+        top: 820px;
+        width: 1920px;
+        text-align: center;
+        color: #becabc;
+        font: 600 30px/1 Inter, sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="20"
+      data-width="1920"
+      data-height="1080"
+      data-motion-blur="on"
+    >
+      <p id="hook-kicker" class="clip eyebrow" data-start="0" data-duration="2.8" data-track-index="1" style="left:140px;top:170px;width:1640px;text-align:center">Image pipelines</p>
+      <h1 id="hook-line" class="clip headline" data-start="0" data-duration="2.8" data-track-index="1" style="left:170px;top:300px;width:1580px;text-align:center;opacity:1">One file in.<br><span class="accent">Finished locally.</span></h1>
+
+      <section id="flow-section" class="clip" data-start="2.8" data-duration="4.1" data-track-index="1" aria-label="Image processing flow">
+        <div class="kicker">
+          <p class="eyebrow">The working app</p>
+        </div>
+        <div class="pipeline">
+          <div id="flow-input" class="node"><strong>INPUT</strong><span>Local image</span></div>
+          <div id="flow-arrow" class="arrow"></div>
+          <div id="flow-output" class="node"><strong>OUTPUT</strong><span>WebP variants</span></div>
+        </div>
+      </section>
+
+      <section id="job-section" class="clip screen" data-start="6.9" data-duration="5.1" data-track-index="1" aria-label="PixelFlow job monitor">
+        <div class="topbar">
+          <div class="mark">PF</div>
+          <div class="brand-name">PixelFlow</div>
+          <div class="nav"><span>Overview</span><span class="active">Jobs</span><span>Service</span><span>Storage</span></div>
+          <div class="refresh">Auto-refresh every 5 s</div>
+        </div>
+        <div class="screen-body">
+          <h2 class="screen-title">Image pipeline monitor</h2>
+          <p class="subtitle">Follow persisted job states, attempts and pipeline node history. Demo values.</p>
+          <div class="metrics-row">
+            <div class="metric"><span class="metric-label">Jobs tracked</span><span id="metric-1" class="metric-value">12</span></div>
+            <div class="metric"><span class="metric-label">Active jobs</span><span id="metric-2" class="metric-value">3</span></div>
+            <div class="metric"><span class="metric-label">Success rate</span><span id="metric-3" class="metric-value">92%</span></div>
+            <div class="metric"><span class="metric-label">Median render time</span><span id="metric-4" class="metric-value">840 ms</span></div>
+          </div>
+          <div class="filters">
+            <span class="filter active">All 12</span><span class="filter">Running 3</span><span class="filter">Published 9</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="history-section" class="clip screen" data-start="12.0" data-duration="4.8" data-track-index="1" aria-label="PixelFlow job history">
+        <div class="topbar">
+          <div class="mark">PF</div><div class="brand-name">PixelFlow</div>
+          <div class="nav"><span>Overview</span><span class="active">Jobs</span><span>Service</span><span>Storage</span></div>
+          <div class="refresh">Updated now</div>
+        </div>
+        <div class="screen-body">
+          <h2 class="screen-title">Jobs</h2>
+          <p class="subtitle">Persisted state. Every attempt. One history.</p>
+          <div id="job-row-1" class="job-row">
+            <div class="filemark">WEBP</div>
+            <div class="job-copy"><div class="job-name">catalog-cover.webp</div><div class="job-meta">job-example-001 · 3 variants</div></div>
+            <div class="status">Published</div>
+          </div>
+          <div id="job-row-2" class="job-row" style="opacity:0">
+            <div class="filemark">PNG</div>
+            <div class="job-copy"><div class="job-name">recipe-photo.webp</div><div class="job-meta">job-example-002 · 2 variants</div></div>
+            <div class="status">Published</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="outro-section" class="clip" data-start="16.8" data-duration="3.2" data-track-index="1" aria-label="PixelFlow outro">
+        <div id="outro-mark" class="logo-mark">PF</div>
+        <h2 id="outro-name" class="logo-name">PixelFlow</h2>
+        <p id="outro-tag" class="logo-tag">Local image pipelines. Always accountable.</p>
+      </section>
+
+      <audio id="music" data-start="0" data-duration="20" data-track-index="10" data-volume="0.32" data-fade-in="0.4" data-fade-out="1.2" src="assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3"></audio>
+      <audio id="click-sfx" data-start="6.9" data-duration="0.01" data-track-index="11" data-volume="0.55" src="assets/sfx/interface/click_003.ogg"></audio>
+      <audio id="reveal-sfx" data-start="8.74" data-duration="0.19" data-track-index="12" data-volume="0.65" src="assets/sfx/impact/impactSoft_medium_001.ogg"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#hook-kicker", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.28, ease: "power4.out" }, 0);
+      tl.fromTo("#hook-line", { opacity: 1, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.55, ease: "power4.out" }, 0);
+      tl.to("#hook-kicker", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, 2.48);
+      tl.to("#hook-line", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, 2.62);
+
+      tl.fromTo("#flow-section", { opacity: 0 }, { opacity: 1, duration: 0.22, ease: "power2.out" }, 2.8);
+      tl.fromTo("#flow-input", { opacity: 0, x: -40, scale: 0.96 }, { opacity: 1, x: 0, scale: 1, duration: 0.42, ease: "expo.out" }, 3.05);
+      tl.fromTo("#flow-arrow", { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: 0.38, ease: "power3.out" }, 3.68);
+      tl.fromTo("#flow-output", { opacity: 0, x: 40, scale: 0.96 }, { opacity: 1, x: 0, scale: 1, duration: 0.42, ease: "expo.out" }, 4.35);
+      tl.to("#flow-section", { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power3.in" }, 6.68);
+
+      tl.fromTo("#job-section", { opacity: 0, scale: 1.03, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.45, ease: "power4.out" }, 6.9);
+      tl.fromTo("#metric-1", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.22 }, 7.45);
+      tl.fromTo("#metric-2", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.22 }, 7.75);
+      tl.fromTo("#metric-3", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.22 }, 8.05);
+      tl.fromTo("#metric-4", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.22 }, 8.74);
+      tl.to("#job-section", { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power3.in" }, 11.82);
+
+      tl.fromTo("#history-section", { opacity: 0, x: 40, filter: "blur(8px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.42, ease: "power4.out" }, 12.0);
+      tl.fromTo("#job-row-1", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.32, ease: "power4.out" }, 12.55);
+      tl.to("#job-row-2", { opacity: 1, y: 0, duration: 0.32, ease: "power4.out" }, 13.15);
+      tl.to("#history-section", { opacity: 0, x: -40, filter: "blur(8px)", duration: 0.22, ease: "power3.in" }, 16.58);
+
+      tl.fromTo("#outro-mark", { opacity: 0, scale: 0.72, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.5, ease: "back.out(1.05)" }, 16.8);
+      tl.fromTo("#outro-name", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.38, ease: "power4.out" }, 17.47);
+      tl.fromTo("#outro-tag", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.32, ease: "power4.out" }, 17.85);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

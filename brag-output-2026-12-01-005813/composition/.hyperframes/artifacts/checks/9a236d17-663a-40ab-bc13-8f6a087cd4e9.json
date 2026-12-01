@@ -1,0 +1,203 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 6
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "duration": 20.5,
+    "samples": [
+      1.139,
+      3.417,
+      5.694,
+      7.972,
+      10.25,
+      12.528,
+      14.806,
+      17.083,
+      19.361
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 0,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 4,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 1.37:1; WCAG AA requires 3:1.",
+        "text": "One",
+        "fg": "rgb(42,48,44)",
+        "bg": "rgb(17,20,20)",
+        "ratio": 1.37,
+        "requiredRatio": 3,
+        "suggestedColor": "rgb(95,99,96)",
+        "large": true,
+        "selector": "#out-w1",
+        "dataAttributes": {},
+        "sourceFile": "compositions/outputs.html",
+        "bbox": {
+          "x": 192,
+          "y": 118,
+          "width": 200.59375,
+          "height": 112
+        },
+        "time": 10.25,
+        "times": [
+          10.25
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 1.37:1; WCAG AA requires 3:1.",
+        "text": "drop.",
+        "fg": "rgb(42,48,44)",
+        "bg": "rgb(17,20,20)",
+        "ratio": 1.37,
+        "requiredRatio": 3,
+        "suggestedColor": "rgb(95,99,96)",
+        "large": true,
+        "selector": "#out-w2",
+        "dataAttributes": {},
+        "sourceFile": "compositions/outputs.html",
+        "bbox": {
+          "x": 408.84375,
+          "y": 118,
+          "width": 251.109375,
+          "height": 112
+        },
+        "time": 10.25,
+        "times": [
+          10.25
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 1.37:1; WCAG AA requires 3:1.",
+        "text": "Four",
+        "fg": "rgb(42,48,44)",
+        "bg": "rgb(17,20,20)",
+        "ratio": 1.37,
+        "requiredRatio": 3,
+        "suggestedColor": "rgb(95,99,96)",
+        "large": true,
+        "selector": "#out-w3",
+        "dataAttributes": {},
+        "sourceFile": "compositions/outputs.html",
+        "bbox": {
+          "x": 676.203125,
+          "y": 118,
+          "width": 218.859375,
+          "height": 112
+        },
+        "time": 10.25,
+        "times": [
+          10.25
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 1.37:1; WCAG AA requires 3:1.",
+        "text": "WebPs.",
+        "fg": "rgb(42,48,44)",
+        "bg": "rgb(17,20,20)",
+        "ratio": 1.37,
+        "requiredRatio": 3,
+        "suggestedColor": "rgb(95,99,96)",
+        "large": true,
+        "selector": "#out-w4",
+        "dataAttributes": {},
+        "sourceFile": "compositions/outputs.html",
+        "bbox": {
+          "x": 911.3125,
+          "y": 118,
+          "width": 356.84375,
+          "height": 112
+        },
+        "time": 10.25,
+        "times": [
+          10.25
+        ]
+      }
+    ],
+    "enabled": true,
+    "samples": [
+      1.139,
+      5.694,
+      10.25,
+      14.806,
+      19.361
+    ],
+    "checked": 46,
+    "passed": 42
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 164
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

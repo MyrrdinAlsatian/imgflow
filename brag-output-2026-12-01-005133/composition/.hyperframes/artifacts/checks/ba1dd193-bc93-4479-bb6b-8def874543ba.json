@@ -1,0 +1,669 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": false,
+    "errorCount": 1,
+    "warningCount": 5,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 6 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\Jean-Ba\\Desktop\\Dev\\ImagFlow-agentmd-only\\brag-output-2026-12-01-005133\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into separate .html files under compositions/ and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "font_family_without_font_face",
+        "severity": "error",
+        "message": "Font families used without @font-face declaration: geist, geist mono. These are not in the auto-resolved font list, so the renderer cannot supply them automatically. Text will fall back to a generic font, producing incorrect typography in the video.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\Jean-Ba\\Desktop\\Dev\\ImagFlow-agentmd-only\\brag-output-2026-12-01-005133\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add @font-face { font-family: '...'; src: url('capture/assets/fonts/...woff2'); } for each font family, pointing to the captured .woff2 files, or switch to a Google Fonts family. An OS font such as PingFang SC or Hiragino Sans renders locally from the installed copy, but a cloud render has no copy and refuses it."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"flow-section\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#flow-section",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\Jean-Ba\\Desktop\\Dev\\ImagFlow-agentmd-only\\brag-output-2026-12-01-005133\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"flow-section\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"job-section\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#job-section",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\Jean-Ba\\Desktop\\Dev\\ImagFlow-agentmd-only\\brag-output-2026-12-01-005133\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"job-section\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"history-section\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#history-section",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\Jean-Ba\\Desktop\\Dev\\ImagFlow-agentmd-only\\brag-output-2026-12-01-005133\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"history-section\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"outro-section\"> is a timeline element that contains nested <div id=\"outro-mark\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#outro-section",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\Jean-Ba\\Desktop\\Dev\\ImagFlow-agentmd-only\\brag-output-2026-12-01-005133\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"outro-section\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      }
+    ],
+    "filesScanned": 1
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 2,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"click-sfx\" is 0.01s but its slot (data-duration) is 0.30s — the slot is shortened to the media length when rendered. Set data-duration to ~0.01s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "20",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"reveal-sfx\" is 0.19s but its slot (data-duration) is 0.50s — the slot is shortened to the media length when rendered. Set data-duration to ~0.19s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "20",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      }
+    ]
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 1,
+    "findings": [
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 3.333,
+        "selector": "div.kicker > p:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": 680.44,
+          "top": -3,
+          "right": 959.55,
+          "bottom": 27,
+          "width": 279.11,
+          "height": 30
+        },
+        "containerSelector": "#root",
+        "text": "The working app",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "top": 3
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 680.44,
+          "y": -3,
+          "width": 279.11,
+          "height": 30
+        },
+        "firstSeen": 3.333,
+        "lastSeen": 5.556,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          3.333,
+          5.556
+        ]
+      }
+    ],
+    "duration": 20,
+    "samples": [
+      1.111,
+      3.333,
+      5.556,
+      7.778,
+      10,
+      12.222,
+      14.444,
+      16.667,
+      18.889
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 1,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.111,
+      5.556,
+      10,
+      14.444,
+      18.889
+    ],
+    "checked": 48,
+    "passed": 48
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 3,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "first_frame_empty",
+        "severity": "warning",
+        "message": "Frame 0 shows only the background, and the first frame is the thumbnail on social players: have the title or key image already on screen at 0 s instead of entering from nothing; see references/review.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 33 text elements stay under it for 0.5 s or more, the smallest \"job-example-001 · 3 variants\" at 16 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "job-example-001 · 3 variants",
+        "selector": "#job-row-1 > div:nth-of-type(2) > div:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 334,
+          "y": 422.7,
+          "width": 268.81,
+          "height": 21
+        },
+        "time": 12.625,
+        "times": [
+          0.125,
+          2.875,
+          3.125,
+          4.5,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          12.125,
+          12.125,
+          12.125,
+          12.125,
+          12.125,
+          12.125,
+          12.125,
+          12.625,
+          12.625,
+          12.625,
+          12.625,
+          13.25,
+          13.25,
+          13.25,
+          13.25
+        ],
+        "fontPx": 16,
+        "floorPx": 28,
+        "seconds": 4.25,
+        "elements": [
+          {
+            "selector": "#job-row-1 > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "job-example-001 · 3 variants",
+            "fontPx": 16,
+            "time": 12.625,
+            "seconds": 4.25
+          },
+          {
+            "selector": "#job-row-2 > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "job-example-002 · 2 variants",
+            "fontPx": 16,
+            "time": 13.25,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#job-row-1 > div:nth-of-type(1)",
+            "text": "WEBP",
+            "fontPx": 17,
+            "time": 12.625,
+            "seconds": 4.25
+          },
+          {
+            "selector": "#job-row-2 > div:nth-of-type(1)",
+            "text": "PNG",
+            "fontPx": 17,
+            "time": 13.25,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#job-section > div:nth-of-type(1) > div:nth-of-type(4)",
+            "text": "Auto-refresh every 5 s",
+            "fontPx": 18,
+            "time": 7,
+            "seconds": 5
+          },
+          {
+            "selector": "div.metrics-row > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "Jobs tracked",
+            "fontPx": 18,
+            "time": 7,
+            "seconds": 5
+          },
+          {
+            "selector": "div.metrics-row > div:nth-of-type(2) > span:nth-of-type(1)",
+            "text": "Active jobs",
+            "fontPx": 18,
+            "time": 7,
+            "seconds": 5
+          },
+          {
+            "selector": "div.metrics-row > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "Success rate",
+            "fontPx": 18,
+            "time": 7,
+            "seconds": 5
+          },
+          {
+            "selector": "div.metrics-row > div:nth-of-type(4) > span:nth-of-type(1)",
+            "text": "Median render time",
+            "fontPx": 18,
+            "time": 7,
+            "seconds": 5
+          },
+          {
+            "selector": "span.filter.active",
+            "text": "All 12",
+            "fontPx": 18,
+            "time": 7,
+            "seconds": 5
+          },
+          {
+            "selector": "div.filters > span:nth-of-type(2)",
+            "text": "Running 3",
+            "fontPx": 18,
+            "time": 7,
+            "seconds": 5
+          },
+          {
+            "selector": "div.filters > span:nth-of-type(3)",
+            "text": "Published 9",
+            "fontPx": 18,
+            "time": 7,
+            "seconds": 5
+          },
+          {
+            "selector": "#history-section > div:nth-of-type(1) > div:nth-of-type(4)",
+            "text": "Updated now",
+            "fontPx": 18,
+            "time": 12.125,
+            "seconds": 4.75
+          },
+          {
+            "selector": "#job-row-1 > div:nth-of-type(3)",
+            "text": "Published",
+            "fontPx": 18,
+            "time": 12.625,
+            "seconds": 4.25
+          },
+          {
+            "selector": "#job-row-2 > div:nth-of-type(3)",
+            "text": "Published",
+            "fontPx": 18,
+            "time": 13.25,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#job-section > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "Overview",
+            "fontPx": 20,
+            "time": 7,
+            "seconds": 5
+          },
+          {
+            "selector": "#job-section > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(2)",
+            "text": "Jobs",
+            "fontPx": 20,
+            "time": 7,
+            "seconds": 5
+          },
+          {
+            "selector": "#job-section > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(3)",
+            "text": "Service",
+            "fontPx": 20,
+            "time": 7,
+            "seconds": 5
+          },
+          {
+            "selector": "#job-section > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(4)",
+            "text": "Storage",
+            "fontPx": 20,
+            "time": 7,
+            "seconds": 5
+          },
+          {
+            "selector": "#job-section > div:nth-of-type(2) > p:nth-of-type(1)",
+            "text": "Follow persisted job states, attempts and pipeline node history. Demo values.",
+            "fontPx": 20,
+            "time": 7,
+            "seconds": 5
+          },
+          {
+            "selector": "#history-section > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "Overview",
+            "fontPx": 20,
+            "time": 12.125,
+            "seconds": 4.75
+          },
+          {
+            "selector": "#history-section > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(2)",
+            "text": "Jobs",
+            "fontPx": 20,
+            "time": 12.125,
+            "seconds": 4.75
+          },
+          {
+            "selector": "#history-section > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(3)",
+            "text": "Service",
+            "fontPx": 20,
+            "time": 12.125,
+            "seconds": 4.75
+          },
+          {
+            "selector": "#history-section > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(4)",
+            "text": "Storage",
+            "fontPx": 20,
+            "time": 12.125,
+            "seconds": 4.75
+          },
+          {
+            "selector": "#history-section > div:nth-of-type(2) > p:nth-of-type(1)",
+            "text": "Persisted state. Every attempt. One history.",
+            "fontPx": 20,
+            "time": 12.125,
+            "seconds": 4.75
+          },
+          {
+            "selector": "#flow-input > span:nth-of-type(1)",
+            "text": "Local image",
+            "fontPx": 21.61,
+            "time": 3.125,
+            "seconds": 3.75
+          },
+          {
+            "selector": "#flow-output > span:nth-of-type(1)",
+            "text": "WebP variants",
+            "fontPx": 21.93,
+            "time": 4.5,
+            "seconds": 2.375
+          },
+          {
+            "selector": "#job-section > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "PF",
+            "fontPx": 22,
+            "time": 7,
+            "seconds": 5
+          },
+          {
+            "selector": "#history-section > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "PF",
+            "fontPx": 22,
+            "time": 12.125,
+            "seconds": 4.75
+          },
+          {
+            "selector": "#hook-kicker",
+            "text": "Image pipelines",
+            "fontPx": 24,
+            "time": 0.125,
+            "seconds": 2.625
+          },
+          {
+            "selector": "div.kicker > p:nth-of-type(1)",
+            "text": "The working app",
+            "fontPx": 24,
+            "time": 2.875,
+            "seconds": 4
+          },
+          {
+            "selector": "#job-row-1 > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "catalog-cover.webp",
+            "fontPx": 24,
+            "time": 12.625,
+            "seconds": 4.25
+          },
+          {
+            "selector": "#job-row-2 > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "recipe-photo.webp",
+            "fontPx": 24,
+            "time": 13.25,
+            "seconds": 3.625
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "The film's last line \"Local image pipelines. Always accountable.\" (5 words) is on screen 1.60 s (±0.01 s), under the 2.00 s a closing line needs: hold it about 0.5 s + 0.3 s a word and at least 2 s before the film ends; see references/motion.md.",
+        "text": "Local image pipelines. Always accountable.",
+        "selector": "#outro-tag",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 650.33,
+          "y": 431.51,
+          "width": 619.33,
+          "height": 39
+        },
+        "time": 18.406,
+        "words": 5,
+        "seconds": 1.598,
+        "floorSeconds": 2,
+        "measured": [
+          {
+            "time": 18.125,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 18.25,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 18.375,
+            "opacity": 0.23,
+            "heightPx": 39
+          },
+          {
+            "time": 18.5,
+            "opacity": 0.96,
+            "heightPx": 39
+          },
+          {
+            "time": 18.625,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 18.75,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 18.875,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 19.5,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 19.625,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 19.75,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 19.875,
+            "opacity": 1,
+            "heightPx": 39
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 160
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}
