@@ -17,6 +17,7 @@ const inlineStepTypes: ReadonlySet<PipelineStep["type"]> = new Set([
   "copyright",
   "color-correction",
   "resize",
+  "lqip",
   "watermark",
   "compose-background",
   "export",
@@ -154,6 +155,8 @@ function checkRecipe(steps: readonly PipelineStep[]): void {
   let outputs = 0;
 
   for (const step of steps) {
+    if (step.type === "lqip") outputs += 1;
+
     if (step.type !== "export") continue;
     outputs += Number(step.manifest ?? false);
 

@@ -30,6 +30,18 @@ type VariantOptions = Readonly<{
 /** Encoded byte ceiling and the lowest permitted WebP quality. */
 export type WebpBudget = Readonly<{ maxBytes: number; minQuality: number }>;
 
+/** Default bounding box and WebP quality for a low-quality image placeholder. */
+export const lqipDefaults = { width: 24, height: 24, quality: 35 } as const;
+
+/** Largest allowed width or height for a placeholder in pixels. */
+export const maxLqipDimension = 128;
+
+/** Filename stem used to encode the recipe's WebP placeholder. */
+export const lqipVariantName = "lqip";
+
+/** Reserved filename when the recipe publishes a placeholder. */
+export const lqipOutputName = `${lqipVariantName}.webp`;
+
 /**
  * Encoder settings for a variant of the transformed image.
  * The name is a portable filename stem. JPEG uses its background color to flatten transparency.
@@ -64,6 +76,7 @@ export type PipelineStep =
   | (Readonly<{ type: "face-crop" }> & FaceCropOptions)
   | (Readonly<{ type: "reserve-text-area" }> & TextAreaOptions)
   | Readonly<{ type: "copyright"; text: string }>
+  | Readonly<{ type: "lqip"; width: number; height: number; quality: number }>
   | Readonly<{
       type: "watermark";
       image: string;
@@ -90,9 +103,11 @@ export type PipelineStep =
 /** Reserved filename for the optional, versioned export manifest. */
 export const exportManifestName = "manifest.json";
 
-/** Lists the predictable outputs of a recipe, including its optional manifest. */
+/** Lists the predictable outputs of a recipe, including its placeholder and manifest when enabled. */
 export function recipeOutputNames(steps: readonly PipelineStep[]): string[] {
   return steps.flatMap((step) => {
+    if (step.type === "lqip") return [lqipOutputName];
+
     if (step.type !== "export") return [];
     const names = step.variants.map(variantOutputName);
 

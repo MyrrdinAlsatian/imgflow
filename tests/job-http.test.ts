@@ -402,6 +402,61 @@ async function waitForStatus(path: string, expected: ExpectedStatus): Promise<vo
   );
 }
 
+test.each(["linear", "graph"] as const)("publishes an inline LQIP with the %s engine", async (pipelineEngine) => {
+  const source = new Uint8Array(
+    await sharp({
+      create: {
+        width: 80,
+        height: 40,
+        channels: 4,
+        background: { r: 32, g: 64, b: 128, alpha: 0.5 },
+      },
+    })
+      .png()
+      .toBuffer(),
+  );
+  await start({ pipelineEngine });
+  const options = JSON.stringify({
+    inline: {
+      version: 1,
+      steps: [
+        { type: "lqip" },
+        { type: "resize", width: 40, height: 40, fit: "cover" },
+        { type: "export", manifest: true, variants: [{ format: "webp", name: "hero" }] },
+      ],
+    },
+  });
+  const accepted = await submitForm(multipart(source, options, "image/png"));
+  const path = accepted.headers.get("location") ?? "";
+  const output = (name: string) => ({ name, url: `${path}/outputs/${name}` });
+  const placeholder = output("lqip.webp");
+  const hero = output("hero.webp");
+  const manifest = output("manifest.json");
+
+  expect(accepted.status).toBe(202);
+  expect(await accepted.json()).toMatchObject({ outputs: [placeholder, hero, manifest] });
+
+  await waitForStatus(path, { status: "completed", outputs: [hero, placeholder, manifest] });
+  const response = await fetch(base + placeholder.url);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toBe("image/webp");
+  const bytes = Buffer.from(await response.arrayBuffer());
+  expect(await sharp(bytes).metadata()).toMatchObject({
+    format: "webp",
+    width: 24,
+    height: 12,
+    hasAlpha: true,
+  });
+
+  const inventory = await fetch(base + manifest.url);
+  expect(await inventory.json()).toMatchObject({
+    files: [
+      { kind: "image", name: placeholder.name, width: 24, height: 12, bytes: bytes.length },
+      { kind: "image", name: hero.name, width: 40, height: 40 },
+    ],
+  });
+});
+
 test("admits concurrent preset overrides and inline recipes and recovers both after restart", async () => {
   const source = new Uint8Array(
     await readFile(new URL("./fixtures/oriented.jpg", import.meta.url)),

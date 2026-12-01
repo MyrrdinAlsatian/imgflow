@@ -78,6 +78,7 @@ Cet exemple montre le rangement, pas une obligation d'utiliser toutes les
 | `resize`             | Réduit ou ajuste le cadre commun.                       | Après le cadrage et la composition.                                                   |
 | `copyright`          | Écrit un droit d'auteur dans les métadonnées XMP.       | Avant `export`; habituellement près de la fin.                                        |
 | `watermark`          | Colle un logo visible sur les pixels.                   | Après les cadrages et le `resize` commun.                                             |
+| `lqip`               | Crée un aperçu WebP pour le chargement.                 | Après les transformations à refléter dans l’aperçu.                                   |
 | `export`             | Fabrique WebP, AVIF, PNG ou JPEG.                       | Toujours et uniquement en dernier.                                                    |
 
 Deux choix demandent un peu de réflexion :
@@ -108,6 +109,32 @@ consignes données à la dernière machine :
 Un `resize` placé avant `export` touche toutes les variantes. Un `resize`
 placé dans une variante ne touche que cette variante. C'est la différence
 entre « tout le monde met le même manteau » et « chacun choisit son manteau ».
+
+## LQIP pour afficher un aperçu pendant le chargement
+
+L’étape `lqip` produit un fichier `lqip.webp` (Low Quality Image Placeholder).
+Le navigateur peut l’utiliser comme image de fond pendant le téléchargement de
+l’image principale. Place l’étape après le cadrage et le filigrane si l’aperçu
+doit reprendre ces transformations. Les étapes suivantes reçoivent l’image
+courante à sa taille de travail.
+
+```yaml
+steps:
+  - type: normalize
+  - type: lqip
+    width: 24
+    height: 24
+    quality: 35
+  - type: export
+    manifest: true
+    variants:
+      - { format: webp, name: hero }
+```
+
+Le lot contient `lqip.webp`, `hero.webp` et leur inventaire dans `manifest.json`.
+Un aperçu issu d’une photo au ratio 2:1 mesure ici 24 × 12 pixels. Les trois
+options peuvent être omises pour conserver les valeurs de cet exemple.
+Tu peux lancer directement cette recette avec le [YAML d’exemple](../examples/lqip.yaml).
 
 ## ThumbHash expliqué comme une toute petite image
 

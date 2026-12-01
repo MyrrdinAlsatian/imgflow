@@ -8,6 +8,7 @@ import { executePipelineGraph } from "../application/execute-pipeline-graph.ts";
 import type { PaletteOptions } from "../domain/color-palette.ts";
 import {
   exportManifestName,
+  lqipVariantName,
   variantFileName,
   variantOutputName,
 } from "../domain/image-pipeline.ts";
@@ -29,7 +30,7 @@ import { reserveTextArea } from "./sharp-text-area.ts";
 import { analyzeExportImage } from "./sharp-export-analysis.ts";
 import { applyForeground, materialize, openSharpImage, readRgba } from "./sharp-image.ts";
 
-type Transform = Exclude<PipelineStep, { type: "export" | "copyright" }>;
+type Transform = Exclude<PipelineStep, { type: "export" | "copyright" | "lqip" }>;
 
 type StepByType = { [Step in Transform as Step["type"]]: Step };
 
@@ -384,6 +385,23 @@ async function stageVariant(image: Sharp, variant: ImageVariant, staging: string
   return [await renderVariant(image, variant, staging, xmp)];
 }
 
+/** Encodes a small WebP from the current frame and leaves the frame available to later steps. */
+function stageLqip(
+  image: Sharp,
+  step: Extract<PipelineStep, { type: "lqip" }>,
+  staging: string,
+  xmp: string,
+): Promise<RenderedVariant> {
+  const { width, height, quality } = step;
+
+  return renderVariant(
+    image,
+    { format: "webp", name: lqipVariantName, quality, resize: { width, height } },
+    staging,
+    xmp,
+  );
+}
+
 async function finishExport(
   staging: string,
   rendered: readonly RenderedVariant[],
@@ -410,6 +428,7 @@ export function createPipelineRenderer(
   return async (inputPath, staging) => {
     let image = await openSharpImage(inputPath);
     let xmp = defaultProcessingXmp;
+    const rendered: RenderedVariant[] = [];
 
     for (const [index, step] of steps.entries()) {
       try {
@@ -418,12 +437,15 @@ export function createPipelineRenderer(
           continue;
         }
 
+        if (step.type === "lqip") {
+          rendered.push(await stageLqip(image, step, staging, xmp));
+          continue;
+        }
+
         if (step.type !== "export") {
           image = await applyStep(registry, image, step);
           continue;
         }
-
-        const rendered: RenderedVariant[] = [];
 
         for (const variant of step.variants) {
           rendered.push(...(await stageVariant(image, variant, staging, xmp)));
@@ -454,19 +476,28 @@ export function createGraphPipelineRenderer(
   const nodes = compilePipelineGraph(steps);
   const registry = createStepRegistry(remover, detect);
 
-  return async (inputPath, staging, observeNode) =>
-    executePipelineGraph(
+  return async (inputPath, staging, observeNode) => {
+    const placeholders: RenderedVariant[] = [];
+
+    return executePipelineGraph(
       nodes,
       { image: await openSharpImage(inputPath), xmp: defaultProcessingXmp },
       {
         async transform({ image, xmp }, step) {
           if (step.type === "copyright") return { image, xmp: exportXmp("rights", step.text) };
 
+          if (step.type === "lqip") {
+            placeholders.push(await stageLqip(image, step, staging, xmp));
+
+            return { image, xmp };
+          }
+
           return { image: await applyStep(registry, image, step), xmp };
         },
         encode: ({ image, xmp }, variant) => stageVariant(image, variant, staging, xmp),
-        finish: (rendered, step) => finishExport(staging, rendered, step),
+        finish: (rendered, step) => finishExport(staging, [...placeholders, ...rendered], step),
       },
       observeNode,
     );
+  };
 }

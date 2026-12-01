@@ -560,6 +560,44 @@ pipelines:
   expect(await readdir(root)).toEqual(["pipelines.yaml"]);
 });
 
+test.each([
+  {
+    settings: "{ type: lqip, width: 129 }",
+    name: "hero",
+    field: "steps[0].width",
+  },
+  {
+    settings: "type: lqip\n      - type: lqip",
+    name: "hero",
+    field: "steps[1].type: at most one lqip step is allowed.",
+  },
+  {
+    settings: "type: lqip",
+    name: "Lqip",
+    field: 'variants[0].name: duplicate output filename "lqip.webp".',
+  },
+])("rejects invalid LQIP settings: $field", async ({ settings, name, field }) => {
+  await writeFile(
+    config,
+    `
+version: 1
+pipelines:
+  gallery:
+    watch: input
+    output: output
+    archive: archive
+    failed: failed
+    steps:
+      - ${settings}
+      - type: export
+        variants:
+          - { format: webp, name: ${name} }
+`,
+  );
+
+  await expect(loadWatchConfig(config)).rejects.toThrow(field);
+});
+
 test("rejects colliding variant names, overlapping paths and misplaced export", async () => {
   const base = `
 version: 1

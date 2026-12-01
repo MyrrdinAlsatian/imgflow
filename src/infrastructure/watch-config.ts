@@ -15,7 +15,13 @@ import {
   maxImageQuality,
   pixelBlockSizeRange,
 } from "../domain/image.ts";
-import { variantMetadataPolicies, variantOutputName } from "../domain/image-pipeline.ts";
+import {
+  lqipDefaults,
+  lqipOutputName,
+  maxLqipDimension,
+  variantMetadataPolicies,
+  variantOutputName,
+} from "../domain/image-pipeline.ts";
 import type { PipelineStep } from "../domain/image-pipeline.ts";
 import { defaultPaletteColors, maxPaletteColors, paletteFormats } from "../domain/color-palette.ts";
 import { colorCorrectionRange } from "../domain/color-correction.ts";
@@ -71,6 +77,7 @@ const nameSchema = v.pipe(
 const color = v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i, "Expected an opaque #RRGGBB color."));
 const positive = v.pipe(v.number(), v.safeInteger(), v.minValue(1));
 const dimension = v.pipe(positive, v.maxValue(maxImageDimension));
+const lqipDimension = v.pipe(positive, v.maxValue(maxLqipDimension));
 const quality = v.pipe(positive, v.maxValue(maxImageQuality));
 const proportion = v.pipe(v.number(), v.finite(), v.minValue(0), v.maxValue(1));
 
@@ -191,6 +198,12 @@ const variant = v.variant("format", [
 
 const step = v.variant("type", [
   v.strictObject({ type: v.literal("normalize") }),
+  v.strictObject({
+    type: v.literal("lqip"),
+    width: v.optional(lqipDimension, lqipDefaults.width),
+    height: v.optional(lqipDimension, lqipDefaults.height),
+    quality: v.optional(quality, lqipDefaults.quality),
+  }),
   v.strictObject({
     type: v.literal("copyright"),
     text: v.pipe(
@@ -475,6 +488,8 @@ function includesPath(parent: string, child: string): boolean {
 
 /** Enforces step ordering and cross-option constraints for normalized recipes. */
 export function validateRecipeSteps(steps: readonly PipelineStep[], prefix: string): void {
+  const names = new Set<string>();
+
   for (const [index, current] of steps.entries()) {
     const field = `${prefix}.steps[${index}]`;
     const last = index === steps.length - 1;
@@ -485,6 +500,14 @@ export function validateRecipeSteps(steps: readonly PipelineStep[], prefix: stri
 
     if (current.type === "normalize" && index !== 0) {
       throw new Error(`${field}.type: normalize can only be the first step.`);
+    }
+
+    if (current.type === "lqip") {
+      if (names.has(lqipOutputName)) {
+        throw new Error(`${field}.type: at most one lqip step is allowed.`);
+      }
+
+      names.add(lqipOutputName);
     }
 
     if (
@@ -503,8 +526,6 @@ export function validateRecipeSteps(steps: readonly PipelineStep[], prefix: stri
       if (current.palette && !current.manifest) {
         throw new Error(`${field}.palette: palette requires manifest: true.`);
       }
-
-      const names = new Set<string>();
 
       for (const [variantIndex, variant] of current.variants.entries()) {
         const variantField = `${field}.variants[${variantIndex}]`;

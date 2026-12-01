@@ -46,6 +46,7 @@ préférence qui ne contraint pas la suite du projet.
 - [ADR 0037 · Import des entrées depuis S3](0037-s3-input.md)
 - [ADR 0038 · Supervision HTTP des jobs](0038-job-monitor.md)
 - [ADR 0039 · Variantes avec interface et headless](0039-ui-and-headless.md)
+- [ADR 0040 · Étape d’aperçu WebP LQIP](0040-lqip-step.md)
 
 ## Format
 

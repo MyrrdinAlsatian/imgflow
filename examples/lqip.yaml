@@ -1,0 +1,21 @@
+version: 1
+settings:
+  stateDirectory: ../data/lqip-example/state
+pipelines:
+  gallery:
+    watch: ../data/lqip-example/input
+    processing: ../data/lqip-example/processing
+    output: ../data/lqip-example/output
+    archive: ../data/lqip-example/archive
+    failed: ../data/lqip-example/failed
+    steps:
+      - type: normalize
+      - type: lqip
+        width: 24
+        height: 24
+        quality: 35
+      - type: export
+        manifest: true
+        variants:
+          - format: webp
+            name: hero

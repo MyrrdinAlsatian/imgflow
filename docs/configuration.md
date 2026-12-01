@@ -593,7 +593,7 @@ pour les refus de validation, un code tel que `invalid_recipe` ou
 | Entrée et ressources inline       | 16 777 216 pixels. Les ressources et les dimensions demandées sont limitées à 4 096 pixels par côté. |
 | Réception et admission HTTP       | 30 s. Ce délai porte sur l’admission, le rendu se déroule ensuite dans la file.                      |
 
-Les étapes inline autorisées sont `normalize`, `trim`, `resize`,
+Les étapes inline autorisées sont `normalize`, `trim`, `resize`, `lqip`,
 `color-correction`, `copyright`, `watermark`, `compose-background`
 et `export`. Les effets par variante et les budgets WebP restent
 configurables dans les presets administrés. Le service valide un envoi à
@@ -722,6 +722,8 @@ Les identifiants de pipeline et les noms de variante acceptent jusqu’à 64 car
 Les étapes sont exécutées dans l’ordre du YAML. `normalize`, lorsqu’elle est présente, vient en premier. Chaque pipeline se termine par un seul `export`.
 
 L’étape [`auto-crop`](#recadrage-automatique-du-sujet) cadre le sujet avec un ratio et une marge, en agrandissant le canevas si nécessaire.
+
+L’étape [`lqip`](#aperçu-webp-avec-létape-lqip) génère un aperçu WebP pour le chargement.
 
 | Étape               | Comportement                                                                                                                                                                                                                                                                                                                                       |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1028,6 +1030,26 @@ téléchargeable à l’adresse `/jobs/{jobId}/outputs/manifest.json` dès la
 publication du lot. Si l’encodage d’une variante ou l’écriture du manifeste
 échoue, le lot entier suit le parcours habituel de nouvelle tentative et
 de quarantaine.
+
+### Aperçu WebP avec l’étape `lqip`
+
+Ajoute une étape `lqip` avant `export` pour produire `lqip.webp` à partir de
+l’image courante. L’aperçu conserve les proportions et la transparence de
+l’image à cette étape. Les dimensions sont des maximums et les petites images
+gardent leur taille.
+
+| Option    | Valeur par défaut | Plage                    |
+| --------- | ----------------- | ------------------------ |
+| `width`   | 24                | Entier de 1 à 128 pixels |
+| `height`  | 24                | Entier de 1 à 128 pixels |
+| `quality` | 35                | Entier de 1 à 100        |
+
+Une recette accepte une seule étape `lqip`. Lorsque cette étape est présente,
+elle réserve le nom de sortie `lqip.webp`. L’aperçu reprend la mention XMP en
+vigueur au moment où il est généré. Avec `manifest: true`, le manifeste
+inclut son poids et ses dimensions. L’API HTTP annonce le lien dans le
+reçu `202` et rend le fichier téléchargeable à
+`/jobs/{jobId}/outputs/lqip.webp` dès la publication du lot.
 
 ### Aperçus ThumbHash
 
