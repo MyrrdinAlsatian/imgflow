@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>PixelFlow · Une photo, trois largeurs</title>
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      body {
+        margin: 0;
+        background: #f8f3e8;
+      }
+      #main {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      id="main"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="23.5"
+      data-width="1920"
+      data-height="1080"
+      data-fps="30"
+    >
+      <div
+        id="coast"
+        data-composition-id="coast"
+        data-composition-src="compositions/coast.html"
+        data-start="0"
+        data-duration="3.52"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="recipe"
+        data-composition-id="recipe"
+        data-composition-src="compositions/recipe.html"
+        data-start="3.52"
+        data-duration="6"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="views"
+        data-composition-id="views"
+        data-composition-src="compositions/views.html"
+        data-start="9.52"
+        data-duration="6.5"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="loading"
+        data-composition-id="loading"
+        data-composition-src="compositions/loading.html"
+        data-start="16.02"
+        data-duration="7.48"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <audio
+        id="music"
+        src="assets/music/happy-beats-business-moves-vol-1-by-ende-dot-app.mp3"
+        data-start="0"
+        data-duration="23.5"
+        data-track-index="2"
+        data-volume=".45"
+        data-fade-in=".18"
+        data-fade-out="1.25"
+      ></audio>
+      <audio
+        id="sound-0"
+        src="assets/sfx/click2.ogg"
+        data-start="3.52"
+        data-duration="0.05"
+        data-track-index="3"
+        data-volume="0.48"
+      ></audio>
+      <audio
+        id="sound-1"
+        src="assets/sfx/drop_002.ogg"
+        data-start="9.52"
+        data-duration="0.19"
+        data-track-index="3"
+        data-volume="0.46"
+      ></audio>
+      <audio
+        id="sound-2"
+        src="assets/sfx/drop_002.ogg"
+        data-start="10.02"
+        data-duration="0.19"
+        data-track-index="3"
+        data-volume="0.42"
+      ></audio>
+      <audio
+        id="sound-3"
+        src="assets/sfx/drop_002.ogg"
+        data-start="10.52"
+        data-duration="0.19"
+        data-track-index="3"
+        data-volume="0.42"
+      ></audio>
+      <audio
+        id="sound-4"
+        src="assets/sfx/impactSoft_medium_001.ogg"
+        data-start="20.02"
+        data-duration="0.18"
+        data-track-index="3"
+        data-volume="0.69"
+      ></audio>
+    </main>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

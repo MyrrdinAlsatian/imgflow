@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "canvas": {
+    "width": 440,
+    "height": 440
+  },
+  "padding": {
+    "top": 35,
+    "right": 45,
+    "bottom": 40,
+    "left": 45
+  },
+  "background": "#F0EBE1",
+  "contactSheets": [
+    {
+      "file": "contact-0001.webp",
+      "width": 888,
+      "height": 888
+    },
+    {
+      "file": "contact-0002.webp",
+      "width": 888,
+      "height": 888
+    }
+  ],
+  "items": [
+    {
+      "source": "sources/01-amphora.png",
+      "status": "completed",
+      "file": "0001.webp",
+      "contactSheet": {
+        "file": "contact-0001.webp",
+        "row": 1,
+        "column": 1
+      }
+    },
+    {
+      "source": "sources/02-flask.png",
+      "status": "completed",
+      "file": "0002.webp",
+      "contactSheet": {
+        "file": "contact-0001.webp",
+        "row": 1,
+        "column": 2
+      }
+    },
+    {
+      "source": "sources/03-bowl.png",
+      "status": "completed",
+      "file": "0003.webp",
+      "contactSheet": {
+        "file": "contact-0001.webp",
+        "row": 2,
+        "column": 1
+      }
+    },
+    {
+      "source": "sources/04-urn.png",
+      "status": "completed",
+      "file": "0004.webp",
+      "contactSheet": {
+        "file": "contact-0001.webp",
+        "row": 2,
+        "column": 2
+      }
+    },
+    {
+      "source": "sources/05-bottle.png",
+      "status": "completed",
+      "file": "0005.webp",
+      "contactSheet": {
+        "file": "contact-0002.webp",
+        "row": 1,
+        "column": 1
+      }
+    },
+    {
+      "source": "sources/06-cup.png",
+      "status": "completed",
+      "file": "0006.webp",
+      "contactSheet": {
+        "file": "contact-0002.webp",
+        "row": 1,
+        "column": 2
+      }
+    }
+  ]
+}

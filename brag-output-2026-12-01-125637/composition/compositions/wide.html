@@ -1,0 +1,140 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #14292d;
+      color: #f5f2e9;
+    }
+    h1,
+    h2,
+    p,
+    pre {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 580;
+      line-height: 0.96;
+      letter-spacing: -0.064em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .top {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .brand {
+      font-weight: 710;
+      font-size: 43px;
+      letter-spacing: -2.7px;
+    }
+    .meta {
+      font-size: 30px;
+    }
+
+    #root {
+      background: #14292d;
+    }
+    .photo-box {
+      position: absolute;
+      top: 188px;
+      left: 104px;
+      width: 1014px;
+      height: 676px;
+      overflow: hidden;
+    }
+    .source {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .title {
+      position: absolute;
+      top: 279px;
+      left: 1173px;
+      font-size: 100px;
+      line-height: 0.98;
+    }
+    .title em {
+      font-style: normal;
+      color: #ffd485;
+    }
+    .line {
+      background: #ffd485;
+      position: absolute;
+      top: 707px;
+      left: 1180px;
+      width: 117px;
+      height: 5px;
+    }
+    .spec {
+      position: absolute;
+      left: 1178px;
+      top: 754px;
+      font-size: 31px;
+      line-height: 1.55;
+    }
+    .caption {
+      position: absolute;
+      top: 899px;
+      left: 105px;
+      width: 1014px;
+      display: flex;
+      justify-content: space-between;
+      border-top: 2px solid #6f8382;
+      padding-top: 22px;
+      font-size: 28px;
+    }
+  </style
+  ><div id="root" data-composition-id="wide" data-width="1920" data-height="1080">
+    <div class="top">
+      <span class="brand">PixelFlow</span><span class="meta mono">Mode headless</span>
+    </div>
+    <div class="photo-box">
+      <img
+        class="source"
+        src="assets/images/studio.jpg"
+        alt="Photo large d’une personne dans un atelier"
+      />
+    </div>
+    <h1 class="title" data-hold>Le portrait<br />en ligne de<br /><em>commande.</em></h1>
+    <i class="line"></i>
+    <div class="spec mono">UltraFace<br />Inférence locale sur CPU</div>
+    <div class="caption mono"><span>studio.jpg</span><span>1 536 × 1 024 px</span></div></div
+  ><script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(".source", { scale: 1.045 }, { scale: 1, duration: 1.2, ease: "power2.out" }, 0);
+    tl.fromTo(".title", { y: 31 }, { y: 0, duration: 0.53, ease: "power3.out" }, 0);
+    const energy = [
+      0.766, 0.695, 0.766, 0.609, 0.748, 0.599, 0.746, 0.661, 0.745, 0.655, 0.731, 0.601, 0.725,
+      0.609, 0.604,
+    ];
+    energy.forEach((v, i) =>
+      tl.to(".line", { opacity: v, duration: 0.25, ease: "none" }, i * 0.25),
+    );
+    window.__timelines["wide"] = tl;
+  </script></template
+>

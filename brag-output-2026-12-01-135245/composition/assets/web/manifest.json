@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "kind": "image",
+      "name": "crique@360w.webp",
+      "bytes": 23590,
+      "width": 360,
+      "height": 240,
+      "preview": {
+        "algorithm": "thumbhash",
+        "value": "3BgONYp2aHifeHh7h4eIeICqC/nb"
+      }
+    },
+    {
+      "kind": "image",
+      "name": "crique@768w.webp",
+      "bytes": 97432,
+      "width": 768,
+      "height": 512,
+      "preview": {
+        "algorithm": "thumbhash",
+        "value": "3BgONYp2aHifeHh7h4eIeICqC/nb"
+      }
+    },
+    {
+      "kind": "image",
+      "name": "crique@1280w.webp",
+      "bytes": 251526,
+      "width": 1280,
+      "height": 853,
+      "preview": {
+        "algorithm": "thumbhash",
+        "value": "3BgONYp2aHifeHh7h4eIeICqC/nb"
+      }
+    },
+    {
+      "kind": "srcset",
+      "name": "crique.webp.srcset",
+      "bytes": 70
+    }
+  ]
+}

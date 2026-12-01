@@ -1,0 +1,123 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #1a222d;
+      color: #faf4e7;
+    }
+    h1,
+    h2,
+    p,
+    pre,
+    figure {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 630;
+      line-height: 0.96;
+      letter-spacing: -0.062em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 22px;
+    }
+    .brand {
+      font-weight: 715;
+      font-size: 40px;
+      letter-spacing: -2.2px;
+    }
+    .chapter {
+      font-size: 30px;
+    }
+
+    #root {
+      background: #ffba99;
+      color: #1a222d;
+    }
+    .title {
+      position: absolute;
+      top: 272px;
+      left: 104px;
+      font-size: 113px;
+    }
+    .note {
+      position: absolute;
+      left: 113px;
+      top: 613px;
+      width: 630px;
+      font-size: 38px;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+    }
+    .response {
+      position: absolute;
+      left: 856px;
+      right: 107px;
+      top: 264px;
+      padding: 48px 45px 56px;
+      background: #1a222d;
+      color: #faf4e7;
+      box-shadow: 11px 12px 0 #c48973;
+    }
+    .get {
+      border-bottom: 2px solid #bdaa9f;
+      font-size: 39px;
+      padding-bottom: 26px;
+      margin-bottom: 32px;
+    }
+    .snippet {
+      font-size: 37px;
+      line-height: 1.58;
+    }
+    .ok {
+      color: #ffba99;
+    }
+  </style
+  ><div id="root" data-composition-id="status" data-width="1920" data-height="1080">
+    <div class="mast">
+      <span class="brand">PixelFlow Headless</span
+      ><span class="chapter mono">Suivi par identifiant</span>
+    </div>
+    <h2 class="title">Suivre<br />le job.</h2>
+    <p class="note">Le reçu fournit l’URL de suivi.</p>
+    <div class="response" data-hold>
+      <p class="get mono">GET /jobs/{id}</p>
+      <pre class="snippet">"pipelineId": "studio",
+"status": <span class="ok">"completed"</span>,
+"attempts": 1</pre>
+    </div></div
+  ><script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(".response", { y: 29 }, { y: 0, duration: 0.4, ease: "power3.out" }, 0);
+    tl.fromTo(".ok", { opacity: 0.18 }, { opacity: 1, duration: 0.26 }, 0.56);
+    window.__timelines["status"] = tl;
+  </script></template
+>

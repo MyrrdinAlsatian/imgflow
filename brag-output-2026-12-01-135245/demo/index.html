@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Carnet du littoral · PixelFlow</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f7f4e9;
+        color: #133a3f;
+        font:
+          20px/1.35 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(100%, 1280px);
+        margin: auto;
+      }
+      header {
+        padding: 1rem 0;
+        font-weight: 650;
+      }
+      figure {
+        position: relative;
+        margin: 0;
+        width: 100%;
+        aspect-ratio: 3/2;
+        background: center / 100% 100% no-repeat
+          url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAXCAYAAABqBU3hAAAMEElEQVR4AQCBAH7/AOmXmP/rmZr/752e//Siov/5p6b//Kuo//6tqP/9rab//Kuj//mpnv/3ppn/9aSU//WjkP/2oo3/+KOL//ykif//pYj//6aH//+ohv//qob//62G//+wh///s4j//7WI//+2h///tIT//7F///+sef//pXL//59r//+ZZf//l2L/AIEAfv8A4pSW/+SWmP/ompv/7aCg//Klo//1qKb/96qm//eqpP/1qaH/86ac//Ckl//vopL/76CO//Cgi//yoIn/9qGH//mihv/+pIT//6WE//+ng///qoP//62E//+vhf//sYX//7KE//+xgf//rXz//6h2//+ibv//m2f//5Zi//+TX/8AgQB+/wDVj5L/15GU/9uVmP/gmpz/5J+f/+ijov/qpaL/6qWg/+iknf/moZj/5J+U/+Odj//jnIv/5JyI/+echv/qnYT/7Z6C//Kfgf/2oH///KF+//+kfv//pn7//6l///+rf///q37//6p7//+mdv//oXD//5tp//+UYv//j1z//4xZ/wCBAH7/AMKHjf/Eio//yI6S/82Tlv/SmJr/1Zuc/9ednf/Xnpv/1p2Y/9WblP/TmY//0peL/9OWh//UloT/15aC/9qXgP/dl33/4Zh7/+WZev/qmnj/8Jx4//eed//9oHj//6J4//+idv//oXT//55v//+Zaf//kmH//4xa//yHVf/6hFL/AIEAfv8ArH+H/66Bif+yhYz/toqQ/7uPlP++k5b/wJWX/8GVlf/AlJL/v5OO/76Riv++kIb/v4+D/8GPgP/Dj33/xpB7/8mQeP/NkHb/0ZFz/9aRcf/bk3D/4pVw/+iXcP/umHD/85lu//aYbP/2lGf/9I9h//CJWv/sg1P/6H5N/+Z7Sv8AgQB+/wCTdoH/lXmD/5l8hv+dgYr/ooaO/6WJkP+ojJD/qIyP/6iMjP+oi4n/p4qF/6iJgf+piH7/q4h7/66Jef+xiXb/tIlz/7eJcP+7iG3/wIlr/8WKaf/Mi2n/0o1p/9iPaP/dkGf/4I9k/+GMYP/fh1r/3IFT/9h7TP/Udkf/0nNE/wCBAH7/AHlufP97cH7/f3SB/4N5hf+IfYj/i4GK/46Div+PhIn/j4SH/4+DhP+QgoD/kYJ9/5OCev+Vgnf/mIJ1/5uCcv+egm7/ooFr/6WBaP+qgWX/r4Jj/7aDYv+8hmL/w4di/8iIYf/Mh1//zYVa/8uAVP/Iek7/xXRH/8FwQv+/bT//AIEAfv8AYWd4/2Jpev9mbX3/anGA/291g/9yeYX/dXuF/3Z8hP93fYL/eHx//3l8fP96fHn/fXx3/4B8dP+DfXH/hn1u/4l8av+Ne2f/kHtj/5V6YP+be17/oX1d/6h/Xf+vgV3/tYJc/7mCWv+7gFb/untR/7d2Sv+zcET/sGs+/65pO/8AgQB+/wBKYnX/TGR3/09nev9Ta33/V29//1tzgf9edYH/X3aA/2F2fv9idnz/Y3Z5/2V2dv9od3P/a3dx/294bv9yd2r/dndn/3l2Y/99dV//gnVc/4h2Wv+PeFn/l3pZ/559Wv+lfln/qX5X/6t8VP+reE7/qHNI/6VtQf+iaDz/oGY5/wCBAH7/ADZedP84YHX/O2N3/z9nev9Da33/R25+/0lwfv9LcX3/TXF7/05xeP9Qcnb/U3Jz/1ZzcP9Zc27/XXNr/2FzZ/9kcmP/aHFf/2xwW/9xcFj/eHFW/4B0Vf+Idlb/kHlX/5d7Vv+cfFX/n3pR/552TP+ccUb/mWs//5ZmOv+UZDf/AIEAfv8AJlxz/yhddP8rYHb/LmR5/zJne/82anz/OGx8/zptev88bnj/Pm52/0Buc/9DbnD/Rm9t/0pvav9Ob2f/Um9j/1VuX/9ZbVr/XmxW/2NsVP9rbVL/c3BS/3xzU/+Fd1P/jXlU/5J6Uv+VeE//lXRK/5JvQ/+PaTz/jGQ3/4phNP8AgQB+/wAZW3P/G1x0/x5fdv8hYnj/JWV5/yhoev8raXr/LWp4/y9rdv8xa3P/M2tw/zZrbf85a2r/PWtn/0FrY/9Fa1//SWla/01oVv9SaFL/WGhP/2BqTf9pbU7/c3FP/3x0UP+Fd1D/inhP/412S/+Nckb/imw//4dmOP+EYTL/gl4v/wCBAH7/ABBacv8RW3P/FF51/xdhdv8bZHj/HmZ4/yFneP8jaHb/JWhz/ydocP8paG3/LGhp/zBoZv8zaGL/N2de/ztmWv8/ZVX/RGRQ/0ljTP9QZEr/WGZI/2JqSf9tbkr/d3JM/391TP+FdUv/iHNH/4dvQf+EaDn/gGIy/31cLP97WSj/AIEAfv8ACVlx/wtbcv8NXXP/EWB1/xRidv8XZHb/GmZ1/xxmc/8eZnD/IGZt/yJmaf8lZWX/KWVi/y1lXv8xZFn/NWNU/zlhT/8+YEr/Q2BG/0thRP9UY0P/XmdE/2lsRv90cEf/fXNH/4JzRv+FcEH/hGs6/4BkMv98XSr/eFcj/3VTH/8AgQB+/wAFWG7/Bllv/wlccP8MXnL/EGFz/xNjc/8WZHL/GGVw/xpkbf8cZGn/HmNl/yJjYf8lYl3/KWJZ/y1hVP8xX0//NV5J/ztdRf9BXUH/SV4//1NhPv9eZT//ampB/3RuQ/99cUP/g3FA/4RtO/+DZzP/fl8q/3lXIf90URr/cU0V/wCBAH7/AAJWav8EV2v/Bllt/wpcbv8NX2//EWFv/xRibv8WY2z/GGNp/xtiZf8dYmH/IWFd/yRgWf8oYFT/LF5P/zFdSv81XET/O1tA/0JbPP9LXTr/VmA6/2FlPP9taj7/eG4//4FwP/+GcDz/h2s1/4RkLf9/WyL/eVIY/3NLEP9wRwv/AIEAfv8AAFNl/wJUZv8FVmf/CFlp/wxcav8QX2v/E2Bq/xZhaP8ZYWX/HGFh/x9gXf8iYFn/Jl9V/ypeUP8vXUv/M1xF/zlbQP8/Wjz/R1s5/1BdN/9cYTj/aGY6/3RsPP+AcD3/iHI8/4xwOP+NazH/iWMn/4NYG/97ThD/dUYH/3JCAv8AgQB+/wAAT1//AFBg/wRTYf8IVmP/DFll/xBcZf8UXmX/GF9j/xtgYf8eYF7/ImBa/yZfVv8qX1H/Ll5N/zNdSP85XEP/Plw+/0ZcOv9OXTf/WWA2/2VkN/9yajn/fm88/4pzPf+SdTv/lnI3/5VsL/+QYyP/iVgX/4FMCv96QwH/dj4A/wCBAH7/AABKWP8ATFn/A05b/wdSXf8MVl//EVlg/xZcYP8aXV//Hl5d/yJfWv8mX1f/Kl9T/y9fT/80X0v/Ol5G/z9eQf9GXj3/Tl45/1dgN/9jZDf/cGk4/31vO/+KdT3/lnk+/556Pf+hdzf/n28u/5plIv+RWRT/iEwH/4FDAP98PQD/AIEAfv8AAEVR/wBHUv8CSlT/B05X/w1SWf8SVlv/F1lc/xxcW/8hXVr/Jl5X/ypfVP8vYFH/NWBN/ztgSf9BYEX/R2BB/09gPf9XYjr/YmQ5/25pOf97bjv/iXU+/5d7QP+if0H/qn8//618Of+rdC//pGgi/5tbE/+RTgX/iUQA/4Q+AP8AgQB+/wAAQUv/AENM/wJGT/8HS1L/DU9U/xNUV/8ZV1j/H1pY/yRdV/8pXlX/L2BT/zRhUP86YU3/QGJJ/0diRf9OY0H/VmQ+/2BlPP9raTv/eG48/4Z0Pv+Ve0H/ooFE/66FRf+1hUL/uIE8/7V5Mf+ubCP/pF4T/5lQBf+QRgD/jD8A/wCBAH7/AAA+Rv8AQEj/AUNK/wdITv8NTVH/FFJU/xpWVf8gWVb/JlxV/yxeVP8yYFL/OGFP/z5iTP9FY0n/TGRF/1RlQv9cZj//Zmk9/3JsPf9/cj7/jnhB/51/RP+rhkf/t4pI/76KRf/AhT7/vXwz/7VwJf+rYRT/oFMF/5dHAP+SQQD/AYEAfv8AADxE/wA+Rf8BQkj/B0dM/w5MT/8UUVL/G1VU/yFZVP8nXFT/LV5T/zRgUf86Yk//QWNM/0hkSf9PZUb/V2ZC/2BoQP9qaj7/dm4+/4N0P/+Se0L/ooJG/7CISf+7jEr/w4xH/8WIQP/BfzX/uXIm/69jFf+jVAb/mkkA/5VCAP9E4qaPpooJWQAAAABJRU5ErkJggg==");
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0;
+      }
+      img.ready {
+        opacity: 1;
+      }
+      p,
+      header {
+        padding-inline: 1rem;
+      }
+      p {
+        font-size: 1rem;
+      }
+    </style>
+    <noscript
+      ><style>
+        img {
+          opacity: 1;
+        }
+      </style></noscript
+    >
+  </head>
+  <body>
+    <main>
+      <header>Carnet du littoral</header>
+      <figure>
+        <img
+          alt="Une cabane rouge au-dessus d’une crique au coucher du soleil"
+          width="1536"
+          height="1024"
+          sizes="(max-width: 1280px) 100vw, 1280px"
+          srcset="
+            ../composition/assets/web/crique@360w.webp   360w,
+            ../composition/assets/web/crique@768w.webp   768w,
+            ../composition/assets/web/crique@1280w.webp 1280w
+          "
+          src="../composition/assets/web/crique@1280w.webp"
+        />
+      </figure>
+      <p id="file" aria-live="polite"></p>
+    </main>
+    <script>
+      const photo = document.querySelector("img");
+      function showFile() {
+        photo.classList.add("ready");
+        document.getElementById("file").textContent = photo.currentSrc.split("/").pop();
+      }
+      photo.addEventListener("load", showFile);
+      if (photo.complete && photo.naturalWidth) showFile();
+    </script>
+  </body>
+</html>

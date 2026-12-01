@@ -1,0 +1,148 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #f8f3e8;
+      color: #103e42;
+    }
+    h1,
+    h2,
+    p,
+    pre,
+    figure {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 600;
+      line-height: 0.96;
+      letter-spacing: -0.062em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 20px;
+    }
+    .brand {
+      font-weight: 720;
+      font-size: 41px;
+      letter-spacing: -2.2px;
+    }
+    .chapter {
+      font-size: 30px;
+    }
+
+    #root {
+      background: #f8f3ec;
+      color: #302c29;
+    }
+    .stage {
+      position: absolute;
+      overflow: hidden;
+    }
+    .stage img {
+      position: absolute;
+      display: block;
+      width: 100%;
+      height: 100%;
+      inset: 0;
+    }
+    .checker {
+      background: repeating-conic-gradient(#e1dfd7 0% 25%, #f2f1e9 0% 50%) 0 0/38px 38px;
+    }
+    .title {
+      position: absolute;
+      left: 103px;
+      top: 241px;
+      font-size: 102px;
+    }
+    .body {
+      position: absolute;
+      left: 110px;
+      top: 578px;
+      width: 536px;
+      font-size: 39px;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+    .params {
+      position: absolute;
+      left: 112px;
+      top: 780px;
+      font-size: 31px;
+      line-height: 1.48;
+      border-top: 2px solid currentColor;
+      padding-top: 18px;
+    }
+    .legend {
+      position: absolute;
+      left: 733px;
+      top: 939px;
+      font-size: 30px;
+    }
+    .stage {
+      left: 730px;
+      top: 178px;
+      width: 1092px;
+      height: 728px;
+    }
+    .front {
+      position: absolute;
+      inset: 0;
+    }
+    .title em {
+      font-style: normal;
+      color: #9e3327;
+    }
+  </style
+  ><div id="root" data-composition-id="cut" data-width="1920" data-height="1080">
+    <div class="mast">
+      <span class="brand">PixelFlow Headless</span
+      ><span class="chapter mono">remove-background</span>
+    </div>
+    <h1 class="title">Détourer<br /><em>la lampe.</em></h1>
+    <p class="body">BEN2 sépare la silhouette du décor de l’atelier.</p>
+    <pre class="params">model: ben2</pre>
+    <div class="stage" data-hold>
+      <img class="" src="assets/stages/lampe.jpg" alt="" />
+      <div class="front checker"><img class="" src="assets/stages/cutout.webp" alt="" /></div>
+    </div>
+    <p class="legend mono">Photo source → transparence</p></div
+  ><script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      ".front",
+      { clipPath: "inset(0 100% 0 0)" },
+      { clipPath: "inset(0 0% 0 0)", duration: 1.06, ease: "power2.inOut" },
+      1.37,
+    );
+    tl.fromTo(".title", { y: 24 }, { y: 0, duration: 0.45 }, 0);
+    window.__timelines["cut"] = tl;
+  </script></template
+>

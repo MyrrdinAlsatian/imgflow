@@ -1,0 +1,158 @@
+<template>
+  <style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #f8faf9;
+      color: #191c1c;
+      font-family: Geist, sans-serif;
+    }
+    .mono,
+    .tag,
+    .folio {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      left: 106px;
+      right: 106px;
+      top: 66px;
+      height: 76px;
+      border-bottom: 2px solid currentColor;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .brand {
+      font-size: 41px;
+      font-weight: 720;
+      letter-spacing: -2.2px;
+      line-height: 1;
+    }
+    .tag {
+      font-size: 28px;
+      letter-spacing: -0.6px;
+    }
+    .folio {
+      position: absolute;
+      bottom: 67px;
+      left: 110px;
+      right: 110px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 28px;
+      border-top: 2px solid currentColor;
+      padding-top: 21px;
+    }
+    h1,
+    h2,
+    p,
+    pre {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 640;
+      letter-spacing: -0.07em;
+      line-height: 0.96;
+    }
+    .paper {
+      position: absolute;
+      object-fit: contain;
+    }
+    .small {
+      font-size: 30px;
+      font-weight: 460;
+      letter-spacing: -1px;
+    }
+    #root {
+      background: #f8faf9;
+    }
+    .hook {
+      position: absolute;
+      left: 105px;
+      top: 284px;
+      font-size: 141px;
+    }
+    .hook em {
+      font-style: normal;
+      color: #00652c;
+    }
+    .paper {
+      left: 1080px;
+      top: 178px;
+      width: 610px;
+      height: 732px;
+      box-shadow: 10px 15px 32px rgb(22 62 53 / 16%);
+      transform-origin: 50% 50%;
+    }
+    .mark {
+      position: absolute;
+      left: 115px;
+      top: 762px;
+      display: flex;
+      gap: 12px;
+    }
+    .mark i {
+      width: 63px;
+      height: 13px;
+      display: block;
+    }
+  </style>
+  <div id="root" data-composition-id="print" data-width="1920" data-height="1080">
+    <div class="mast">
+      <span class="brand">PixelFlow</span><span class="tag">Étude de palette</span>
+    </div>
+    <h1 class="hook">
+      Une affiche.<br /><em>Quatre<br />couleurs.</em>
+    </h1>
+    <div class="mark">
+      <i style="background: #f2e2b8"></i><i style="background: #163e35"></i
+      ><i style="background: #eb7d2a"></i><i style="background: #bd3324"></i>
+    </div>
+    <img class="paper" src="assets/print/tarocco.png" alt="Affiche botanique Tarocco" />
+    <div class="folio"><span>tarocco.png</span><span>1 000 × 1 200 px</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      ".paper",
+      { y: 64, rotation: -9, scale: 1.04 },
+      { y: 0, rotation: 3, scale: 1, duration: 0.72, ease: "power3.out" },
+      0,
+    );
+    tl.fromTo(".hook", { x: -35 }, { x: 0, duration: 0.55, ease: "power3.out" }, 0);
+    tl.fromTo(
+      ".mark i",
+      { scaleX: 0 },
+      { scaleX: 1, transformOrigin: "left", duration: 0.28, stagger: 0.09 },
+      0.52,
+    );
+    const energy = [
+      0.181, 0.148, 0.14, 0.172, 0.139, 0.147, 0.14, 0.138, 0.165, 0.152, 0.166, 0.164, 0.128,
+      0.153, 0.166, 0.139, 0.147, 0.145, 0.146, 0.17,
+    ];
+    energy.forEach((value, i) =>
+      tl.to(
+        ".paper",
+        { boxShadow: "10px 15px 32px rgba(22,62,53," + value + ")", duration: 0.2, ease: "none" },
+        i * 0.2,
+      ),
+    );
+    window.__timelines["print"] = tl;
+  </script>
+</template>

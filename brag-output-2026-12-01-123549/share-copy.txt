@@ -1,0 +1,1 @@
+Cette orange sanguine a donné quatre couleurs à PixelFlow. Une recette YAML exporte l’affiche en WebP et inscrit sa palette dans un manifeste JSON.

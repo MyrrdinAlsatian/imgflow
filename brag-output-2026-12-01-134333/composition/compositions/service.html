@@ -1,0 +1,143 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #1a222d;
+      color: #faf4e7;
+    }
+    h1,
+    h2,
+    p,
+    pre,
+    figure {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 630;
+      line-height: 0.96;
+      letter-spacing: -0.062em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 22px;
+    }
+    .brand {
+      font-weight: 715;
+      font-size: 40px;
+      letter-spacing: -2.2px;
+    }
+    .chapter {
+      font-size: 30px;
+    }
+
+    #root {
+      background: #faf4e7;
+      color: #1a222d;
+    }
+    .title {
+      position: absolute;
+      left: 105px;
+      top: 217px;
+      font-size: 101px;
+    }
+    .console {
+      position: absolute;
+      left: 108px;
+      right: 108px;
+      top: 398px;
+      background: #1a222d;
+      color: #faf4e7;
+      padding: 39px 45px;
+    }
+    .command {
+      font-size: 47px;
+      line-height: 1.46;
+      letter-spacing: -1.6px;
+    }
+    .dollar {
+      color: #ffaa85;
+    }
+    .inputs {
+      position: absolute;
+      left: 111px;
+      right: 106px;
+      top: 731px;
+      display: flex;
+      gap: 115px;
+    }
+    .entry {
+      width: 730px;
+      border-top: 2px solid #444f56;
+      padding-top: 19px;
+    }
+    .entry b {
+      font-size: 36px;
+      font-weight: 600;
+    }
+    .entry p {
+      margin-top: 13px;
+      font-size: 33px;
+    }
+  </style
+  ><div id="root" data-composition-id="service" data-width="1920" data-height="1080">
+    <div class="mast">
+      <span class="brand">PixelFlow Headless</span
+      ><span class="chapter mono">Démarrage du service</span>
+    </div>
+    <h2 class="title">Une recette YAML, deux entrées.</h2>
+    <div class="console">
+      <pre
+        class="command"
+      ><span class="dollar">$</span> node ../../dist-headless/headless.js watch &#92;
+    --config pixelflow.yaml</pre>
+    </div>
+    <div class="inputs" data-hold>
+      <div class="entry">
+        <b>Dossier surveillé</b>
+        <p class="mono">work/input/</p>
+      </div>
+      <div class="entry">
+        <b>API locale</b>
+        <p class="mono">127.0.0.1:18746</p>
+      </div>
+    </div></div
+  ><script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(".console", { x: -32 }, { x: 0, duration: 0.34, ease: "power2.out" }, 0);
+    tl.fromTo(
+      ".entry",
+      { y: 20, opacity: 0 },
+      { y: 0, opacity: 1, stagger: 0.15, duration: 0.24 },
+      0.57,
+    );
+    window.__timelines["service"] = tl;
+  </script></template
+>

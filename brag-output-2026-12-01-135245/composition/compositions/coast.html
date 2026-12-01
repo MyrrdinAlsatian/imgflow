@@ -1,0 +1,129 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #f8f3e8;
+      color: #103e42;
+    }
+    h1,
+    h2,
+    p,
+    pre,
+    figure {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 600;
+      line-height: 0.96;
+      letter-spacing: -0.062em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 20px;
+    }
+    .brand {
+      font-weight: 720;
+      font-size: 41px;
+      letter-spacing: -2.2px;
+    }
+    .chapter {
+      font-size: 30px;
+    }
+
+    .hero {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 677px;
+      overflow: hidden;
+      background: #103e42;
+    }
+    .hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 40%;
+    }
+    .accent {
+      position: absolute;
+      top: 673px;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: #f0aa73;
+    }
+    .credit {
+      position: absolute;
+      left: 111px;
+      right: 111px;
+      top: 731px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .credit strong {
+      font-size: 41px;
+      letter-spacing: -0.055em;
+    }
+    .credit span {
+      font-size: 30px;
+    }
+    .title {
+      position: absolute;
+      left: 104px;
+      top: 823px;
+      font-size: 113px;
+    }
+  </style
+  ><div id="root" data-composition-id="coast" data-width="1920" data-height="1080">
+    <div class="hero">
+      <img src="assets/web/crique@1280w.webp" alt="La crique et sa cabane rouge" />
+    </div>
+    <i class="accent"></i>
+    <div class="credit">
+      <strong>PixelFlow Headless</strong><span class="mono">Optimisation web</span>
+    </div>
+    <h1 class="title" data-hold>Une photo. Trois largeurs.</h1></div
+  ><script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(".hero img", { scale: 1.04 }, { scale: 1, duration: 1.12, ease: "power2.out" }, 0);
+    tl.fromTo(".title", { y: 31 }, { y: 0, duration: 0.52, ease: "power3.out" }, 0);
+    const energy = [
+      0.72, 0.719, 0.718, 0.698, 0.695, 0.698, 0.655, 0.686, 0.725, 0.744, 0.701, 0.678, 0.694,
+      0.678,
+    ];
+    energy.forEach((v, i) =>
+      tl.to(".accent", { opacity: v, duration: 0.25, ease: "none" }, i * 0.25),
+    );
+    window.__timelines["coast"] = tl;
+  </script></template
+>

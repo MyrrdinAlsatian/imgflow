@@ -1,0 +1,172 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #f8f3e8;
+      color: #103e42;
+    }
+    h1,
+    h2,
+    p,
+    pre,
+    figure {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 600;
+      line-height: 0.96;
+      letter-spacing: -0.062em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 20px;
+    }
+    .brand {
+      font-weight: 720;
+      font-size: 41px;
+      letter-spacing: -2.2px;
+    }
+    .chapter {
+      font-size: 30px;
+    }
+
+    .title {
+      position: absolute;
+      left: 104px;
+      top: 204px;
+      font-size: 90px;
+    }
+    .note {
+      position: absolute;
+      left: 112px;
+      top: 350px;
+      font-size: 34px;
+    }
+    .views {
+      position: absolute;
+      left: 111px;
+      right: 111px;
+      bottom: 110px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+    .v1,
+    .v2 {
+      width: 326px;
+    }
+    .v3 {
+      width: 727px;
+    }
+    .glass {
+      padding: 9px 9px 10px;
+      background: #103e42;
+      border-radius: 11px;
+      box-shadow: 4px 8px 13px #d1c9b9;
+    }
+    .glass i {
+      display: block;
+      width: 40px;
+      height: 4px;
+      background: #b6d1ca;
+      margin: 3px auto 10px;
+    }
+    .glass img {
+      width: 100%;
+      height: 173px;
+      display: block;
+      object-fit: cover;
+    }
+    .v3 img {
+      height: 310px;
+    }
+    .view figcaption {
+      border-top: 2px solid #809390;
+      margin-top: 27px;
+      padding-top: 18px;
+      font-size: 32px;
+    }
+    .weight {
+      font-size: 30px;
+      margin-top: 7px;
+    }
+    .v3 .glass i {
+      margin-left: 7px;
+    }
+  </style
+  ><div id="root" data-composition-id="views" data-width="1920" data-height="1080">
+    <div class="mast">
+      <span class="brand">PixelFlow</span><span class="chapter mono">srcset + sizes</span>
+    </div>
+    <h2 class="title">Le navigateur choisit la largeur.</h2>
+    <p class="note">Largeur affichée × densité de l’écran</p>
+    <div class="views" data-hold>
+      <figure class="view v1">
+        <div class="glass">
+          <i></i><img src="assets/web/crique@360w.webp" alt="Vue de la crique" />
+        </div>
+        <figcaption>
+          <p>360 px · 1×</p>
+          <p class="weight mono">360w · 23,6 ko</p>
+        </figcaption>
+      </figure>
+      <figure class="view v2">
+        <div class="glass">
+          <i></i><img src="assets/web/crique@768w.webp" alt="Vue de la crique" />
+        </div>
+        <figcaption>
+          <p>360 px · 2×</p>
+          <p class="weight mono">768w · 97,4 ko</p>
+        </figcaption>
+      </figure>
+      <figure class="view v3">
+        <div class="glass">
+          <i></i><img src="assets/web/crique@1280w.webp" alt="Vue de la crique" />
+        </div>
+        <figcaption>
+          <p>1 280 px · 1×</p>
+          <p class="weight mono">1280w · 251,5 ko</p>
+        </figcaption>
+      </figure>
+    </div></div
+  ><script>
+    const tl = gsap.timeline({ paused: true }); // beat-grid: 9.52, 10.02, 10.52 seconds
+    [".v1", ".v2", ".v3"].forEach((el, i) =>
+      tl.fromTo(
+        el,
+        { y: 41, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.31, ease: "power3.out" },
+        i * 0.5,
+      ),
+    );
+    window.__timelines["views"] = tl;
+  </script></template
+>

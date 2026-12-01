@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>PixelFlow Headless</title>
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      body {
+        margin: 0;
+        background: #1a222d;
+      }
+      #main {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      id="main"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="23.5"
+      data-width="1920"
+      data-height="1080"
+      data-fps="30"
+    >
+      <div
+        id="engine"
+        data-composition-id="engine"
+        data-composition-src="compositions/engine.html"
+        data-start="0"
+        data-duration="3.82"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="service"
+        data-composition-id="service"
+        data-composition-src="compositions/service.html"
+        data-start="3.82"
+        data-duration="4.92"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="request"
+        data-composition-id="request"
+        data-composition-src="compositions/request.html"
+        data-start="8.74"
+        data-duration="4.9"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="status"
+        data-composition-id="status"
+        data-composition-src="compositions/status.html"
+        data-start="13.64"
+        data-duration="3.83"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="downloads"
+        data-composition-id="downloads"
+        data-composition-src="compositions/downloads.html"
+        data-start="17.47"
+        data-duration="6.03"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <audio
+        id="music"
+        src="assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3"
+        data-start="0"
+        data-duration="23.5"
+        data-track-index="2"
+        data-volume=".45"
+        data-fade-in=".18"
+        data-fade-out="1.25"
+      ></audio>
+      <audio
+        id="sound-0"
+        src="assets/sfx/click2.ogg"
+        data-start="3.82"
+        data-duration="0.05"
+        data-track-index="3"
+        data-volume="0.51"
+      ></audio>
+      <audio
+        id="sound-1"
+        src="assets/sfx/drop_002.ogg"
+        data-start="10.37"
+        data-duration="0.19"
+        data-track-index="3"
+        data-volume="0.55"
+      ></audio>
+      <audio
+        id="sound-2"
+        src="assets/sfx/click2.ogg"
+        data-start="14.2"
+        data-duration="0.05"
+        data-track-index="3"
+        data-volume="0.53"
+      ></audio>
+      <audio
+        id="sound-3"
+        src="assets/sfx/impactSoft_medium_001.ogg"
+        data-start="17.47"
+        data-duration="0.18"
+        data-track-index="3"
+        data-volume="0.66"
+      ></audio>
+      <audio
+        id="sound-4"
+        src="assets/sfx/drop_002.ogg"
+        data-start="18.02"
+        data-duration="0.19"
+        data-track-index="3"
+        data-volume="0.46"
+      ></audio>
+    </main>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

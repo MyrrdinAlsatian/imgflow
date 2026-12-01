@@ -1,0 +1,156 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #f8f3e8;
+      color: #103e42;
+    }
+    h1,
+    h2,
+    p,
+    pre,
+    figure {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 600;
+      line-height: 0.96;
+      letter-spacing: -0.062em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 20px;
+    }
+    .brand {
+      font-weight: 720;
+      font-size: 41px;
+      letter-spacing: -2.2px;
+    }
+    .chapter {
+      font-size: 30px;
+    }
+
+    #root {
+      background: #103e42;
+      color: #f8f3e8;
+    }
+    .title {
+      position: absolute;
+      left: 104px;
+      top: 241px;
+      font-size: 103px;
+    }
+    .count {
+      position: absolute;
+      left: 112px;
+      top: 601px;
+      font-size: 55px;
+      letter-spacing: -0.04em;
+      color: #f7bf93;
+    }
+    .detail {
+      position: absolute;
+      left: 113px;
+      top: 697px;
+      width: 515px;
+      font-size: 34px;
+      line-height: 1.21;
+    }
+    .preview {
+      position: absolute;
+      left: 745px;
+      top: 220px;
+      width: 1064px;
+      background: #f8f3e8;
+      color: #103e42;
+      box-shadow: 11px 15px 0 #092f33;
+    }
+    .pub {
+      padding: 21px 30px 19px;
+      font-size: 34px;
+      font-weight: 630;
+      letter-spacing: -1.05px;
+    }
+    .photo {
+      position: relative;
+      width: 100%;
+      height: 552px;
+      overflow: hidden;
+    }
+    .photo img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .caption {
+      position: relative;
+      height: 70px;
+      font-size: 29px;
+    }
+    .caption span {
+      position: absolute;
+      left: 29px;
+      top: 16px;
+    }
+  </style
+  ><div id="root" data-composition-id="loading" data-width="1920" data-height="1080">
+    <div class="mast">
+      <span class="brand">PixelFlow</span><span class="chapter mono">Aperçu ThumbHash</span>
+    </div>
+    <h2 class="title">L’aperçu,<br />puis le détail.</h2>
+    <p class="count mono">21 octets</p>
+    <p class="detail">
+      Le navigateur peut afficher le ThumbHash décodé pendant le chargement du WebP.
+    </p>
+    <div class="preview" data-hold>
+      <div class="pub">Carnet du littoral</div>
+      <div class="photo">
+        <img src="assets/web/apercu.png" alt="Aperçu décodé" /><img
+          class="sharp"
+          src="assets/web/crique@1280w.webp"
+          alt="Photo chargée"
+        />
+      </div>
+      <div class="caption mono">
+        <span class="first">ThumbHash décodé</span><span class="last">crique@1280w.webp</span>
+      </div>
+    </div></div
+  ><script>
+    const tl = gsap.timeline({ paused: true }); // beat-locked: 16.02 and 20.02 seconds
+    tl.fromTo(".preview", { x: 35 }, { x: 0, duration: 0.42, ease: "power3.out" }, 0);
+    tl.fromTo(".sharp", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.inOut" }, 4);
+    tl.fromTo(".last", { opacity: 0 }, { opacity: 1, duration: 0.22 }, 4.18);
+    tl.to(".first", { opacity: 0, duration: 0.12 }, 4);
+    window.__timelines["loading"] = tl;
+  </script></template
+>

@@ -1,0 +1,135 @@
+<template>
+  <style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      color: #162d38;
+      background: #f7f5ef;
+    }
+    h1,
+    h2,
+    p,
+    pre {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 625;
+      line-height: 0.98;
+      letter-spacing: -0.065em;
+    }
+    .mono,
+    pre {
+      font-family: "Geist Mono", monospace;
+    }
+    .topline {
+      position: absolute;
+      left: 105px;
+      right: 105px;
+      top: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 30px;
+    }
+    .word {
+      font-size: 42px;
+      font-weight: 745;
+      letter-spacing: -2.7px;
+    }
+    .run {
+      display: flex;
+      align-items: center;
+      gap: 25px;
+    }
+    .rule {
+      width: 80px;
+      height: 2px;
+      background: currentColor;
+    }
+
+    #root {
+      background: #c6d9df;
+    }
+    .last-title {
+      position: absolute;
+      top: 162px;
+      left: 104px;
+      font-size: 105px;
+    }
+    .pair {
+      position: absolute;
+      display: flex;
+      align-items: flex-start;
+      gap: 84px;
+      left: 353px;
+      top: 330px;
+    }
+    .sheet {
+      margin: 0;
+      width: 563px;
+    }
+    .sheet img {
+      display: block;
+      width: 563px;
+      height: 563px;
+      box-shadow: 0 10px 24px #92a9b0;
+    }
+    .sheet figcaption {
+      font-size: 30px;
+      padding: 24px 0 0;
+    }
+    .sheet:nth-child(2) {
+      transform-origin: 20% 70%;
+    }
+  </style>
+  <div id="root" data-composition-id="catalog" data-width="1920" data-height="1080">
+    <div class="topline">
+      <span class="word">PixelFlow</span
+      ><span class="run mono"><i class="rule"></i>Planches-contact</span>
+    </div>
+    <h2 class="last-title">Toute la série, dans l’ordre.</h2>
+    <div class="pair" data-hold>
+      <figure class="sheet">
+        <img
+          src="assets/catalog/a98d3258-55ad-44c0-a8c1-e156983995fc/contact-0001.webp"
+          alt="Planche-contact 1"
+        />
+        <figcaption class="mono">contact-0001.webp</figcaption>
+      </figure>
+      <figure class="sheet">
+        <img
+          src="assets/catalog/a98d3258-55ad-44c0-a8c1-e156983995fc/contact-0002.webp"
+          alt="Planche-contact 2"
+        />
+        <figcaption class="mono">contact-0002.webp</figcaption>
+      </figure>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      ".sheet",
+      { y: 45, rotation: -2 },
+      { y: 0, rotation: 0, duration: 0.49, stagger: 0.15, ease: "power3.out" },
+      0,
+    );
+    tl.fromTo(".last-title", { x: -32 }, { x: 0, duration: 0.37, ease: "power2.out" }, 0);
+    window.__timelines["catalog"] = tl;
+  </script>
+</template>

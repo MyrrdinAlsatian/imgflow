@@ -1,0 +1,140 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #1a222d;
+      color: #faf4e7;
+    }
+    h1,
+    h2,
+    p,
+    pre,
+    figure {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 630;
+      line-height: 0.96;
+      letter-spacing: -0.062em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 22px;
+    }
+    .brand {
+      font-weight: 715;
+      font-size: 40px;
+      letter-spacing: -2.2px;
+    }
+    .chapter {
+      font-size: 30px;
+    }
+
+    .kicker {
+      position: absolute;
+      top: 184px;
+      left: 111px;
+      font-size: 32px;
+    }
+    .title {
+      position: absolute;
+      left: 103px;
+      top: 300px;
+      font-size: 155px;
+    }
+    .title em {
+      font-style: normal;
+      color: #ffaa85;
+    }
+    .description {
+      position: absolute;
+      left: 113px;
+      top: 719px;
+      width: 810px;
+      font-size: 46px;
+      line-height: 1.18;
+      letter-spacing: -0.03em;
+    }
+    .plate {
+      position: absolute;
+      left: 1005px;
+      top: 268px;
+      width: 782px;
+      transform: rotate(-4deg);
+      box-shadow: 10px 16px 0 #111923;
+    }
+    .plate img {
+      width: 100%;
+      display: block;
+    }
+    .filename {
+      position: absolute;
+      left: 1024px;
+      top: 879px;
+      font-size: 31px;
+    }
+    .light {
+      position: absolute;
+      left: 114px;
+      top: 663px;
+      width: 130px;
+      height: 7px;
+      background: #ffaa85;
+    }
+  </style
+  ><div id="root" data-composition-id="engine" data-width="1920" data-height="1080">
+    <p class="kicker mono">CLI + API HTTP</p>
+    <h1 class="title" data-hold>PixelFlow<br /><em>Headless</em></h1>
+    <i class="light"></i>
+    <p class="description">Le moteur auto-hébergé de<br />traitement d’images.</p>
+    <figure class="plate">
+      <img src="assets/images/orbite.png" alt="Équinoxe, affiche originale" />
+    </figure>
+    <p class="filename mono">orbite.png · 1 440 × 960 px</p></div
+  ><script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      ".plate",
+      { rotation: 1, y: 35 },
+      { rotation: -4, y: 0, duration: 0.64, ease: "power3.out" },
+      0,
+    );
+    tl.fromTo(".title", { y: 26 }, { y: 0, duration: 0.45, ease: "power3.out" }, 0);
+    const energy = [
+      0.736, 0.597, 0.617, 0.576, 0.575, 0.573, 0.686, 0.616, 0.591, 0.637, 0.619, 0.579, 0.705,
+      0.581, 0.598, 0.608,
+    ];
+    energy.forEach((v, i) =>
+      tl.to(".light", { opacity: v, duration: 0.25, ease: "none" }, i * 0.25),
+    );
+    window.__timelines["engine"] = tl;
+  </script></template
+>

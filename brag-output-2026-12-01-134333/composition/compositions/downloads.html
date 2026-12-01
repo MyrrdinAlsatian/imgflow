@@ -1,0 +1,140 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #1a222d;
+      color: #faf4e7;
+    }
+    h1,
+    h2,
+    p,
+    pre,
+    figure {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 630;
+      line-height: 0.96;
+      letter-spacing: -0.062em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 22px;
+    }
+    .brand {
+      font-weight: 715;
+      font-size: 40px;
+      letter-spacing: -2.2px;
+    }
+    .chapter {
+      font-size: 30px;
+    }
+
+    #root {
+      background: #faf4e7;
+      color: #1a222d;
+    }
+    .title {
+      position: absolute;
+      left: 106px;
+      top: 184px;
+      font-size: 91px;
+    }
+    .route {
+      position: absolute;
+      left: 112px;
+      top: 305px;
+      font-size: 33px;
+    }
+    .outputs {
+      position: absolute;
+      left: 147px;
+      top: 403px;
+      display: flex;
+      align-items: flex-end;
+      gap: 153px;
+    }
+    .output img {
+      display: block;
+      box-shadow: 5px 8px 15px #bfb6a8;
+    }
+    .first img {
+      width: 734px;
+      height: auto;
+    }
+    .second img {
+      width: 350px;
+      height: auto;
+    }
+    .output figcaption {
+      font-size: 31px;
+      margin-top: 20px;
+    }
+    .output figcaption span {
+      display: block;
+      font-size: 28px;
+      line-height: 1.5;
+    }
+  </style
+  ><div id="root" data-composition-id="downloads" data-width="1920" data-height="1080">
+    <div class="mast">
+      <span class="brand">PixelFlow Headless</span
+      ><span class="chapter mono">Téléchargement des sorties</span>
+    </div>
+    <h2 class="title">Deux fichiers prêts à servir.</h2>
+    <p class="route mono">GET /jobs/{id}/outputs/{name}</p>
+    <div class="outputs" data-hold>
+      <figure class="output first">
+        <img src="assets/images/galerie.webp" alt="WebP de la galerie" />
+        <figcaption class="mono">galerie.webp<span>960 × 640 px</span></figcaption>
+      </figure>
+      <figure class="output second">
+        <img src="assets/images/apercu.jpg" alt="Aperçu JPEG" />
+        <figcaption class="mono">apercu.jpg<span>384 × 256 px</span></figcaption>
+      </figure>
+    </div></div
+  ><script>
+    const tl = gsap.timeline({ paused: true }); // beat-locked: 17.47 seconds
+    tl.fromTo(
+      ".first",
+      { y: 34, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.31, ease: "power3.out" },
+      0,
+    );
+    tl.fromTo(
+      ".second",
+      { y: 29, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.31, ease: "power3.out" },
+      0.55,
+    );
+    window.__timelines["downloads"] = tl;
+  </script></template
+>

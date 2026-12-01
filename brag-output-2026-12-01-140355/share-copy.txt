@@ -1,0 +1,1 @@
+Une lampe photographiée dans son atelier devient un visuel de catalogue. PixelFlow Headless la détoure avec BEN2, crée son ombre, réserve la place du titre et compose le fond en une recette YAML.

@@ -1,0 +1,170 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #f8f3e8;
+      color: #103e42;
+    }
+    h1,
+    h2,
+    p,
+    pre,
+    figure {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 600;
+      line-height: 0.96;
+      letter-spacing: -0.062em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 20px;
+    }
+    .brand {
+      font-weight: 720;
+      font-size: 41px;
+      letter-spacing: -2.2px;
+    }
+    .chapter {
+      font-size: 30px;
+    }
+
+    #root {
+      background: #f8f3ec;
+      color: #302c29;
+    }
+    .stage {
+      position: absolute;
+      overflow: hidden;
+    }
+    .stage img {
+      position: absolute;
+      display: block;
+      width: 100%;
+      height: 100%;
+      inset: 0;
+    }
+    .checker {
+      background: repeating-conic-gradient(#e1dfd7 0% 25%, #f2f1e9 0% 50%) 0 0/38px 38px;
+    }
+    .title {
+      position: absolute;
+      left: 103px;
+      top: 241px;
+      font-size: 102px;
+    }
+    .body {
+      position: absolute;
+      left: 110px;
+      top: 578px;
+      width: 536px;
+      font-size: 39px;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+    .params {
+      position: absolute;
+      left: 112px;
+      top: 780px;
+      font-size: 31px;
+      line-height: 1.48;
+      border-top: 2px solid currentColor;
+      padding-top: 18px;
+    }
+    .legend {
+      position: absolute;
+      left: 733px;
+      top: 939px;
+      font-size: 30px;
+    }
+    .title {
+      top: 202px;
+      font-size: 92px;
+    }
+    .params {
+      top: 627px;
+    }
+    .body {
+      top: 438px;
+      width: 510px;
+    }
+    .stage {
+      left: 683px;
+      top: 222px;
+      width: 1136px;
+      height: 639px;
+    }
+    .band {
+      position: absolute;
+      inset: 0 60% 0 0;
+      border-right: 4px dashed #926045;
+      background: rgba(191, 133, 81, 0.13);
+      display: grid;
+      place-content: center;
+      color: #513726;
+      text-align: center;
+    }
+    .band b {
+      font-size: 76px;
+      letter-spacing: -4px;
+    }
+    .band span {
+      font-size: 32px;
+    }
+    .legend {
+      left: 684px;
+      top: 898px;
+    }
+  </style
+  ><div id="root" data-composition-id="space" data-width="1920" data-height="1080">
+    <div class="mast">
+      <span class="brand">PixelFlow Headless</span
+      ><span class="chapter mono">reserve-text-area</span>
+    </div>
+    <h1 class="title">Faire place<br />au titre.</h1>
+    <p class="body">Le sujet et son ombre se placent à droite.</p>
+    <pre class="params">
+aspectRatio: "16:9"
+side: left
+fraction: 0.4</pre>
+    <div class="stage checker" data-hold>
+      <img class="" src="assets/stages/reserve.png" alt="" />
+      <div class="band"><b>40 %</b><span>libres à gauche</span></div>
+    </div>
+    <p class="legend mono">1 024 px réservés sur 2 560 px</p></div
+  ><script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(".band", { opacity: 0 }, { opacity: 1, duration: 0.45 }, 0.55);
+    tl.fromTo(".stage", { y: 22 }, { y: 0, duration: 0.4 }, 0);
+    window.__timelines["space"] = tl;
+  </script></template
+>

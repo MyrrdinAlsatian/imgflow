@@ -1,0 +1,137 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #f8f3e8;
+      color: #103e42;
+    }
+    h1,
+    h2,
+    p,
+    pre,
+    figure {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 600;
+      line-height: 0.96;
+      letter-spacing: -0.062em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 20px;
+    }
+    .brand {
+      font-weight: 720;
+      font-size: 41px;
+      letter-spacing: -2.2px;
+    }
+    .chapter {
+      font-size: 30px;
+    }
+
+    #root {
+      background: #103e42;
+      color: #f8f3e8;
+    }
+    .title {
+      position: absolute;
+      left: 107px;
+      top: 251px;
+      font-size: 102px;
+    }
+    .support {
+      position: absolute;
+      left: 113px;
+      top: 624px;
+      font-size: 33px;
+      line-height: 1.6;
+      border-top: 2px solid #9ebcb5;
+      padding-top: 24px;
+      width: 539px;
+    }
+    .code {
+      position: absolute;
+      left: 796px;
+      top: 222px;
+      right: 106px;
+      background: #f8f3e8;
+      color: #103e42;
+      padding: 41px 52px 44px;
+      border-top: 10px solid #ee9969;
+    }
+    .name {
+      font-size: 30px;
+      padding-bottom: 23px;
+      border-bottom: 2px solid #bbcac0;
+      margin-bottom: 24px;
+    }
+    .yaml {
+      font-size: 36px;
+      line-height: 1.39;
+      letter-spacing: -1.4px;
+    }
+    .hot {
+      background: #fad0ad;
+      color: #233a38;
+    }
+  </style
+  ><div id="root" data-composition-id="recipe" data-width="1920" data-height="1080">
+    <div class="mast">
+      <span class="brand">PixelFlow</span><span class="chapter mono">Recette YAML</span>
+    </div>
+    <h2 class="title">Configurer<br />l’export.</h2>
+    <pre class="support">
+crique.webp.srcset
+manifest.json</pre>
+    <div class="code" data-hold>
+      <p class="name mono">pixelflow.yaml</p>
+      <pre class="yaml">- type: export
+  manifest: true
+  <span class="hot">preview: thumbhash</span>
+  variants:
+    - name: crique
+      format: webp
+      <span class="hot">widths: [360, 768, 1280]</span>
+      quality: 82</pre>
+    </div></div
+  ><script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(".code", { x: 45 }, { x: 0, duration: 0.42, ease: "power3.out" }, 0);
+    tl.fromTo(
+      ".hot",
+      { backgroundColor: "#F8F3E8" },
+      { backgroundColor: "#FAD0AD", duration: 0.28, stagger: 0.51 },
+      0.51,
+    );
+    window.__timelines["recipe"] = tl;
+  </script></template
+>

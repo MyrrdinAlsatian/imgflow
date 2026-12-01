@@ -1,0 +1,1 @@
+Une photo dans un dossier surveillé, un portrait 4:5 en sortie. En mode headless, PixelFlow détecte le visage avec UltraFace sur CPU et publie le WebP localement.

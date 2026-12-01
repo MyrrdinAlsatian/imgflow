@@ -1,0 +1,1 @@
+PixelFlow Headless transforme une image depuis un service auto-hébergé. Une recette YAML, un envoi par HTTP et deux fichiers à télécharger pour la galerie et son aperçu.

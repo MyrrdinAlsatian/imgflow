@@ -1,0 +1,22 @@
+version: 1
+images:
+  - sources/01-amphora.png
+  - sources/02-flask.png
+  - sources/03-bowl.png
+  - sources/04-urn.png
+  - sources/05-bottle.png
+  - sources/06-cup.png
+output: catalog
+canvas: { width: 440, height: 440 }
+padding: { top: 35, right: 45, bottom: 40, left: 45 }
+alignment: center
+background: "#F0EBE1"
+detectionMode: alpha
+quality: 93
+contactSheet:
+  columns: 2
+  rows: 2
+  cellWidth: 440
+  cellHeight: 440
+  gap: 8
+  background: "#D2CABB"

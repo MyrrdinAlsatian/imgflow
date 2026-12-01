@@ -1,0 +1,174 @@
+<template>
+  <style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #f8faf9;
+      color: #191c1c;
+      font-family: Geist, sans-serif;
+    }
+    .mono,
+    .tag,
+    .folio {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      left: 106px;
+      right: 106px;
+      top: 66px;
+      height: 76px;
+      border-bottom: 2px solid currentColor;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .brand {
+      font-size: 41px;
+      font-weight: 720;
+      letter-spacing: -2.2px;
+      line-height: 1;
+    }
+    .tag {
+      font-size: 28px;
+      letter-spacing: -0.6px;
+    }
+    .folio {
+      position: absolute;
+      bottom: 67px;
+      left: 110px;
+      right: 110px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 28px;
+      border-top: 2px solid currentColor;
+      padding-top: 21px;
+    }
+    h1,
+    h2,
+    p,
+    pre {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 640;
+      letter-spacing: -0.07em;
+      line-height: 0.96;
+    }
+    .paper {
+      position: absolute;
+      object-fit: contain;
+    }
+    .small {
+      font-size: 30px;
+      font-weight: 460;
+      letter-spacing: -1px;
+    }
+    #root {
+      background: #f2e2b8;
+      color: #163e35;
+    }
+    .ending {
+      position: absolute;
+      left: 106px;
+      top: 272px;
+      font-size: 119px;
+    }
+    .result {
+      position: absolute;
+      top: 220px;
+      left: 1110px;
+      width: 682px;
+      background: #f8faf9;
+      color: #191c1c;
+      padding: 36px 46px;
+      box-shadow: 12px 12px 0 #163e35;
+    }
+    .result-name {
+      font-size: 29px;
+      padding-bottom: 24px;
+      border-bottom: 2px solid #becabc;
+      margin-bottom: 24px;
+    }
+    .json {
+      font:
+        33px/1.28 "Geist Mono",
+        monospace;
+      letter-spacing: -0.9px;
+    }
+    .end-art {
+      position: absolute;
+      left: 124px;
+      top: 603px;
+      width: 243px;
+      transform: rotate(-5deg);
+    }
+    .rail {
+      display: flex;
+      position: absolute;
+      left: 411px;
+      top: 694px;
+      border: 2px solid #163e35;
+    }
+    .rail i {
+      width: 100px;
+      height: 92px;
+    }
+  </style>
+  <div id="root" data-composition-id="manifest" data-width="1920" data-height="1080">
+    <div class="mast">
+      <span class="brand">PixelFlow</span><span class="tag">Export avec manifeste</span>
+    </div>
+    <h2 class="ending">La palette<br />suit l’image.</h2>
+    <img class="end-art" src="assets/print/tarocco.webp" alt="WebP exporté" />
+    <div class="rail">
+      <i style="background: #f2e2b8"></i><i style="background: #163e35"></i
+      ><i style="background: #eb7d2a"></i><i style="background: #bd3324"></i>
+    </div>
+    <div class="result">
+      <p class="result-name mono">manifest.json</p>
+      <pre class="json">
+"name": "tarocco.webp",
+"palette": [
+    "#F2E2B8",
+    "#163E35",
+    "#EB7D2A",
+    "#BD3324"
+]</pre>
+    </div>
+    <div class="folio"><span>PixelFlow</span><span>tarocco.webp + manifest.json</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // beat-locked: 15.82s
+    tl.fromTo(".result", { y: 40 }, { y: 0, duration: 0.48, ease: "power3.out" }, 0);
+    tl.fromTo(
+      ".end-art",
+      { rotation: 1, x: -32 },
+      { rotation: -5, x: 0, duration: 0.55, ease: "power3.out" },
+      0,
+    );
+    tl.fromTo(
+      ".rail i",
+      { scaleY: 0 },
+      { scaleY: 1, duration: 0.22, stagger: 0.055, transformOrigin: "bottom" },
+      0.22,
+    );
+    window.__timelines["manifest"] = tl;
+  </script>
+</template>

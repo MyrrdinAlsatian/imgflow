@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>PixelFlow · Les planches-contact</title>
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      body {
+        margin: 0;
+        background: #c6d9df;
+      }
+      #main {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      id="main"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="20.5"
+      data-width="1920"
+      data-height="1080"
+      data-fps="30"
+    >
+      <div
+        id="atelier"
+        data-composition-id="atelier"
+        data-composition-src="compositions/atelier.html"
+        data-start="0"
+        data-duration="4.23"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="assembly"
+        data-composition-id="assembly"
+        data-composition-src="compositions/assembly.html"
+        data-start="4.23"
+        data-duration="6.31"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="locate"
+        data-composition-id="locate"
+        data-composition-src="compositions/locate.html"
+        data-start="10.54"
+        data-duration="5.27"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="catalog"
+        data-composition-id="catalog"
+        data-composition-src="compositions/catalog.html"
+        data-start="15.81"
+        data-duration="4.69"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <audio
+        id="music"
+        src="assets/music/happy-beats-business-moves-vol-9-by-ende-dot-app.mp3"
+        data-start="0"
+        data-duration="20.5"
+        data-track-index="2"
+        data-volume=".47"
+        data-fade-in=".18"
+        data-fade-out="1.25"
+      ></audio>
+      <audio
+        id="sound-0"
+        src="assets/sfx/card-place-1.ogg"
+        data-start="4.75"
+        data-duration="0.28"
+        data-track-index="3"
+        data-volume="0.6"
+      ></audio>
+      <audio
+        id="sound-1"
+        src="assets/sfx/card-place-1.ogg"
+        data-start="6.34"
+        data-duration="0.28"
+        data-track-index="3"
+        data-volume="0.6"
+      ></audio>
+      <audio
+        id="sound-2"
+        src="assets/sfx/card-slide-1.ogg"
+        data-start="10.54"
+        data-duration="0.55"
+        data-track-index="3"
+        data-volume="0.56"
+      ></audio>
+      <audio
+        id="sound-3"
+        src="assets/sfx/impactSoft_medium_001.ogg"
+        data-start="15.81"
+        data-duration="0.18"
+        data-track-index="3"
+        data-volume="0.7"
+      ></audio>
+    </main>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

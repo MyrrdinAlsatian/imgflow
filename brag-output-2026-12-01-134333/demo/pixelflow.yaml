@@ -1,0 +1,23 @@
+version: 1
+settings:
+  stateDirectory: work/state
+  http:
+    host: 127.0.0.1
+    port: 18746
+pipelines:
+  studio:
+    watch: work/input
+    processing: work/processing
+    output: work/output
+    archive: work/archive
+    failed: work/failed
+    steps:
+      - type: normalize
+      - type: export
+        variants:
+          - name: galerie
+            format: webp
+            resize: { width: 960, height: 640 }
+          - name: apercu
+            format: jpeg
+            resize: { width: 384, height: 256 }

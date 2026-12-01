@@ -1,0 +1,22 @@
+version: 1
+settings:
+  modelCache: ../../models
+  stateDirectory: work/state
+  stabilityMs: 200
+pipelines:
+  portraits:
+    watch: work/input
+    processing: work/processing
+    output: work/output
+    archive: work/archive
+    failed: work/failed
+    steps:
+      - type: normalize
+      - type: face-crop
+        aspectRatio: "4:5"
+        padding: 0.6
+        threshold: 0.7
+        fallback: center
+      - type: export
+        variants:
+          - { name: portrait, format: webp, quality: 92 }

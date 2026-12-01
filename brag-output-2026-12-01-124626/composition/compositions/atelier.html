@@ -1,0 +1,161 @@
+<template>
+  <style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      color: #162d38;
+      background: #f7f5ef;
+    }
+    h1,
+    h2,
+    p,
+    pre {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 625;
+      line-height: 0.98;
+      letter-spacing: -0.065em;
+    }
+    .mono,
+    pre {
+      font-family: "Geist Mono", monospace;
+    }
+    .topline {
+      position: absolute;
+      left: 105px;
+      right: 105px;
+      top: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 30px;
+    }
+    .word {
+      font-size: 42px;
+      font-weight: 745;
+      letter-spacing: -2.7px;
+    }
+    .run {
+      display: flex;
+      align-items: center;
+      gap: 25px;
+    }
+    .rule {
+      width: 80px;
+      height: 2px;
+      background: currentColor;
+    }
+
+    #root {
+      background: #c6d9df;
+    }
+    .kicker {
+      position: absolute;
+      left: 110px;
+      top: 255px;
+      font-size: 31px;
+    }
+    .hero-title {
+      position: absolute;
+      left: 103px;
+      top: 350px;
+      font-size: 125px;
+      z-index: 2;
+    }
+    .hero-title em {
+      display: block;
+      color: #833e28;
+      font-style: normal;
+    }
+    .hero-desc {
+      position: absolute;
+      left: 110px;
+      top: 678px;
+      border-top: 2px solid #162d38;
+      padding-top: 22px;
+      font-size: 35px;
+      font-weight: 460;
+    }
+    .pedestal {
+      position: absolute;
+      top: 801px;
+      left: 975px;
+      width: 810px;
+      height: 150px;
+      clip-path: polygon(5% 0, 95% 0, 100% 23%, 100% 100%, 0 100%, 0 23%);
+      background: linear-gradient(to bottom, #abc5cc 0%, #abc5cc 23%, #95b5bf 23%, #a2bec5 100%);
+    }
+    .light {
+      position: absolute;
+      left: 1090px;
+      top: 778px;
+      width: 587px;
+      height: 44px;
+      background: radial-gradient(ellipse, #344f58, transparent 71%);
+      opacity: 0.2;
+    }
+    .piece {
+      position: absolute;
+      object-fit: fill;
+    }
+    .amphora {
+      left: 980px;
+      top: 265px;
+      width: 538px;
+      height: 585px;
+    }
+    .flask {
+      left: 1264px;
+      top: 189px;
+      width: 623px;
+      height: 675px;
+    }
+  </style>
+  <div id="root" data-composition-id="atelier" data-width="1920" data-height="1080">
+    <div class="topline">
+      <span class="word">PixelFlow</span
+      ><span class="run mono"><i class="rule"></i>Planches-contact</span>
+    </div>
+    <p class="kicker mono">Collection de céramiques</p>
+    <h1 class="hero-title" data-hold>Six pièces.<em>Deux planches.</em></h1>
+    <p class="hero-desc">Du lot d’images au catalogue.</p>
+    <div class="pedestal"></div>
+    <div class="light"></div>
+    <img
+      class="piece amphora"
+      src="assets/sources/01-amphora.png"
+      alt="Amphore en terre cuite"
+    /><img class="piece flask" src="assets/sources/02-flask.png" alt="Flacon bleu cannelé" />
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(".amphora", { x: 45, y: -16 }, { x: 0, y: 0, duration: 0.64, ease: "power3.out" }, 0);
+    tl.fromTo(".flask", { x: 68, y: -23 }, { x: 0, y: 0, duration: 0.85, ease: "power3.out" }, 0);
+    tl.fromTo(".hero-title", { y: 31 }, { y: 0, duration: 0.52, ease: "power3.out" }, 0);
+    const energy = [
+      0.281, 0.245, 0.289, 0.249, 0.239, 0.283, 0.226, 0.259, 0.263, 0.242, 0.273, 0.242, 0.259,
+      0.285, 0.237, 0.293, 0.214, 0.235, 0.292, 0.213,
+    ];
+    energy.forEach((value, i) =>
+      tl.to(".light", { opacity: value, duration: 0.2, ease: "none" }, i * 0.2),
+    );
+    window.__timelines["atelier"] = tl;
+  </script>
+</template>

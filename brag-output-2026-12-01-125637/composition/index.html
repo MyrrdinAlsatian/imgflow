@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>PixelFlow · Le portrait en ligne de commande</title>
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      body {
+        margin: 0;
+        background: #14292d;
+      }
+      #main {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      id="main"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="23.5"
+      data-width="1920"
+      data-height="1080"
+      data-fps="30"
+    >
+      <div
+        id="wide"
+        data-composition-id="wide"
+        data-composition-src="compositions/wide.html"
+        data-start="0"
+        data-duration="3.7"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="watch"
+        data-composition-id="watch"
+        data-composition-src="compositions/watch.html"
+        data-start="3.7"
+        data-duration="6.84"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="detect"
+        data-composition-id="detect"
+        data-composition-src="compositions/detect.html"
+        data-start="10.54"
+        data-duration="7.37"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="portrait"
+        data-composition-id="portrait"
+        data-composition-src="compositions/portrait.html"
+        data-start="17.91"
+        data-duration="5.59"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <audio
+        id="music"
+        src="assets/music/happy-beats-business-moves-vol-11-by-ende-dot-app.mp3"
+        data-start="0"
+        data-duration="23.5"
+        data-track-index="2"
+        data-volume=".46"
+        data-fade-in=".2"
+        data-fade-out="1.25"
+      ></audio>
+      <audio
+        id="sound-0"
+        src="assets/sfx/click2.ogg"
+        data-start="5.8"
+        data-duration="0.05"
+        data-track-index="3"
+        data-volume="0.48"
+      ></audio>
+      <audio
+        id="sound-1"
+        src="assets/sfx/drop_002.ogg"
+        data-start="6.86"
+        data-duration="0.19"
+        data-track-index="3"
+        data-volume="0.54"
+      ></audio>
+      <audio
+        id="sound-2"
+        src="assets/sfx/click2.ogg"
+        data-start="11.06"
+        data-duration="0.05"
+        data-track-index="3"
+        data-volume="0.62"
+      ></audio>
+      <audio
+        id="sound-3"
+        src="assets/sfx/impactSoft_medium_001.ogg"
+        data-start="12.65"
+        data-duration="0.18"
+        data-track-index="3"
+        data-volume="0.56"
+      ></audio>
+      <audio
+        id="sound-4"
+        src="assets/sfx/impactSoft_medium_001.ogg"
+        data-start="17.91"
+        data-duration="0.18"
+        data-track-index="3"
+        data-volume="0.7"
+      ></audio>
+    </main>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

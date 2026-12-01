@@ -1,0 +1,141 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #1a222d;
+      color: #faf4e7;
+    }
+    h1,
+    h2,
+    p,
+    pre,
+    figure {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 630;
+      line-height: 0.96;
+      letter-spacing: -0.062em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 22px;
+    }
+    .brand {
+      font-weight: 715;
+      font-size: 40px;
+      letter-spacing: -2.2px;
+    }
+    .chapter {
+      font-size: 30px;
+    }
+
+    #root {
+      background: #1a222d;
+    }
+    .title {
+      position: absolute;
+      left: 106px;
+      top: 224px;
+      font-size: 97px;
+    }
+    .picture {
+      position: absolute;
+      left: 112px;
+      top: 411px;
+      width: 522px;
+      transform: rotate(-2deg);
+      box-shadow: 8px 11px 0 #101923;
+    }
+    .picture img {
+      width: 100%;
+      display: block;
+    }
+    .filename {
+      position: absolute;
+      left: 116px;
+      top: 818px;
+      font-size: 32px;
+    }
+    .wire {
+      position: absolute;
+      left: 749px;
+      right: 105px;
+      top: 427px;
+      border-top: 2px solid #bdaa9f;
+      padding-top: 31px;
+    }
+    .route {
+      font-size: 42px;
+      letter-spacing: -1.5px;
+      white-space: nowrap;
+    }
+    .body {
+      font-size: 33px;
+      line-height: 1.48;
+      margin-top: 27px;
+      color: #e9dbcd;
+    }
+    .reply {
+      font-size: 54px;
+      color: #ffaa85;
+      margin-top: 65px;
+      font-weight: 570;
+      letter-spacing: -0.035em;
+    }
+  </style
+  ><div id="root" data-composition-id="request" data-width="1920" data-height="1080">
+    <div class="mast">
+      <span class="brand">PixelFlow Headless</span
+      ><span class="chapter mono">Soumission du job</span>
+    </div>
+    <h2 class="title">Envoyer l’image par HTTP.</h2>
+    <div class="picture"><img src="assets/images/orbite.png" alt="Source PNG Équinoxe" /></div>
+    <p class="filename mono">orbite.png</p>
+    <div class="wire" data-hold>
+      <p class="route mono">POST /pipelines/studio/jobs</p>
+      <pre class="body">
+Content-Type: image/png
+Corps binaire · orbite.png</pre>
+      <p class="reply mono">202 Accepted</p>
+    </div></div
+  ><script>
+    const tl = gsap.timeline({ paused: true }); // beat-locked: 8.74 seconds
+    tl.fromTo(
+      ".picture",
+      { x: -31, rotation: -5 },
+      { x: 0, rotation: -2, duration: 0.45, ease: "power3.out" },
+      0,
+    );
+    tl.fromTo(".reply", { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.25 }, 1.63);
+    window.__timelines["request"] = tl;
+  </script></template
+>

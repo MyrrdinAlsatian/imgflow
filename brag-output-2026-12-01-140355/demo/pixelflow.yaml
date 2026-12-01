@@ -1,0 +1,33 @@
+version: 1
+settings:
+  modelCache: ../../models
+  stateDirectory: work/state
+  stabilityMs: 200
+  maskCache: {}
+pipelines:
+  studio:
+    watch: work/input
+    processing: work/processing
+    output: work/output
+    archive: work/archive
+    failed: work/failed
+    steps:
+      - type: normalize
+      - type: remove-background
+        model: ben2
+      - type: drop-shadow
+        offsetX: 48
+        offsetY: 32
+        sigma: 15
+        opacity: 0.58
+        color: "#283645"
+      - type: reserve-text-area
+        side: left
+        fraction: 0.4
+        aspectRatio: "16:9"
+        background: transparent
+      - type: compose-background
+        background: { type: image, image: ./verriere.jpg, fit: cover }
+      - type: export
+        variants:
+          - { name: affiche, format: webp, quality: 92 }

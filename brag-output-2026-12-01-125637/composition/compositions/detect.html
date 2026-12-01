@@ -1,0 +1,164 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #14292d;
+      color: #f5f2e9;
+    }
+    h1,
+    h2,
+    p,
+    pre {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 580;
+      line-height: 0.96;
+      letter-spacing: -0.064em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .top {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .brand {
+      font-weight: 710;
+      font-size: 43px;
+      letter-spacing: -2.7px;
+    }
+    .meta {
+      font-size: 30px;
+    }
+
+    #root {
+      background: #14292d;
+    }
+    .title {
+      position: absolute;
+      left: 106px;
+      top: 236px;
+      font-size: 93px;
+    }
+    .legend {
+      position: absolute;
+      left: 112px;
+      top: 556px;
+      font-size: 32px;
+      line-height: 1.72;
+    }
+    .legend p {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    .key {
+      width: 27px;
+      height: 27px;
+      display: inline-block;
+      border: 4px solid currentColor;
+    }
+    .key.facekey {
+      color: #ffd485;
+    }
+    .params {
+      position: absolute;
+      left: 114px;
+      top: 765px;
+      font-size: 30px;
+      line-height: 1.5;
+      color: #d0deda;
+    }
+    .photo {
+      position: absolute;
+      top: 202px;
+      left: 708px;
+      width: 1092px;
+      height: 728px;
+      overflow: hidden;
+    }
+    .photo img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .measure {
+      position: absolute;
+      pointer-events: none;
+    }
+    .facebox {
+      border: 5px solid #ffd485;
+      box-shadow: 0 0 0 2px #4a3629;
+    }
+    .cropbox {
+      border: 5px solid #ffffff;
+      box-shadow: 0 0 0 2200px rgba(9, 24, 28, 0.4);
+    }
+    .name {
+      position: absolute;
+      left: 708px;
+      top: 953px;
+      font-size: 28px;
+    }
+  </style
+  ><div id="root" data-composition-id="detect" data-width="1920" data-height="1080">
+    <div class="top">
+      <span class="brand">PixelFlow</span><span class="meta mono">Détection / UltraFace</span>
+    </div>
+    <h2 class="title">Cadrer sur<br />le visage.</h2>
+    <div class="legend">
+      <p><i class="key facekey"></i>Visage détecté</p>
+      <p class="croplabel"><i class="key"></i>Recadrage 4:5</p>
+    </div>
+    <pre class="params">
+threshold: 0.7
+padding: 0.6</pre>
+    <div class="photo" data-hold>
+      <img src="assets/images/studio.jpg" alt="Photo source annotée" /><i
+        class="measure cropbox"
+        style="left: 26.302083%; top: 1.660156%; width: 27.864583%; height: 52.246094%"
+      ></i
+      ><i
+        class="measure facebox"
+        style="left: 34.754053%; top: 15.993822%; width: 11.010969%; height: 23.534793%"
+      ></i>
+    </div>
+    <p class="name mono">studio.jpg</p></div
+  ><script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      ".facebox",
+      { opacity: 0, scale: 1.18 },
+      { opacity: 1, scale: 1, duration: 0.36, ease: "power3.out" },
+      0.52,
+    );
+    // beat-locked: 12.65 seconds
+    tl.fromTo(".cropbox", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 2.11);
+    tl.fromTo(".croplabel", { opacity: 0 }, { opacity: 1, duration: 0.22 }, 2.11);
+    window.__timelines["detect"] = tl;
+  </script></template
+>

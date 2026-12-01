@@ -1,0 +1,174 @@
+<template>
+  <style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #f8faf9;
+      color: #191c1c;
+      font-family: Geist, sans-serif;
+    }
+    .mono,
+    .tag,
+    .folio {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      left: 106px;
+      right: 106px;
+      top: 66px;
+      height: 76px;
+      border-bottom: 2px solid currentColor;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .brand {
+      font-size: 41px;
+      font-weight: 720;
+      letter-spacing: -2.2px;
+      line-height: 1;
+    }
+    .tag {
+      font-size: 28px;
+      letter-spacing: -0.6px;
+    }
+    .folio {
+      position: absolute;
+      bottom: 67px;
+      left: 110px;
+      right: 110px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 28px;
+      border-top: 2px solid currentColor;
+      padding-top: 21px;
+    }
+    h1,
+    h2,
+    p,
+    pre {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 640;
+      letter-spacing: -0.07em;
+      line-height: 0.96;
+    }
+    .paper {
+      position: absolute;
+      object-fit: contain;
+    }
+    .small {
+      font-size: 30px;
+      font-weight: 460;
+      letter-spacing: -1px;
+    }
+    #root {
+      background: #163e35;
+      color: #f8faf9;
+    }
+    .recipe-title {
+      position: absolute;
+      top: 251px;
+      left: 106px;
+      font-size: 104px;
+      line-height: 0.98;
+    }
+    .recipe-art {
+      position: absolute;
+      left: 114px;
+      top: 518px;
+      width: 236px;
+      transform: rotate(-5deg);
+      box-shadow: 7px 9px 0 #092c23;
+    }
+    .recipe-code {
+      position: absolute;
+      left: 745px;
+      top: 250px;
+      width: 1065px;
+      background: #f8faf9;
+      color: #191c1c;
+      border-top: 11px solid #eb7d2a;
+      padding: 46px 52px 50px;
+    }
+    .file {
+      font-size: 28px;
+      padding-bottom: 29px;
+      border-bottom: 2px solid #bac5bc;
+      margin-bottom: 32px;
+    }
+    .yaml {
+      font:
+        37px/1.53 "Geist Mono",
+        monospace;
+      letter-spacing: -1.6px;
+    }
+    .hit {
+      display: inline-block;
+      background: #d8ebcf;
+      color: #153e35;
+    }
+    .code-note {
+      position: absolute;
+      left: 382px;
+      top: 666px;
+      font:
+        28px/1.35 "Geist Mono",
+        monospace;
+    }
+  </style>
+  <div id="root" data-composition-id="recipe" data-width="1920" data-height="1080">
+    <div class="mast">
+      <span class="brand">PixelFlow</span><span class="tag">Recette YAML</span>
+    </div>
+    <h2 class="recipe-title">À l’étape<br />d’export.</h2>
+    <img class="recipe-art" src="assets/print/tarocco.png" alt="Entrée PNG" /><span
+      class="code-note"
+      >tarocco.png</span
+    >
+    <div class="recipe-code" data-hold>
+      <div class="file mono">pixelflow.yaml</div>
+      <pre class="yaml">- type: export
+  manifest: true
+  <span class="hit">palette: { colors: 4 }</span>
+  variants:
+    - format: webp
+      name: tarocco</pre>
+    </div>
+    <div class="folio"><span>Entrée / PNG</span><span>Sortie / WebP + JSON</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(".recipe-code", { x: 80 }, { x: 0, duration: 0.47, ease: "power3.out" }, 0);
+    tl.fromTo(
+      ".recipe-art",
+      { rotation: 2, y: 24 },
+      { rotation: -5, y: 0, duration: 0.65, ease: "power3.out" },
+      0,
+    );
+    tl.fromTo(
+      ".hit",
+      { backgroundColor: "#F8FAF9" },
+      { backgroundColor: "#D8EBCF", duration: 0.35 },
+      1.09,
+    );
+    window.__timelines["recipe"] = tl;
+  </script>
+</template>

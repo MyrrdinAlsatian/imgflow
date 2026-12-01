@@ -1,0 +1,157 @@
+<template>
+  <style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      color: #162d38;
+      background: #f7f5ef;
+    }
+    h1,
+    h2,
+    p,
+    pre {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 625;
+      line-height: 0.98;
+      letter-spacing: -0.065em;
+    }
+    .mono,
+    pre {
+      font-family: "Geist Mono", monospace;
+    }
+    .topline {
+      position: absolute;
+      left: 105px;
+      right: 105px;
+      top: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 30px;
+    }
+    .word {
+      font-size: 42px;
+      font-weight: 745;
+      letter-spacing: -2.7px;
+    }
+    .run {
+      display: flex;
+      align-items: center;
+      gap: 25px;
+    }
+    .rule {
+      width: 80px;
+      height: 2px;
+      background: currentColor;
+    }
+
+    #root {
+      background: #f7f5ef;
+    }
+    .grid-title {
+      position: absolute;
+      left: 105px;
+      top: 237px;
+      font-size: 107px;
+    }
+    .conf {
+      position: absolute;
+      left: 113px;
+      top: 562px;
+      font-size: 38px;
+      line-height: 1.55;
+      border-left: 7px solid #a04d31;
+      padding-left: 34px;
+    }
+    .page {
+      position: absolute;
+      left: 1010px;
+      top: 175px;
+      width: 730px;
+      height: 730px;
+      box-shadow: 0 12px 35px #c5bfb0;
+      background: #d2cabb;
+    }
+    .page img {
+      width: 100%;
+      height: 100%;
+    }
+    .cover {
+      position: absolute;
+      width: 49.7%;
+      height: 49.7%;
+      background: #d2cabb;
+    }
+    .a,
+    .c {
+      left: 0;
+    }
+    .b,
+    .d {
+      right: 0;
+    }
+    .a,
+    .b {
+      top: 0;
+    }
+    .c,
+    .d {
+      bottom: 0;
+    }
+    .page-name {
+      position: absolute;
+      left: 1010px;
+      top: 937px;
+      font-size: 32px;
+    }
+  </style>
+  <div id="root" data-composition-id="assembly" data-width="1920" data-height="1080">
+    <div class="topline">
+      <span class="word">PixelFlow</span
+      ><span class="run mono"><i class="rule"></i>Composition de la grille</span>
+    </div>
+    <h2 class="grid-title">Quatre pièces<br />par page.</h2>
+    <pre class="conf">
+contactSheet:
+  columns: 2
+  rows: 2</pre>
+    <div class="page" data-hold>
+      <img
+        src="assets/catalog/a98d3258-55ad-44c0-a8c1-e156983995fc/contact-0001.webp"
+        alt="Première planche-contact du lot"
+      /><i class="cover a"></i><i class="cover b"></i><i class="cover c"></i><i class="cover d"></i>
+    </div>
+    <p class="page-name mono">contact-0001.webp</p>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true }); // beat-grid: 4.75, 5.28, 5.80, 6.34 seconds
+    [".a", ".b", ".c", ".d"].forEach((selector, i) =>
+      tl.fromTo(
+        selector,
+        { scaleY: 1 },
+        { scaleY: 0, transformOrigin: "top", duration: 0.34, ease: "power2.inOut" },
+        [0.52, 1.05, 1.57, 2.11][i],
+      ),
+    );
+    tl.fromTo(".conf", { x: -24 }, { x: 0, duration: 0.38, ease: "power2.out" }, 0);
+    window.__timelines["assembly"] = tl;
+  </script>
+</template>

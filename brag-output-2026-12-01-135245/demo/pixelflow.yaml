@@ -1,0 +1,21 @@
+version: 1
+settings:
+  stateDirectory: work/state
+  stabilityMs: 200
+pipelines:
+  web:
+    watch: work/input
+    processing: work/processing
+    output: work/output
+    archive: work/archive
+    failed: work/failed
+    steps:
+      - type: normalize
+      - type: export
+        manifest: true
+        preview: thumbhash
+        variants:
+          - name: crique
+            format: webp
+            widths: [360, 768, 1280]
+            quality: 82

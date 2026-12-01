@@ -1,0 +1,143 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #14292d;
+      color: #f5f2e9;
+    }
+    h1,
+    h2,
+    p,
+    pre {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 580;
+      line-height: 0.96;
+      letter-spacing: -0.064em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .top {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .brand {
+      font-weight: 710;
+      font-size: 43px;
+      letter-spacing: -2.7px;
+    }
+    .meta {
+      font-size: 30px;
+    }
+
+    #root {
+      background: #f3f0e7;
+      color: #14292d;
+    }
+    .title {
+      position: absolute;
+      left: 105px;
+      top: 188px;
+      font-size: 98px;
+    }
+    .term {
+      position: absolute;
+      left: 110px;
+      width: 1698px;
+      background: #14292d;
+      color: #f5f2e9;
+      padding: 30px 44px;
+    }
+    .first {
+      top: 352px;
+      height: 303px;
+    }
+    .second {
+      top: 683px;
+      height: 190px;
+    }
+    .label {
+      font-size: 29px;
+      color: #ffd485;
+      border-bottom: 1px solid #778987;
+      padding-bottom: 14px;
+    }
+    .command {
+      font-size: 41px;
+      letter-spacing: -1.45px;
+      line-height: 1.38;
+      margin-top: 17px;
+    }
+    .ready {
+      font-size: 32px;
+      color: #b5e4bd;
+      margin-top: 10px;
+    }
+    .path {
+      position: absolute;
+      left: 111px;
+      top: 928px;
+      font-size: 30px;
+    }
+    .prompt {
+      color: #ffd485;
+    }
+  </style
+  ><div id="root" data-composition-id="watch" data-width="1920" data-height="1080">
+    <div class="top">
+      <span class="brand">PixelFlow</span><span class="meta mono">CLI / dossier surveillé</span>
+    </div>
+    <h2 class="title">Lancer le service headless.</h2>
+    <div class="term first">
+      <p class="label mono">Terminal 1 · service</p>
+      <pre
+        class="command"
+      ><span class="prompt">$</span> node ../../dist-headless/headless.js watch &#92;
+    --config portraits.yaml</pre>
+      <p class="ready mono">Watch folder ready</p>
+    </div>
+    <div class="term second" data-hold>
+      <p class="label mono">Terminal 2 · dépôt</p>
+      <pre
+        class="command"
+      ><span class="prompt">$</span> cp ../composition/assets/images/studio.jpg work/input/</pre>
+    </div>
+    <p class="path">Les deux terminaux sont ouverts dans le dossier de démonstration.</p></div
+  ><script>
+    const tl = gsap.timeline({ paused: true }); // beat-locked: 3.70 seconds, then 5.80 and 6.86 seconds
+    tl.fromTo(".first", { y: 28 }, { y: 0, duration: 0.35, ease: "power3.out" }, 0);
+    tl.fromTo(".ready", { opacity: 0 }, { opacity: 1, duration: 0.17 }, 2.1);
+    tl.fromTo(
+      ".second",
+      { opacity: 0, y: 18 },
+      { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" },
+      3.16,
+    );
+    window.__timelines["watch"] = tl;
+  </script></template
+>

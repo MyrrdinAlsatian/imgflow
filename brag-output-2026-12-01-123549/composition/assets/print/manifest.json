@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "kind": "image",
+      "name": "tarocco.webp",
+      "bytes": 137676,
+      "width": 1000,
+      "height": 1200,
+      "palette": ["#F2E2B8", "#163E35", "#EB7D2A", "#BD3324"]
+    }
+  ]
+}

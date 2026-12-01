@@ -1,0 +1,1 @@
+Une crique, trois WebP et un aperçu de 21 octets. PixelFlow prépare les variantes et leur ThumbHash. Avec srcset et sizes, le navigateur choisit l’image à charger.

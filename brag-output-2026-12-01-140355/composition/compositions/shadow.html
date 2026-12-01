@@ -1,0 +1,160 @@
+<template
+  ><style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: Geist, sans-serif;
+      background: #f8f3e8;
+      color: #103e42;
+    }
+    h1,
+    h2,
+    p,
+    pre,
+    figure {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 600;
+      line-height: 0.96;
+      letter-spacing: -0.062em;
+    }
+    pre,
+    .mono {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      top: 66px;
+      left: 106px;
+      right: 106px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 20px;
+    }
+    .brand {
+      font-weight: 720;
+      font-size: 41px;
+      letter-spacing: -2.2px;
+    }
+    .chapter {
+      font-size: 30px;
+    }
+
+    #root {
+      background: #f8f3ec;
+      color: #302c29;
+    }
+    .stage {
+      position: absolute;
+      overflow: hidden;
+    }
+    .stage img {
+      position: absolute;
+      display: block;
+      width: 100%;
+      height: 100%;
+      inset: 0;
+    }
+    .checker {
+      background: repeating-conic-gradient(#e1dfd7 0% 25%, #f2f1e9 0% 50%) 0 0/38px 38px;
+    }
+    .title {
+      position: absolute;
+      left: 103px;
+      top: 241px;
+      font-size: 102px;
+    }
+    .body {
+      position: absolute;
+      left: 110px;
+      top: 578px;
+      width: 536px;
+      font-size: 39px;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+    .params {
+      position: absolute;
+      left: 112px;
+      top: 780px;
+      font-size: 31px;
+      line-height: 1.48;
+      border-top: 2px solid currentColor;
+      padding-top: 18px;
+    }
+    .legend {
+      position: absolute;
+      left: 733px;
+      top: 939px;
+      font-size: 30px;
+    }
+    #root {
+      background: #35434b;
+      color: #fef5e9;
+    }
+    .stage {
+      left: 729px;
+      top: 177px;
+      width: 1075px;
+      height: 735px;
+      background: #e0e5e3;
+    }
+    .stage .before {
+      width: 94.291%;
+      height: 91.921%;
+      top: 1.167%;
+      left: 0;
+    }
+    .legend {
+      top: 945px;
+    }
+    .on {
+      color: #ffccaa;
+    }
+  </style
+  ><div id="root" data-composition-id="shadow" data-width="1920" data-height="1080">
+    <div class="mast">
+      <span class="brand">PixelFlow Headless</span><span class="chapter mono">drop-shadow</span>
+    </div>
+    <h1 class="title">Créer l’ombre<br />portée.</h1>
+    <p class="body">L’ombre reprend le contour du pied et de l’abat-jour.</p>
+    <pre class="params">
+offsetX: 48   offsetY: 32
+sigma: 15     opacity: 0.58</pre>
+    <div class="stage" data-hold>
+      <img class="before" src="assets/stages/cutout.webp" alt="" /><img
+        class="after"
+        src="assets/stages/shadow.png"
+        alt=""
+      />
+    </div>
+    <p class="legend mono">
+      <span class="off">Silhouette seule</span><span class="on">Ombre portée appliquée</span>
+    </p></div
+  ><script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(".after", { opacity: 0 }, { opacity: 1, duration: 0.65 }, 1.09);
+    tl.set(".before", { opacity: 0 }, 1.75);
+    tl.set(".off", { display: "none" }, 1.45);
+    tl.fromTo(".on", { opacity: 0 }, { opacity: 1, duration: 0.18 }, 1.45);
+    window.__timelines["shadow"] = tl;
+  </script></template
+>

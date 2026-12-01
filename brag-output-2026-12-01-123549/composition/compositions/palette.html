@@ -1,0 +1,151 @@
+<template>
+  <style>
+    @font-face {
+      font-family: Geist;
+      src: url("assets/fonts/Geist.woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("assets/fonts/GeistMono.woff2");
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #f8faf9;
+      color: #191c1c;
+      font-family: Geist, sans-serif;
+    }
+    .mono,
+    .tag,
+    .folio {
+      font-family: "Geist Mono", monospace;
+    }
+    .mast {
+      position: absolute;
+      left: 106px;
+      right: 106px;
+      top: 66px;
+      height: 76px;
+      border-bottom: 2px solid currentColor;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .brand {
+      font-size: 41px;
+      font-weight: 720;
+      letter-spacing: -2.2px;
+      line-height: 1;
+    }
+    .tag {
+      font-size: 28px;
+      letter-spacing: -0.6px;
+    }
+    .folio {
+      position: absolute;
+      bottom: 67px;
+      left: 110px;
+      right: 110px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 28px;
+      border-top: 2px solid currentColor;
+      padding-top: 21px;
+    }
+    h1,
+    h2,
+    p,
+    pre {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-weight: 640;
+      letter-spacing: -0.07em;
+      line-height: 0.96;
+    }
+    .paper {
+      position: absolute;
+      object-fit: contain;
+    }
+    .small {
+      font-size: 30px;
+      font-weight: 460;
+      letter-spacing: -1px;
+    }
+    .heading {
+      position: absolute;
+      left: 105px;
+      top: 214px;
+      font-size: 104px;
+    }
+    .chips {
+      position: absolute;
+      top: 402px;
+      left: 108px;
+      display: flex;
+      gap: 22px;
+    }
+    .chip {
+      width: 408px;
+      height: 450px;
+      background: #fff;
+      border: 2px solid #becabc;
+      padding: 15px;
+    }
+    .ink {
+      height: 320px;
+    }
+    .hex {
+      font-size: 42px;
+      padding: 24px 12px;
+      letter-spacing: -1.5px;
+    }
+  </style>
+  <div id="root" data-composition-id="palette" data-width="1920" data-height="1080">
+    <div class="mast">
+      <span class="brand">PixelFlow</span><span class="tag">tarocco.webp</span>
+    </div>
+    <h2 class="heading">Les couleurs dominantes.</h2>
+    <div class="chips" data-hold>
+      <article class="chip c0">
+        <div class="ink" style="background: #f2e2b8"></div>
+        <div class="hex mono">#F2E2B8</div>
+      </article>
+      <article class="chip c1">
+        <div class="ink" style="background: #163e35"></div>
+        <div class="hex mono">#163E35</div>
+      </article>
+      <article class="chip c2">
+        <div class="ink" style="background: #eb7d2a"></div>
+        <div class="hex mono">#EB7D2A</div>
+      </article>
+      <article class="chip c3">
+        <div class="ink" style="background: #bd3324"></div>
+        <div class="hex mono">#BD3324</div>
+      </article>
+    </div>
+    <div class="folio">
+      <span>Palette extraite du WebP</span><span>De la plus à la moins présente</span>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // beat-grid: 9.83, 10.38, 10.93, 11.47 seconds
+    [0, 0.55, 1.1, 1.64].forEach((time, i) =>
+      tl.fromTo(
+        ".c" + i,
+        { y: 69, rotation: 3, opacity: 0 },
+        { y: 0, rotation: 0, opacity: 1, duration: 0.32, ease: "power3.out" },
+        time,
+      ),
+    );
+    window.__timelines["palette"] = tl;
+  </script>
+</template>
