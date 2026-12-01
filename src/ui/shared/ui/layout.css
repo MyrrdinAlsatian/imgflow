@@ -1,0 +1,128 @@
+.shell-container {
+  width: min(1280px, calc(100% - 48px));
+  margin-inline: auto;
+}
+.shell-main {
+  padding-block: 32px 48px;
+  scroll-margin-top: 7rem;
+}
+.skip-link {
+  position: fixed;
+  z-index: 3;
+  inset: 8px auto auto 8px;
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--on-primary);
+  background: var(--primary);
+  transform: translateY(calc(-100% - 12px));
+}
+.skip-link:focus {
+  transform: none;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-bottom: 1px solid var(--outline-variant);
+  background: var(--surface-lowest);
+}
+.topbar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  min-height: 64px;
+  padding-block: 8px;
+}
+.brand,
+.primary-nav,
+.topbar-actions {
+  display: flex;
+  align-items: center;
+}
+.brand {
+  gap: 10px;
+  color: var(--on-surface);
+  text-decoration: none;
+}
+.brand-mark,
+.shell-icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 6px;
+}
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  color: var(--on-primary);
+  background: var(--primary);
+}
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+}
+.primary-nav,
+.topbar-actions {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.topbar-actions {
+  margin-inline-start: auto;
+}
+.nav-link,
+.shell-icon-button {
+  border: 1px solid transparent;
+  color: var(--on-surface-variant);
+  transition:
+    background 100ms ease-out,
+    color 100ms ease-out;
+}
+.nav-link {
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.nav-link:hover,
+.nav-link[aria-current="page"],
+.shell-icon-button:hover {
+  color: var(--on-surface);
+  background: var(--surface-low);
+}
+.nav-link[aria-current="page"],
+.shell-icon-button {
+  border-color: var(--outline-variant);
+}
+.shell-icon-button {
+  width: 36px;
+  height: 36px;
+}
+.ui-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+@media (max-width: 639px) {
+  .shell-container {
+    width: calc(100% - 32px);
+  }
+  .shell-main {
+    padding-top: 24px;
+  }
+  .topbar-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+  .brand {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .topbar-actions {
+    grid-column: 2;
+  }
+}

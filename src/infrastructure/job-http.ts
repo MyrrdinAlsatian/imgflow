@@ -84,7 +84,7 @@ type JobResponse = Readonly<{
     | Readonly<{ pipelineId: string; attempts: number; retryAt: number | null }>
   );
 
-type JobMonitorListItem = Readonly<{
+export type JobMonitorListItem = Readonly<{
   jobId: string;
   name: string;
   pipelineId: string | null;
@@ -96,7 +96,7 @@ type JobMonitorListItem = Readonly<{
   retryOf: string | null;
 }>;
 
-type JobMonitorListResponse = Readonly<{
+export type DashboardJobs = Readonly<{
   jobs: readonly JobMonitorListItem[];
   pipelineIds: readonly string[];
   limit: number;
@@ -104,13 +104,23 @@ type JobMonitorListResponse = Readonly<{
   hasMore: boolean;
 }>;
 
-type JobMonitorDetailResponse = JobMonitorListItem &
+export type DashboardFilters = Readonly<{ status: JobStatus | null; pipelineId: string | null }>;
+
+export type DashboardJob = JobMonitorListItem &
   Readonly<{
     retryJobId: string | null;
     attemptHistory: JobMonitorDetails["attemptHistory"];
     nodeHistory: JobMonitorDetails["nodeHistory"];
     outputs: readonly { name: string; url: string }[];
   }>;
+
+export type JobDashboard = Readonly<{
+  page(): Promise<string>;
+  asset(path: string): Promise<{ contentType: string; body: Buffer } | undefined>;
+  jobs(page: DashboardJobs, filters: DashboardFilters): Promise<string>;
+  details(job: DashboardJob): Promise<string>;
+  metrics(metrics: JobMonitorMetrics): Promise<string>;
+}>;
 
 /** Public description of one recipe in the active preset catalog. */
 export type PresetSummary = Readonly<{ id: string; outputs: readonly string[] }>;
@@ -240,7 +250,7 @@ function monitorDetailsResponse(
   job: JobMonitorDetails,
   byScope: ReadonlyMap<string, HttpPipeline>,
   outputs: readonly { name: string; url: string }[],
-): JobMonitorDetailResponse {
+): DashboardJob {
   return {
     ...monitorListItem(job, byScope),
     retryJobId: job.retryJobId,
@@ -268,8 +278,8 @@ function json(
   status: number,
   value:
     | JobResponse
-    | JobMonitorListResponse
-    | JobMonitorDetailResponse
+    | DashboardJobs
+    | DashboardJob
     | JobMonitorMetrics
     | JobRetryResponse
     | BatchResponse
@@ -286,6 +296,22 @@ function json(
 
 function links(jobId: string, names: readonly string[]) {
   return names.map((name) => ({ name, url: `/jobs/${jobId}/outputs/${name}` }));
+}
+
+function dashboardContent(
+  response: ServerResponse,
+  content: string | Buffer,
+  contentType = "text/html; charset=utf-8",
+): void {
+  response.writeHead(200, {
+    "Content-Type": contentType,
+    "Cache-Control": "no-store",
+    "Content-Security-Policy":
+      "default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+  });
+  response.end(content);
 }
 
 async function sendOutput(
@@ -368,7 +394,7 @@ export async function startJobHttp(
   logger: Logger,
   shutdown: AbortSignal,
   mirror?: Pick<ArtifactMirror, "list" | "open">,
-  dashboard?: string,
+  dashboard?: JobDashboard,
 ): Promise<{ close(): Promise<void> }> {
   const token = process.env.PIXELFLOW_HTTP_TOKEN;
 
@@ -399,15 +425,16 @@ export async function startJobHttp(
       request.method === "GET" &&
       (path === "/" || path === "/dashboard")
     ) {
-      response.writeHead(200, {
-        "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "no-store",
-        "Content-Security-Policy":
-          "default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-        "Referrer-Policy": "no-referrer",
-        "X-Content-Type-Options": "nosniff",
-      });
-      response.end(dashboard);
+      dashboardContent(response, await dashboard.page());
+
+      return;
+    }
+
+    if (dashboard && request.method === "GET" && path.startsWith("/dashboard/assets/")) {
+      const asset = await dashboard.asset(path);
+
+      if (!asset) throw new HttpError(404, "Route not found.");
+      dashboardContent(response, asset.body, asset.contentType);
 
       return;
     }
@@ -420,8 +447,17 @@ export async function startJobHttp(
       throw new HttpError(401, "A valid bearer token is required.");
     }
 
-    if (request.method === "GET" && path === "/jobs/metrics") {
-      json(response, 200, await monitor.metrics());
+    if (
+      request.method === "GET" &&
+      (path === "/jobs/metrics" || (dashboard && path === "/dashboard/metrics"))
+    ) {
+      const metrics = await monitor.metrics();
+
+      if (dashboard && path === "/dashboard/metrics") {
+        dashboardContent(response, await dashboard.metrics(metrics));
+      } else {
+        json(response, 200, metrics);
+      }
 
       return;
     }
@@ -504,9 +540,12 @@ export async function startJobHttp(
       return;
     }
 
-    if (request.method === "GET" && path === "/jobs") {
+    const jobListDashboard = path === "/dashboard/jobs" ? dashboard : undefined;
+
+    if (request.method === "GET" && (path === "/jobs" || jobListDashboard)) {
       const url = new URL(request.url ?? "/", "http://localhost");
-      const statusValue = url.searchParams.get("status");
+      const statusParam = url.searchParams.get("status");
+      const statusValue = jobListDashboard && statusParam === "" ? null : statusParam;
       let status: JobStatus | null = null;
 
       if (statusValue !== null) {
@@ -517,7 +556,8 @@ export async function startJobHttp(
         status = parsed.output;
       }
 
-      const pipelineId = url.searchParams.get("pipeline");
+      const pipelineParam = url.searchParams.get("pipeline");
+      const pipelineId = jobListDashboard && pipelineParam === "" ? null : pipelineParam;
       let scope: string | null = null;
 
       if (pipelineId !== null) {
@@ -533,13 +573,19 @@ export async function startJobHttp(
       const found = await monitor.list({ limit: limit + 1, offset, status, scope });
       const hasMore = found.length > limit;
 
-      json(response, 200, {
+      const page = {
         jobs: found.slice(0, limit).map((job) => monitorListItem(job, byScope)),
         pipelineIds: [...byId.keys()].toSorted(),
         limit,
         offset,
         hasMore,
-      });
+      };
+
+      if (jobListDashboard) {
+        dashboardContent(response, await jobListDashboard.jobs(page, { status, pipelineId }));
+      } else {
+        json(response, 200, page);
+      }
 
       return;
     }
@@ -839,7 +885,9 @@ export async function startJobHttp(
       return;
     }
 
-    const detailsMatch = jobDetailsRoute.exec(path);
+    const detailsDashboard = path.startsWith("/dashboard/") ? dashboard : undefined;
+    const detailsPath = detailsDashboard ? path.slice("/dashboard".length) : path;
+    const detailsMatch = jobDetailsRoute.exec(detailsPath);
 
     if (request.method === "GET" && detailsMatch) {
       const id = detailsMatch[1];
@@ -859,7 +907,13 @@ export async function startJobHttp(
           ? await listOutputs(ref, await publishedNames(join(target.output, id)), isOutputName)
           : [];
 
-      json(response, 200, monitorDetailsResponse(details, byScope, links(id, names)));
+      const job = monitorDetailsResponse(details, byScope, links(id, names));
+
+      if (detailsDashboard) {
+        dashboardContent(response, await detailsDashboard.details(job));
+      } else {
+        json(response, 200, job);
+      }
 
       return;
     }

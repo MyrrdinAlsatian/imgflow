@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    @if($slots.head)
+      {{{ await $slots.head() }}}
+    @end
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <div class="shell-container topbar-inner">
+        <a class="brand" href="#main-content">
+          <span class="brand-mark" aria-hidden="true">
+            @!component('shared/ui/icon', { name: 'layers' })
+          </span>
+          <span class="brand-name">PixelFlow</span>
+        </a>
+        @if($slots.navigation)
+          <nav class="primary-nav" aria-label="Primary navigation">
+            {{{ await $slots.navigation() }}}
+          </nav>
+        @end
+        @if($slots.actions)
+          <div class="topbar-actions">{{{ await $slots.actions() }}}</div>
+        @end
+      </div>
+    </header>
+    <main class="shell-container shell-main" id="main-content" tabindex="-1">
+      {{{ await $slots.main() }}}
+    </main>
+  </body>
+</html>

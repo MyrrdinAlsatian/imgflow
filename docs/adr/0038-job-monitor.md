@@ -4,6 +4,9 @@
 - Date : 2026-11-30
 - Périmètre : INF-02, consultation et relance des jobs persistés
 
+L’[ADR 0040](0040-htmx-tailwind-dashboard.md) remplace la décision de livrer le
+tableau de bord sous forme de document autonome sans dépendance front-end.
+
 ### Contexte
 
 Le service possède déjà un journal SQLite des jobs, des tentatives et des

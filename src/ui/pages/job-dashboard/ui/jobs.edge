@@ -1,0 +1,57 @@
+<section id="job-results" class="flex flex-col gap-3" aria-label="Job runs"
+    hx-get="{{ refreshUrl }}" hx-trigger="dashboard:jobs from:body"
+    hx-swap="outerHTML" hx-sync="#job-results:drop">
+  <form id="job-filters" class="flex flex-wrap items-end gap-3" hx-get="/dashboard/jobs"
+      hx-trigger="change, submit" hx-target="#job-results" hx-swap="outerHTML" hx-sync="#job-results:replace">
+    <input type="hidden" name="limit" value="{{ limit }}">
+    <label class="grid gap-1 text-sm" for="filter-status">Status
+      <select id="filter-status" name="status">
+        @each(item in statuses)
+          <option value="{{ item.value }}" {{ item.selected ? 'selected' : '' }}>{{ item.label }}</option>
+        @end
+      </select>
+    </label>
+    <label class="grid gap-1 text-sm" for="filter-pipeline">Pipeline
+      <select id="filter-pipeline" name="pipeline">
+        @each(item in pipelines)
+          <option value="{{ item.value }}" {{ item.selected ? 'selected' : '' }}>{{ item.label }}</option>
+        @end
+      </select>
+    </label>
+  </form>
+  @each(job in jobs)
+    <details class="job-card" name="job-runs" data-job-id="{{ job.jobId }}">
+      <summary class="job-summary" id="job-summary-{{ job.jobId }}" aria-controls="job-details-{{ job.jobId }}">
+        <span class="job-heading">
+          <span class="file-mark" aria-hidden="true">IMG</span>
+          <span class="min-w-0">
+            <span class="job-name">{{ job.name }}</span>
+            <span class="job-id">{{ job.jobId }}</span>
+            <span class="job-meta">{{ job.pipelineLabel }} · {{ job.attempts }} attempts · {{ job.updated }}</span>
+          </span>
+        </span>
+        <span class="job-actions">
+          @if(job.retryAt)
+            <span class="job-time">Retry at {{ job.retryAt }}</span>
+          @end
+          @!component('shared/ui/status-badge', { status: job.status, label: job.statusLabel })
+          <span class="job-chevron" aria-hidden="true">
+            @!component('shared/ui/icon', { name: 'chevron' })
+          </span>
+        </span>
+      </summary>
+      <div id="job-details-{{ job.jobId }}" data-job-details hx-preserve
+          hx-get="{{ job.detailsUrl }}" hx-trigger="job:open" hx-target="this"
+          hx-swap="innerHTML" hx-sync="this:drop"><p class="job-details-loading" role="status">Loading job details…</p></div>
+    </details>
+  @else
+    <p class="empty">No jobs match these filters.</p>
+  @end
+  <nav class="pagination" aria-label="Job pages">
+    <button class="button" type="button" hx-get="{{ previous.url }}" hx-target="#job-results"
+        hx-swap="outerHTML" hx-sync="#job-results:replace" {{ previous.disabled ? 'disabled' : '' }}>Previous</button>
+    <span class="page-label">{{ label }}</span>
+    <button class="button" type="button" hx-get="{{ next.url }}" hx-target="#job-results"
+        hx-swap="outerHTML" hx-sync="#job-results:replace" {{ next.disabled ? 'disabled' : '' }}>Next</button>
+  </nav>
+</section>

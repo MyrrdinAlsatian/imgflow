@@ -1,0 +1,18 @@
+<div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+  @each(card in cards)
+    <article class="metric-card">
+      <div class="metric-heading">
+        <span class="metric-label">{{ card.label }}</span>
+        @!component('shared/ui/icon', { name: card.icon })
+      </div>
+      <span class="metric-value">{{ card.value }}</span>
+    </article>
+  @end
+</div>
+@if(counts.length)
+  <ul class="flex flex-wrap gap-2" aria-label="Job counts by status">
+    @each(count in counts)
+      <li class="status-badge status-{{ count.status }}">{{ count.label }} <span class="tabular-nums">{{ count.total }}</span></li>
+    @end
+  </ul>
+@end

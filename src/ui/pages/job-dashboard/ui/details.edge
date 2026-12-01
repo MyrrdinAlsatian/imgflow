@@ -1,0 +1,68 @@
+<article class="job-inspector" aria-label="Execution history" data-job-history
+    hx-get="{{ job.detailsUrl }}" hx-trigger="job:refresh"
+    hx-target="closest [data-job-details]" hx-swap="innerHTML" hx-sync="closest [data-job-details]:drop">
+  <div class="inspector-heading">
+    <h3>{{ job.name }}</h3>
+    @if(job.status === 'failed')
+      <button class="button" type="button" data-retry="{{ job.jobId }}">Retry job</button>
+    @end
+  </div>
+  <p class="job-id">{{ job.jobId }}</p>
+  <p class="muted">{{ job.pipelineLabel }} · {{ job.statusLabel }} · {{ job.attempts }} attempts · Updated {{ job.updated }}</p>
+  <div class="retry-links my-2">
+    @if(job.source)
+      <span class="retry-badge">Retry of</span>
+      @!component('pages/job-dashboard/ui/details-button', { detailsUrl: job.source.url, label: job.source.id, className: 'retry-link' })
+    @end
+    @if(retry)
+      <span class="retry-badge">Retried as</span>
+      @!component('pages/job-dashboard/ui/details-button', { detailsUrl: retry.url, label: retry.id, className: 'retry-link' })
+    @end
+  </div>
+  <div class="grid gap-3 sm:grid-cols-2">
+    <section class="inspector-panel">
+      <h4>Attempts</h4>
+      <div class="history-list">
+        @each(attempt in attempts)
+          <div class="history-row">
+            <div class="history-main">
+              <div class="history-title">Attempt {{ attempt.number }}</div>
+              <div class="history-meta">{{ attempt.started }} → {{ attempt.finished }}</div>
+            </div>
+            @!component('shared/ui/status-badge', { status: attempt.status, label: attempt.statusLabel })
+          </div>
+        @else
+          <p class="muted">No attempts recorded.</p>
+        @end
+      </div>
+    </section>
+    <section class="inspector-panel">
+      <h4>Pipeline nodes</h4>
+      <div class="history-list">
+        @each(node in nodes)
+          <div class="history-row">
+            <div class="history-main">
+              <div class="history-title">{{ node.step }}. {{ node.operation }}</div>
+              <div class="history-meta">Attempt {{ node.attempt }} · {{ node.nodeId }}{{ node.variant ? ' · ' + node.variant : '' }}</div>
+            </div>
+            @!component('shared/ui/status-badge', { status: node.state, label: node.stateLabel + ' · ' + node.duration })
+          </div>
+        @else
+          <p class="muted">No node events persisted for this job.</p>
+        @end
+      </div>
+    </section>
+  </div>
+  <section class="inspector-panel mt-3">
+    <h4>Published outputs</h4>
+    @if(outputs.length)
+      <div class="output-links">
+        @each(output in outputs)
+          <a class="output-link" href="{{ output.url }}" data-output download="{{ output.name }}">{{ output.name }}</a>
+        @end
+      </div>
+    @else
+      <p class="muted">No published outputs.</p>
+    @end
+  </section>
+</article>

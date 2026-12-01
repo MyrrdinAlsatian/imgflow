@@ -46,6 +46,8 @@ préférence qui ne contraint pas la suite du projet.
 - [ADR 0037 · Import des entrées depuis S3](0037-s3-input.md)
 - [ADR 0038 · Supervision HTTP des jobs](0038-job-monitor.md)
 - [ADR 0039 · Variantes avec interface et headless](0039-ui-and-headless.md)
+- [ADR 0040 · Interface de supervision avec HTMX et Tailwind CSS](0040-htmx-tailwind-dashboard.md)
+- [ADR 0041 · Vues Edge.js et Feature-Sliced Design](0041-edge-and-feature-sliced-design.md)
 
 ## Format
 

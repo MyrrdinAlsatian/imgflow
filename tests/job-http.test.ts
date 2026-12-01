@@ -14,7 +14,7 @@ import { loadWatchConfig } from "../src/infrastructure/watch-config.ts";
 import * as sharpImage from "../src/infrastructure/sharp-image.ts";
 import * as sharpPipeline from "../src/infrastructure/sharp-pipeline.ts";
 import * as sharpSeries from "../src/infrastructure/sharp-series.ts";
-import { jobDashboardHtml } from "../src/ui/job-dashboard.ts";
+import { createJobDashboard } from "../src/ui/app/index.ts";
 
 let root: string;
 let port: number;
@@ -140,7 +140,10 @@ ${s3}${resources}${extraPreset}pipelines:
             name: preview${responsive}
 `,
   );
-  service = runConfiguredWatch(config, shutdown.signal, options.headless ? undefined : jobDashboardHtml);
+  const dashboard = options.headless
+    ? undefined
+    : createJobDashboard(new URL("../src/ui/", import.meta.url), new URL("../dist/ui/", import.meta.url));
+  service = runConfiguredWatch(config, shutdown.signal, dashboard);
   const authentication = options.token ? { Authorization: `Bearer ${options.token}` } : undefined;
   await Promise.race([
     service.then(() => {
@@ -1174,7 +1177,7 @@ test("reports failed jobs without a downloadable output", async () => {
 test("headless keeps the job API and omits the dashboard routes", async () => {
   await start({ headless: true });
 
-  for (const path of ["/", "/dashboard"]) {
+  for (const path of ["/", "/dashboard", "/dashboard/jobs", "/dashboard/metrics", "/dashboard/assets/htmx.min.js", "/dashboard" + unknownJob + "/details"]) {
     const response = await fetch(base + path);
     expect(response.status).toBe(404);
     expect(response.headers.get("content-type")).toContain("application/json");
@@ -1186,16 +1189,77 @@ test("headless keeps the job API and omits the dashboard routes", async () => {
   expect(await jobs.json()).toMatchObject({ jobs: [] });
 });
 
+test("escapes job labels and encodes filter links in the Edge views", async () => {
+  const dashboard = createJobDashboard(
+    new URL("../src/ui/", import.meta.url),
+    new URL("../dist/ui/", import.meta.url),
+  );
+  const name = '<img src="example">';
+  const html = await dashboard.jobs(
+    {
+      jobs: [
+        {
+          jobId: "job-id",
+          name,
+          pipelineId: "photos",
+          status: "failed",
+          attempts: 1,
+          retryAt: null,
+          createdAt: 0,
+          updatedAt: 0,
+          retryOf: null,
+        },
+      ],
+      pipelineIds: ["photos"],
+      limit: 1,
+      offset: 0,
+      hasMore: true,
+    },
+    { status: "failed", pipelineId: "photos" },
+  );
+
+  expect(html).not.toContain(name);
+  expect(html).toContain("&lt;img");
+  expect(html).toMatch(
+    /<section[^>]*id="job-results"[^>]*hx-get="\/dashboard\/jobs\?limit=1&amp;offset=0&amp;status=failed&amp;pipeline=photos"/,
+  );
+  expect(html).toContain('<details class="job-card" name="job-runs" data-job-id="job-id">');
+  expect(html).toContain('aria-controls="job-details-job-id"');
+  expect(html).toContain('id="job-details-job-id" data-job-details hx-preserve');
+  expect(html).toContain('hx-get="/dashboard/jobs/job-id/details" hx-trigger="job:open"');
+  expect(html).toContain('class="status-badge status-failed">Failed</span>');
+  expect(html).not.toContain('id="job-inspector"');
+  expect(html).toContain("limit=1&amp;offset=1&amp;status=failed&amp;pipeline=photos");
+  expect(html).not.toContain("&amp;amp;");
+});
+
 test("lists filtered jobs and exposes persisted node and retry history", async () => {
   await start({ responsiveBudget: 1, pipelineEngine: "graph" });
 
   const dashboard = await fetch(base + "/");
   expect(dashboard.status).toBe(200);
   expect(dashboard.headers.get("content-type")).toContain("text/html");
-  expect(await dashboard.text()).toContain("Image pipeline monitor");
+  const pageHtml = await dashboard.text();
+  expect(pageHtml).toContain("Image pipeline monitor");
+  expect(pageHtml).toContain('href="#main-content">Skip to content</a>');
+  expect(pageHtml).toMatch(/<main[^>]*id="main-content"[^>]*tabindex="-1"/);
+  expect(pageHtml).toContain('href="#overview" aria-current="page">Overview</a>');
+  expect(pageHtml).toContain('href="#jobs">Jobs</a>');
+  expect(pageHtml).toMatch(/<button[^>]*id="refresh"[^>]*aria-label="Refresh dashboard"/);
   const alias = await fetch(base + "/dashboard");
   expect(alias.status).toBe(200);
-  expect(await alias.text()).toBe(jobDashboardHtml);
+  expect(await alias.text()).toBe(pageHtml);
+
+  const jobsFragment = await fetch(base + "/dashboard/jobs?status=&pipeline=");
+  expect(jobsFragment.status).toBe(200);
+  expect(jobsFragment.headers.get("content-type")).toContain("text/html");
+  expect(await jobsFragment.text()).toContain('hx-get="/dashboard/jobs"');
+  const metricsFragment = await fetch(base + "/dashboard/metrics");
+  expect(metricsFragment.status).toBe(200);
+  const metricsHtml = await metricsFragment.text();
+  expect(metricsHtml).toContain("Median render time");
+  expect(metricsHtml.match(/<article class="metric-card">/g)).toHaveLength(4);
+  expect(metricsHtml.match(/<svg class="ui-icon" aria-hidden="true"/g)).toHaveLength(4);
 
   const source = await readFile(new URL("./fixtures/oriented.jpg", import.meta.url));
   const accepted = await upload(new Uint8Array(source));
@@ -1233,6 +1297,18 @@ test("lists filtered jobs and exposes persisted node and retry history", async (
   });
   expect(failed).not.toHaveProperty("scope");
   expect(failed).not.toHaveProperty("resultPath");
+  const filtered = await fetch(base + "/dashboard/jobs?status=failed&pipeline=photos&limit=1");
+  expect(await filtered.text()).toContain(`data-job-id="${id}"`);
+  const excluded = await fetch(base + "/dashboard/jobs?status=completed");
+  expect(await excluded.text()).toContain("No jobs match these filters.");
+  const detailFragment = await fetch(base + "/dashboard" + path + "/details");
+  const detailHtml = await detailFragment.text();
+  expect(detailFragment.status).toBe(200);
+  expect(detailHtml).toContain("Pipeline nodes");
+  expect(detailHtml).toContain("Attempt 1");
+  expect(detailHtml).toContain('hx-target="closest [data-job-details]"');
+  expect(detailHtml).toContain(`data-retry="${id}"`);
+  expect(detailHtml).not.toContain(root);
 
   const retainedOriginal = join(root, "failed", id, "original", "image.jpg");
   await rm(retainedOriginal);
@@ -1434,6 +1510,12 @@ test("requires the configured bearer token for discovery, polling and uploads", 
   const deniedMetrics = await fetch(base + "/jobs/metrics");
   expect(deniedMetrics.status).toBe(401);
   await deniedMetrics.text();
+  for (const path of ["/dashboard/jobs", "/dashboard/metrics", "/dashboard" + unknownJob + "/details"]) {
+    const deniedFragment = await fetch(base + path);
+    expect(deniedFragment.status).toBe(401);
+    expect(deniedFragment.headers.get("cache-control")).toBe("no-store");
+    await deniedFragment.text();
+  }
   const deniedRetry = await fetch(base + `${unknownJob}/retry`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

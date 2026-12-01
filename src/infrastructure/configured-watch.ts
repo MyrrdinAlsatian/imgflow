@@ -14,6 +14,7 @@ import {
   overrideRecipe,
 } from "./http-job-recipe.ts";
 import type { JobRecipeSelection } from "./http-job-recipe.ts";
+import type { JobDashboard } from "./job-http.ts";
 import { pipelineRecipes } from "./pipeline-recipes.ts";
 import { openSharpImage } from "./sharp-image.ts";
 import { createGraphPipelineRenderer, createPipelineRenderer } from "./sharp-pipeline.ts";
@@ -84,14 +85,14 @@ function modelSlot<T extends { close: () => Promise<void> }>(open: (key: string)
  *
  * @param file - YAML configuration file to load before accepting jobs.
  * @param shutdown - Signal to stop admissions and finish jobs already in progress.
- * @param dashboard - Optional HTML document served alongside the HTTP API.
+ * @param dashboard - Optional renderer served alongside the HTTP API.
  * @returns Resolves after the watchers, reload task and model sessions have closed.
  * @throws On invalid initial configuration, snapshot or model preparation failure, or a watch service error.
  */
 export async function runConfiguredWatch(
   file: string,
   shutdown: AbortSignal,
-  dashboard?: string,
+  dashboard?: JobDashboard,
 ): Promise<void> {
   const path = resolve(file);
   const initialRevision = await configRevision(path).catch(() => undefined);

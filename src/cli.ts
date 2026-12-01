@@ -4,6 +4,7 @@ import { extname } from "node:path";
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { processImage } from "./application/process-image.ts";
 import { validateWebpSettings } from "./domain/image.ts";
+import type { JobDashboard } from "./infrastructure/job-http.ts";
 
 const webpOptions =
   "[--width 1600] [--height 1600] [--quality 85] [--remove-background [--model-cache models]]";
@@ -75,7 +76,7 @@ async function withShutdown(run: (signal: AbortSignal) => Promise<void>): Promis
 }
 
 /** Runs one command with the optional built-in HTTP dashboard. */
-export async function runCli(dashboard?: string): Promise<void> {
+export async function runCli(dashboard?: JobDashboard): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
 
   try {

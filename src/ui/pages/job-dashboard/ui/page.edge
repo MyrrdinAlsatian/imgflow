@@ -1,0 +1,44 @@
+@component('shared/ui/layout', { title: 'PixelFlow job monitor' })
+  @slot('head')
+    <meta name="htmx-config" content='{"history": false, "includeIndicatorCSS": false}'>
+    <link rel="stylesheet" href="/dashboard/assets/dashboard.css">
+    <script defer src="/dashboard/assets/htmx.min.js"></script>
+    <script defer src="/dashboard/assets/dashboard.js"></script>
+  @end
+  @slot('navigation')
+    <a class="nav-link" href="#overview" aria-current="page">Overview</a>
+    <a class="nav-link" href="#jobs">Jobs</a>
+  @end
+  @slot('actions')
+    <button class="shell-icon-button" id="refresh" type="button" aria-label="Refresh dashboard" title="Refresh dashboard">
+      @!component('shared/ui/icon', { name: 'refresh' })
+    </button>
+  @end
+  <div class="dashboard">
+    <header class="overview-heading" id="overview">
+      <h1>Image pipeline monitor</h1>
+      <p>Track job runs, inspect pipeline steps, and retry failed jobs.</p>
+    </header>
+    <section id="authentication" class="auth-panel" hidden>
+      <h2>Authentication required</h2>
+      <form class="auth-form" id="authentication-form">
+        <label>Bearer token
+          <input id="token" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="button button-primary" type="submit">Connect</button>
+      </form>
+      <p class="auth-note">The token stays in memory during this session.</p>
+    </section>
+    <p class="notice" id="notice" role="status" hidden></p>
+    <section id="job-metrics" class="grid gap-3" aria-label="Job metrics"
+        hx-get="/dashboard/metrics" hx-trigger="load, dashboard:metrics from:body" hx-sync="this:replace">
+      @include('pages/job-dashboard/ui/metrics')
+    </section>
+    <div id="jobs">
+      <section id="job-results" aria-label="Job runs" hx-get="/dashboard/jobs"
+          hx-trigger="load, dashboard:jobs from:body" hx-swap="outerHTML" hx-sync="#job-results:drop">
+        <p class="empty">Loading jobs…</p>
+      </section>
+    </div>
+  </div>
+@end

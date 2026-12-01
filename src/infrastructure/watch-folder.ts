@@ -20,7 +20,7 @@ import type { ArtifactRoot, ArtifactTarget } from "./artifact-mirror.ts";
 import { openBatchJobs } from "./batch-jobs.ts";
 import type { BatchFaceModels } from "./batch-jobs.ts";
 import type { JobRecipeSelection } from "./http-job-recipe.ts";
-import type { HttpRecipeCatalog, HttpSettings } from "./job-http.ts";
+import type { HttpRecipeCatalog, HttpSettings, JobDashboard } from "./job-http.ts";
 import {
   fileSignature,
   openWatchStorage,
@@ -142,7 +142,7 @@ type Reliability = Readonly<{
   maxRetries: number;
   scanIntervalSeconds: number;
   http?: HttpSettings | undefined;
-  dashboard?: string | undefined;
+  dashboard?: JobDashboard | undefined;
   s3?: ArtifactTarget | undefined;
   s3Input?: S3InputTarget | undefined;
 }>;

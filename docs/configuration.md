@@ -631,9 +631,15 @@ curl -f -o image.webp \
 - Dans la variante avec interface, `GET /` et `GET /dashboard` servent
   l’interface de supervision. En headless, ces chemins suivent le traitement
   des routes inconnues. L’interface filtre
-  par pipeline et statut, actualise la liste automatiquement, affiche les
-  tentatives et l’historique des nœuds du moteur graphe, et relie une relance
-  à son job source. Les jobs du moteur linéaire n’ont pas d’historique de nœuds.
+  par pipeline et statut et actualise la liste automatiquement. Clique sur la
+  ligne d’un job (ou utilise Entrée ou Espace au clavier) pour déplier sous la
+  ligne ses tentatives, les étapes enregistrées, ses sorties et ses liens de
+  relance. Le panneau reste ouvert tant que le job figure dans la liste.
+  Les jobs du moteur linéaire n’ont pas d’historique de nœuds.
+- Le tableau de bord actualise ses sections avec HTMX à partir des fragments
+  `/dashboard/jobs`, `/dashboard/jobs/{jobId}/details` et
+  `/dashboard/metrics`. Pour une intégration tierce, utiliser les routes JSON
+  décrites ci-dessus.
 - Depuis l’interface, relance un job en échec; le service répond
   `202 Accepted` avec l’identifiant du nouveau job, ou `200 OK` si cette relance
   existe déjà. La route équivalente est

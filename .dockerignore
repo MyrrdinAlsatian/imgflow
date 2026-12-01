@@ -6,5 +6,8 @@
 !tsconfig.headless.json
 !src/
 !src/**
+!scripts/
+!scripts/bundle-ui-server.mjs
+!scripts/copy-dashboard-assets.mjs
 !docker/
 !docker/pixelflow.yaml

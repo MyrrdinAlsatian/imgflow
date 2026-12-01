@@ -8,7 +8,7 @@ PixelFlow est un projet de moteur de traitement d’images auto-hébergé. À te
 
 Les deux variantes exécutent les mêmes pipelines et exposent la même API
 quand `settings.http` est configuré. La variante avec interface inclut le
-tableau de bord de supervision. La variante headless fournit le moteur,
+tableau de bord de supervision avec Edge.js, HTMX et Tailwind CSS. La variante headless fournit le moteur,
 la CLI et l’API pour brancher sa propre interface.
 
 | Variante       | Développement                | Build                                             | Lancement après compilation    |
@@ -32,6 +32,9 @@ corepack pnpm start:headless watch --config ./examples/http-jobs/pipelines.yaml
 
 Les commandes `dev`, `build` et `start` sélectionnent la variante avec
 interface. Pour Docker, les cibles de build sont `ui` et `headless`.
+Après une modification du CSS ou du script du tableau de bord en
+développement, `corepack pnpm build:ui:assets` régénère les fichiers
+servis localement.
 [Déployer les variantes](docs/deployment.md#variantes-docker) ·
 [Brancher une interface personnalisée](docs/playbooks/api-http.md#brancher-une-interface-personnalisee)
 

@@ -13,6 +13,7 @@ COPY tsconfig.json tsconfig.build.json tsconfig.headless.json ./
 COPY src/ ./src/
 
 FROM build-dependencies AS build-ui
+COPY scripts/bundle-ui-server.mjs scripts/copy-dashboard-assets.mjs ./scripts/
 RUN corepack pnpm build:ui
 
 FROM build-dependencies AS build-headless

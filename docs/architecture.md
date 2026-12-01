@@ -40,9 +40,33 @@ SQLite enregistre la prise en charge avant le déplacement de l’original, puis
 | `src/application/steps/`         | Cible non créée. Le registre d’étapes reste dans l’adaptateur Sharp tant qu’aucun port d’opérations d’image n’est utile.       |
 | `src/infrastructure/`            | Accès aux fichiers, décodage et encodage Sharp, surveillance Chokidar, inférence locale et stockage SQLite, au fil des phases. |
 | `src/cli.ts`                     | Composition des adaptateurs et gestion du démarrage et de l’arrêt du processus.                                                |
-| `src/main.ts`, `src/headless.ts` | Points d’entrée des variantes. Le premier injecte le tableau de bord de `src/ui/` dans le serveur HTTP commun.                 |
+| `src/main.ts`, `src/headless.ts` | Points d’entrée des variantes. Le premier assemble le rendu HTML de `src/ui/` avec le serveur HTTP commun.                     |
 
 Une étape appelle un port pour une opération externe. L’adaptateur implémente le port et reçoit ses paramètres à la construction. Cette direction permet de tester le moteur avec un double d’inférence. Les [règles métier](domain.md) fixent les conditions de réussite indépendamment de l’adaptateur.
+
+## Interface avec Feature-Sliced Design
+
+Le point d’entrée avec interface compose un rendu Edge.js et les assets
+locaux. Les routes de supervision utilisent les fragments HTML avec HTMX
+et partagent les mêmes lectures que l’API JSON.
+
+| Emplacement                   | Responsabilité                                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `src/ui/app/`                 | Configuration d’Edge, montage des vues et assemblage de l’interface.                                                 |
+| `src/ui/pages/job-dashboard/` | Page et fragments de supervision. `model/` prépare les données affichées, `ui/` porte les vues, le CSS et le script. |
+| `src/ui/shared/ui/`           | Composants génériques exposés aux vues, dont le layout et le badge de statut.                                        |
+
+Les dépendances descendent de `app` vers `pages` et `shared`. Une slice
+expose son rendu serveur dans `index.ts`. Un composant Edge partagé est
+accessible par son nom de template. Les slices d’une même couche restent
+indépendantes. [Décision Edge et FSD](adr/0041-edge-and-feature-sliced-design.md)
+
+Le [layout partagé](../src/ui/shared/ui/layout.edge) reprend l’en-tête de la
+[maquette de supervision](maquette/pixelflow_suivi_du_pipeline_aper_u_1/code.html).
+Il fournit le lien d’évitement et les emplacements de navigation et d’actions ;
+la page ne propose que les destinations et actions disponibles. Les icônes
+sont des SVG intégrés. Les cartes de métriques affichent les données du serveur,
+pas les valeurs ni les tendances fictives de la maquette.
 
 ## Cycle de vie cible sur disque
 

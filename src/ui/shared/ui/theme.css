@@ -1,0 +1,111 @@
+:root {
+  color-scheme: light;
+  --primary: #00652c;
+  --on-primary: #ffffff;
+  --primary-container: #15803d;
+  --secondary: #006398;
+  --error: #ba1a1a;
+  --background: #f8faf9;
+  --surface-lowest: #ffffff;
+  --surface-low: #f2f4f3;
+  --surface-variant: #dae6d7;
+  --on-surface: #191c1c;
+  --on-surface-variant: #3f493f;
+  --outline-variant: #becabc;
+  --font-display: Outfit, "Segoe UI", sans-serif;
+  --font-body: Geist, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  font-family: var(--font-body);
+  color: var(--on-surface);
+  background: var(--background);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.status-badge {
+  border: 1px solid var(--outline-variant);
+  color: var(--on-surface-variant);
+  background: var(--surface-low);
+}
+.status-badge::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--outline-variant);
+  content: "";
+}
+.status-completed,
+.status-published {
+  border-color: var(--outline-variant);
+  color: var(--primary);
+  background: var(--surface-variant);
+}
+.status-completed::before,
+.status-published::before {
+  background: var(--primary);
+}
+.status-running,
+.status-retry {
+  color: var(--secondary);
+  background: #e8f4fb;
+}
+.status-running::before,
+.status-retry::before {
+  background: var(--secondary);
+}
+.status-failed,
+.status-failing {
+  border-color: #efc3c0;
+  color: var(--error);
+  background: #fff0ee;
+}
+.status-failed::before,
+.status-failing::before {
+  background: var(--error);
+}
+.status-cancelled {
+  color: #97344a;
+  background: #fff1f1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --primary: #79db8d;
+    --on-primary: #003915;
+    --primary-container: #15803d;
+    --secondary: #93ccff;
+    --error: #ffb4ab;
+    --background: #111414;
+    --surface-lowest: #0b0f0f;
+    --surface-low: #191c1c;
+    --surface-variant: #3f493f;
+    --on-surface: #e1e3e2;
+    --on-surface-variant: #becabc;
+    --outline-variant: #3f493f;
+  }
+
+  .status-running,
+  .status-retry {
+    background: #003351;
+  }
+  .status-failed,
+  .status-failing {
+    border-color: #93000a;
+    background: #93000a;
+  }
+  .status-cancelled {
+    color: #ffb2bd;
+    background: #630a25;
+  }
+}
