@@ -166,7 +166,7 @@ const inputs = new Map([
 ]);
 
 const variantName =
-  /^[a-z0-9][a-z0-9_-]{0,63}(?:\.(?:jpg|png|webp|avif)(?:\.srcset)?|@[1-9][0-9]{0,7}w\.(?:jpg|png|webp|avif))$/i;
+  /^[a-z0-9][a-z0-9_-]{0,63}(?:\.(?:jpg|png|webp|avif)(?:\.srcset)?|@[1-9][0-9]{0,7}w\.(?:jpg|png|webp|avif)(?:\.lqip\.webp)?)$/i;
 
 const uploadRoute = /^\/pipelines\/([a-z0-9][a-z0-9_-]{0,63})\/jobs$/i;
 const jobRoute = /^\/jobs\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/outputs\/([^/]+))?$/;

@@ -457,6 +457,84 @@ test.each(["linear", "graph"] as const)("publishes an inline LQIP with the %s en
   });
 });
 
+test.each(["linear", "graph"] as const)(
+  "publishes one responsive LQIP per actual width with the %s engine",
+  async (pipelineEngine) => {
+    const source = new Uint8Array(
+      await sharp({
+        create: {
+          width: 80,
+          height: 40,
+          channels: 4,
+          background: { r: 0, g: 0, b: 0, alpha: 0 },
+        },
+      })
+        .png()
+        .toBuffer(),
+    );
+    await start({ pipelineEngine });
+    const options = JSON.stringify({
+      inline: {
+        version: 1,
+        steps: [
+          {
+            type: "export",
+            manifest: true,
+            variants: [{ format: "jpeg", name: "hero", widths: [8, 32, 120, 160], lqip: true }],
+          },
+        ],
+      },
+    });
+    const accepted = await submitForm(multipart(source, options, "image/png"));
+    expect(accepted.status).toBe(202);
+    const path = accepted.headers.get("location") ?? "";
+    const output = (name: string) => ({ name, url: `${path}/outputs/${name}` });
+    const srcset = output("hero.jpg.srcset");
+    const manifest = output("manifest.json");
+    const sizes = [8, 32, 80];
+    const images = sizes.map((width) => `hero@${width}w.jpg`);
+    const placeholders = images.map((name) => `${name}.lqip.webp`);
+
+    expect(await accepted.json()).toMatchObject({ outputs: [srcset, manifest] });
+    await waitForStatus(path, {
+      status: "completed",
+      outputs: [srcset.name, manifest.name, ...images, ...placeholders].sort().map(output),
+    });
+
+    const inventory = await fetch(base + manifest.url);
+    expect(await inventory.json()).toMatchObject({
+      files: [
+        ...sizes.flatMap((width, index) => {
+          const previewWidth = Math.min(width, 24);
+
+          return [
+            { name: images[index], width, height: width / 2, lqip: placeholders[index] },
+            { name: placeholders[index], width: previewWidth, height: previewWidth / 2 },
+          ];
+        }),
+        { name: srcset.name, kind: "srcset" },
+      ],
+    });
+
+    const candidates = await fetch(base + srcset.url);
+    expect(await candidates.text()).toBe("hero@8w.jpg 8w, hero@32w.jpg 32w, hero@80w.jpg 80w\n");
+
+    for (const [index, name] of placeholders.entries()) {
+      const response = await fetch(base + output(name).url);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toBe("image/webp");
+      const width = index === 0 ? 8 : 24;
+      const bytes = Buffer.from(await response.arrayBuffer());
+      expect(await sharp(bytes).metadata()).toMatchObject({
+        format: "webp",
+        width,
+        height: width / 2,
+        hasAlpha: false,
+      });
+    }
+  },
+);
+
 test("admits concurrent preset overrides and inline recipes and recovers both after restart", async () => {
   const source = new Uint8Array(
     await readFile(new URL("./fixtures/oriented.jpg", import.meta.url)),
@@ -1098,6 +1176,22 @@ test("rejects unsafe or oversized multipart options without retaining any origin
           variants: Array.from({ length: 17 }, (_, i) => ({ format: "webp", name: `v${i}` })),
         }),
       ),
+      422,
+      "invalid_recipe",
+    ],
+    [
+      JSON.stringify(inline({
+        type: "export",
+        variants: [{ format: "webp", lqip: true }],
+      })),
+      422,
+      "invalid_recipe",
+    ],
+    [
+      JSON.stringify(inline({
+        type: "export",
+        variants: [{ format: "webp", widths: [32, 64, 96, 128, 160, 192, 224, 256], lqip: true }],
+      })),
       422,
       "invalid_recipe",
     ],

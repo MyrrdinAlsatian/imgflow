@@ -14,8 +14,12 @@ export type ClaimedImage = Readonly<{
   path: string;
 }>;
 
-/** A staged image or export sidecar. The name is a single path component. */
-export type RenderedVariant = Readonly<{ name: string; dimensions?: ImageDimensions }>;
+/** A staged image or export sidecar, with the related placeholder filename when generated. */
+export type RenderedVariant = Readonly<{
+  name: string;
+  dimensions?: ImageDimensions;
+  lqip?: string;
+}>;
 
 /**
  * Encodes a claimed original into an existing, private staging directory.

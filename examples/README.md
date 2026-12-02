@@ -20,7 +20,7 @@ même arborescence de données et le même état.
 | Fichier                                        | Utilité                                                                       | Commande                                                           |
 | ---------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | [`watch-folder.yaml`](./watch-folder.yaml)     | Pipeline linéaire sans modèle : variantes WebP/JPEG, manifeste et aperçu.     | `node dist/main.js watch --config ./examples/watch-folder.yaml`    |
-| [`lqip.yaml`](./lqip.yaml)                     | Aperçu WebP léger et image principale avec manifeste.                         | `node dist/main.js watch --config ./examples/lqip.yaml`            |
+| [`lqip.yaml`](./lqip.yaml)                     | Aperçu global et aperçu WebP pour chaque largeur responsive.                  | `node dist/main.js watch --config ./examples/lqip.yaml`            |
 | [`series.yaml`](./series.yaml)                 | Normaliser une série d’images sur un cadre commun.                            | `node dist/main.js batch normalize ./examples/series.yaml`         |
 | [`catalog.yaml`](./catalog.yaml)               | Appliquer une échelle commune et aligner les sujets en bas.                   | `node dist/main.js batch align ./examples/catalog.yaml`            |
 | [`contact-sheets.yaml`](./contact-sheets.yaml) | Produire les images d’un lot et ses planches-contact.                         | `node dist/main.js batch normalize ./examples/contact-sheets.yaml` |

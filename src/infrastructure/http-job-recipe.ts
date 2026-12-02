@@ -160,7 +160,9 @@ function checkRecipe(steps: readonly PipelineStep[]): void {
     if (step.type !== "export") continue;
     outputs += Number(step.manifest ?? false);
 
-    for (const variant of step.variants) outputs += variant.widths ? variant.widths.length + 1 : 1;
+    for (const variant of step.variants) {
+      outputs += 1 + (variant.widths?.length ?? 0) * (variant.lqip ? 2 : 1);
+    }
   }
 
   if (outputs > maxOutputs) invalid(`Recipes may publish at most ${maxOutputs} files.`);

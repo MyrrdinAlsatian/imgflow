@@ -19,3 +19,5 @@ pipelines:
         variants:
           - format: webp
             name: hero
+            widths: [320, 640, 1280]
+            lqip: true

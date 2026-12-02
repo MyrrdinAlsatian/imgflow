@@ -8,7 +8,9 @@ import { executePipelineGraph } from "../application/execute-pipeline-graph.ts";
 import type { PaletteOptions } from "../domain/color-palette.ts";
 import {
   exportManifestName,
-  lqipVariantName,
+  lqipDefaults,
+  lqipOutputName,
+  responsiveLqipName,
   variantFileName,
   variantOutputName,
 } from "../domain/image-pipeline.ts";
@@ -17,7 +19,7 @@ import type {
   ExportManifestFile,
   ExportPreviewAlgorithm,
 } from "../domain/image-pipeline.ts";
-import type { ImageVariant, PipelineStep } from "../domain/image-pipeline.ts";
+import type { ImageVariant, LqipOptions, PipelineStep } from "../domain/image-pipeline.ts";
 import { compilePipelineGraph } from "../domain/pipeline-graph.ts";
 import type { ExportStep } from "../domain/pipeline-graph.ts";
 import type { JobRenderer, RenderedVariant } from "../application/process-watch-job.ts";
@@ -224,7 +226,7 @@ async function renderVariant(
   }
 }
 
-/** Caps requested widths at the current frame and stages a srcset using encoded dimensions. */
+/** Stages each actual responsive width, its optional WebP placeholder, and the srcset. */
 async function renderResponsive(
   image: Sharp,
   variant: ImageVariant,
@@ -239,8 +241,25 @@ async function renderResponsive(
 
   for (const target of widths) {
     const file = await renderVariant(image, variant, staging, xmp, target);
-    rendered.push(file);
     entries.push(`${file.name} ${file.dimensions.width}w`);
+
+    if (!variant.lqip) {
+      rendered.push(file);
+
+      continue;
+    }
+
+    const lqip = responsiveLqipName(file.name);
+
+    const placeholder = await stageLqip(
+      sharp(join(staging, file.name)),
+      staging,
+      lqip,
+      lqipDefaults,
+      variant.metadata === "strip" ? undefined : xmp,
+    );
+
+    rendered.push({ ...file, lqip }, placeholder);
   }
 
   const name = variantOutputName(variant);
@@ -260,7 +279,7 @@ async function writeExportManifest(
 ): Promise<RenderedVariant> {
   const files: ExportManifestFile[] = [];
 
-  for (const { name, dimensions } of rendered) {
+  for (const { name, dimensions, lqip } of rendered) {
     const path = join(staging, name);
     const { size: bytes } = await stat(path);
 
@@ -269,7 +288,7 @@ async function writeExportManifest(
       continue;
     }
 
-    const image = { kind: "image" as const, name, bytes, ...dimensions };
+    const image = { kind: "image" as const, name, bytes, ...dimensions, ...(lqip && { lqip }) };
 
     try {
       files.push({ ...image, ...(await analyzeExportImage(path, preview, palette)) });
@@ -385,21 +404,24 @@ async function stageVariant(image: Sharp, variant: ImageVariant, staging: string
   return [await renderVariant(image, variant, staging, xmp)];
 }
 
-/** Encodes a small WebP from the current frame and leaves the frame available to later steps. */
-function stageLqip(
+/** Encodes a proportionally reduced WebP from a clone of the supplied image. */
+async function stageLqip(
   image: Sharp,
-  step: Extract<PipelineStep, { type: "lqip" }>,
   staging: string,
-  xmp: string,
+  name: string,
+  { width, height, quality }: LqipOptions,
+  xmp?: string,
 ): Promise<RenderedVariant> {
-  const { width, height, quality } = step;
+  const placeholder = image
+    .clone()
+    .resize(width, height, { fit: "inside", withoutEnlargement: true })
+    .webp({ quality });
 
-  return renderVariant(
-    image,
-    { format: "webp", name: lqipVariantName, quality, resize: { width, height } },
-    staging,
-    xmp,
-  );
+  if (xmp !== undefined) placeholder.withXmp(xmp);
+
+  const info = await placeholder.toFile(join(staging, name));
+
+  return { name, dimensions: { width: info.width, height: info.height } };
 }
 
 async function finishExport(
@@ -438,7 +460,7 @@ export function createPipelineRenderer(
         }
 
         if (step.type === "lqip") {
-          rendered.push(await stageLqip(image, step, staging, xmp));
+          rendered.push(await stageLqip(image, staging, lqipOutputName, step, xmp));
           continue;
         }
 
@@ -487,7 +509,7 @@ export function createGraphPipelineRenderer(
           if (step.type === "copyright") return { image, xmp: exportXmp("rights", step.text) };
 
           if (step.type === "lqip") {
-            placeholders.push(await stageLqip(image, step, staging, xmp));
+            placeholders.push(await stageLqip(image, staging, lqipOutputName, step, xmp));
 
             return { image, xmp };
           }

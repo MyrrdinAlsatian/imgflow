@@ -589,7 +589,7 @@ pour les refus de validation, un code tel que `invalid_recipe` ou
 | --------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Image encodée                     | `settings.http.maxUploadBytes`, comme pour le POST binaire                                           |
 | Options et enveloppe              | 16 Kio de JSON, profondeur maximale de 12, et 4 Kio pour l’enveloppe multipart                       |
-| Recette inline ou avec surcharges | 12 étapes et 16 fichiers de sortie, manifeste et fichiers responsive compris                         |
+| Recette inline ou avec surcharges | 12 étapes et 16 fichiers de sortie, manifeste, variantes responsive et leurs aperçus compris         |
 | Entrée et ressources inline       | 16 777 216 pixels. Les ressources et les dimensions demandées sont limitées à 4 096 pixels par côté. |
 | Réception et admission HTTP       | 30 s. Ce délai porte sur l’admission, le rendu se déroule ensuite dans la file.                      |
 
@@ -1136,6 +1136,29 @@ combinée à `preview: thumbhash` dans le même export.
 - Pour une variante responsive, le reçu HTTP annonce le lien du fichier
   `.srcset`. Après publication, le suivi liste aussi les images effectivement
   produites. Le fichier `.srcset` et ses images sont publiés ensemble.
+
+#### Un aperçu LQIP par largeur
+
+Ajoute `lqip: true` à une variante qui définit `widths`.
+
+```yaml
+- type: export
+  manifest: true
+  variants:
+    - { format: webp, name: hero, widths: [320, 640, 1280], lqip: true }
+```
+
+Pour une source de 800 px, le rendu publie trois aperçus, par exemple
+`hero@800w.webp.lqip.webp` pour `hero@800w.webp`. Chaque aperçu est produit à
+partir du fichier encodé correspondant. Le WebP à qualité 35 tient dans une
+boîte de 24 × 24 pixels et conserve les proportions sans agrandissement.
+
+Le manifeste facultatif relie chaque variante à son aperçu par le champ
+`lqip` et décrit le fichier d’aperçu dans une entrée image. Le `.srcset`
+référence les images principales. Les aperçus figurent dans les sorties
+HTTP après publication. Pour l’admission d’une recette inline ou avec
+surcharges, chaque largeur demandée compte pour deux fichiers avec
+`lqip: true`, avant le plafonnement des largeurs à celle de la source.
 
 Conserver le même répertoire d’état et les mêmes chemins de pipeline tant que des jobs sont en cours. Les tentatives reprises utilisent la recette associée à leur admission. Exécuter un seul service par arborescence de données et par répertoire d’état. [Décision de persistance](adr/0007-durable-watch-jobs.md) · [Recettes persistantes](adr/0029-durable-job-recipes.md)
 

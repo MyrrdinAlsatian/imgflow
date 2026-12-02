@@ -158,6 +158,7 @@ const variantOptions = {
       v.transform((widths) => [...new Set(widths)].sort((left, right) => left - right)),
     ),
   ),
+  lqip: v.optional(v.boolean()),
   effects: v.optional(variantEffects),
   metadata: v.optional(v.picklist(variantMetadataPolicies)),
 };
@@ -532,6 +533,10 @@ export function validateRecipeSteps(steps: readonly PipelineStep[], prefix: stri
 
         if (variant.widths && variant.resize) {
           throw new Error(`${variantField}.widths: widths and resize are mutually exclusive.`);
+        }
+
+        if (variant.lqip && !variant.widths) {
+          throw new Error(`${variantField}.lqip: lqip requires widths.`);
         }
 
         if (

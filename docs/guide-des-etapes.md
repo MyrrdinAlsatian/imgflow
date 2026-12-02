@@ -134,7 +134,8 @@ steps:
 Le lot contient `lqip.webp`, `hero.webp` et leur inventaire dans `manifest.json`.
 Un aperçu issu d’une photo au ratio 2:1 mesure ici 24 × 12 pixels. Les trois
 options peuvent être omises pour conserver les valeurs de cet exemple.
-Tu peux lancer directement cette recette avec le [YAML d’exemple](../examples/lqip.yaml).
+Le [YAML d’exemple](../examples/lqip.yaml) combine cette étape avec des aperçus
+propres aux variantes responsive.
 
 ## ThumbHash expliqué comme une toute petite image
 
@@ -297,12 +298,18 @@ steps:
         name: hero
         quality: 85
         widths: [320, 640, 1280, 1920]
+        lqip: true
         budget: { maxBytes: 180000, minQuality: 45 }
 ```
 
 Chaque image réellement créée reçoit son propre ThumbHash et sa propre
 palette. L'entrée `.srcset` du manifeste n'en reçoit pas, car c'est un fichier
 texte et non une image. Une source plus petite que 1920 px n'est pas agrandie.
+
+Avec `lqip: true`, `hero@640w.webp` a son aperçu `hero@640w.webp.lqip.webp`.
+Le champ `lqip` de chaque variante dans le manifeste indique le fichier à
+afficher. L’aperçu reprend les proportions de la variante dans une boîte de
+24 × 24 pixels.
 
 ### 3. Produit détouré pour une boutique
 

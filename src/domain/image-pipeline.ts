@@ -23,6 +23,8 @@ type VariantMetadataPolicy = (typeof variantMetadataPolicies)[number];
 type VariantOptions = Readonly<{
   resize?: VariantResize | undefined;
   widths?: readonly number[] | undefined;
+  /** Publishes one WebP placeholder for each encoded responsive width. */
+  lqip?: boolean | undefined;
   effects?: VariantEffects | undefined;
   metadata?: VariantMetadataPolicy | undefined;
 }>;
@@ -30,17 +32,17 @@ type VariantOptions = Readonly<{
 /** Encoded byte ceiling and the lowest permitted WebP quality. */
 export type WebpBudget = Readonly<{ maxBytes: number; minQuality: number }>;
 
-/** Default bounding box and WebP quality for a low-quality image placeholder. */
-export const lqipDefaults = { width: 24, height: 24, quality: 35 } as const;
+/** Bounding box and WebP quality for a low-quality image placeholder. */
+export type LqipOptions = VariantResize & Readonly<{ quality: number }>;
+
+/** Default placeholder settings shared by the standalone step and responsive variants. */
+export const lqipDefaults: LqipOptions = { width: 24, height: 24, quality: 35 };
 
 /** Largest allowed width or height for a placeholder in pixels. */
 export const maxLqipDimension = 128;
 
-/** Filename stem used to encode the recipe's WebP placeholder. */
-export const lqipVariantName = "lqip";
-
-/** Reserved filename when the recipe publishes a placeholder. */
-export const lqipOutputName = `${lqipVariantName}.webp`;
+/** Reserved filename when the recipe publishes a standalone placeholder. */
+export const lqipOutputName = "lqip.webp";
 
 /**
  * Encoder settings for a variant of the transformed image.
@@ -76,7 +78,7 @@ export type PipelineStep =
   | (Readonly<{ type: "face-crop" }> & FaceCropOptions)
   | (Readonly<{ type: "reserve-text-area" }> & TextAreaOptions)
   | Readonly<{ type: "copyright"; text: string }>
-  | Readonly<{ type: "lqip"; width: number; height: number; quality: number }>
+  | (Readonly<{ type: "lqip" }> & LqipOptions)
   | Readonly<{
       type: "watermark";
       image: string;
@@ -132,7 +134,7 @@ export type ExportImageAnalysis = Readonly<{
 /** A file in the version 1 manifest, measured after encoding. */
 export type ExportManifestFile = Readonly<{ name: string; bytes: number }> &
   (
-    | (Readonly<{ kind: "image" }> & ImageDimensions & ExportImageAnalysis)
+    | (Readonly<{ kind: "image"; lqip?: string }> & ImageDimensions & ExportImageAnalysis)
     | Readonly<{ kind: "srcset" }>
   );
 
@@ -144,6 +146,11 @@ export function variantFileName(variant: ImageVariant, width?: number): string {
   const suffix = width === undefined ? "" : `@${width}w`;
 
   return `${variant.name}${suffix}.${variant.format === "jpeg" ? "jpg" : variant.format}`;
+}
+
+/** Keeps the actual width and original format in the name of its WebP placeholder. */
+export function responsiveLqipName(imageName: string): string {
+  return `${imageName}.lqip.webp`;
 }
 
 /** Returns the predictable output, including the srcset file for a responsive group. */
